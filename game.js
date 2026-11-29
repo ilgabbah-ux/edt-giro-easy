@@ -26,7 +26,7 @@ if (!P.ownsBike('purcello')) { P.profile.owned['bike:purcello'] = true; P.save()
   { id: 'rx50', name: 'Aprilia RX 50 di Maggie', price: 0, level: 1, icon: '🖤', desc: 'L’Aprilia RX 50 di Maggie: tutta nera, adesivi Monster e Bardahl, due tempi 50 che strilla. Sul dritto la passano tutti, ma è leggerissima: nello stretto gira su se stessa e impenna con niente. In regalo per tutti.', ideal: 'Angelo Potter, Notturna, Gusta Ranch', stats: { speed: -.08, climb: -.03, turbo: .05, wheelie: 1.4, steer: .22 }, look: { paint: { plastic: '#151515', accent: '#f5c400', side: '#151515', frame: '#151515', seat: '#151515', ink: '#f2f2f2' }, scale: .9, twoStroke: true } },
 ]; for (const b of NB) { if (!P.BIKES.some(x => x.id === b.id)) P.BIKES.push(b); if (!P.ownsBike(b.id)) { P.profile.owned['bike:' + b.id] = true; P.save(); } } }
 if (!P.BIKES.some(b => b.id === 'analk')) P.BIKES.push({ id: 'analk', name: 'Anal K di Gusta', price: 0, level: 99, icon: '🦄', top: true, analk: true, desc: 'La KTM 450 di Gusta dopo lo scherzo dell’EDT: carta rosa, unicorno col corno d’oro sul faro, pompon sul parafango e la sella firmata. Quattro tempi che tira forte e sale dappertutto; l’unicorno davanti non aiuta a vedere dove vai. Si sblocca con una medaglia al Gusta Ranch.', ideal: 'Gusta Ranch, Mirco e Gabbah Fest', stats: { speed: .1, climb: .4, turbo: .15, wheelie: 1.2, steer: -.04 }, look: { paint: { plastic: '#fff4f8', accent: '#ff5fa8', side: '#fff4f8', frame: '#ff6a13', seat: '#151515', ink: '#ff3d94' }, scale: 1, big: true } });
-import * as D from './duel.js?v=db2f059d';
+import * as SF from './sfida.js?v=9efb1ce7';
 
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
@@ -838,7 +838,7 @@ function finish(win, reason = '') {
   if (win && state === 'playing') { course = GAME_LENGTH; checkFlash(); }   // v97 · la sfida lampo 'seconda metà pulita' si chiude all'arrivo
   if ($('flashchip')) $('flashchip').hidden = true;
   forkHud(0); $('speedfx')?.classList.remove('on');
-  if (duel?.racing) { duel.me = { s: Math.round(score), w: win ? 1 : 0, tm: +elapsed.toFixed(2), c: +course.toFixed(2), j: leap ? leapBest : 0 }; D.send({ t: 'end', ...duel.me }); }
+  if (duel?.racing) { duel.me = { s: Math.round(score), w: win ? 1 : 0, tm: +elapsed.toFixed(2), c: +course.toFixed(2), j: leap ? leapBest : 0 }; SF.end(duel.me, duel.n); }
   state = 'ended';
   A.engineStop(); A.stopVoice(); A.musicStop();
   setTimeout(() => { if (state === 'ended' || state === 'ready') A.menuMusic(); }, 4000);   // v109 · dopo l'arrivo torna la canzone del menu
@@ -3501,7 +3501,7 @@ function againGo() {
   if (P.MODES[mode].school && P.profile.schoolDone) { mode = 0; profile.mode = 0; P.save(); renderReady(); start(); return; }   // v140 · dopo il diploma si parte col Giro Easy
   if (champRun && P.champ()) { renderChamp(); return; }
   champRun = false;
-  if (duel?.racing && D.isOn()) renderDuel(); else { if (duel) duel.racing = false; start(); }
+  if (duel?.racing && SF.inRoom()) renderDuel(); else { if (duel) duel.racing = false; start(); }
 }
 // v139 · chi gioca fuori dall'EDT con il nome di un pilota EDT (es. «Linus9»): invito a entrare nella classifica degli amici
 const normName = s => String(s || '').toLowerCase().normalize('NFD').replace(/[^a-z]/g, '').replace(/^il/, '');
@@ -3676,10 +3676,10 @@ function renderReady() { v2Photo(null);
       <button class="qbtn" id="openmissions" type="button" aria-expanded="false"><span class="qi">🏁</span><b>MISSIONI</b><small>${missions.length} attive · 🗓 ${P.weeklyMissions().filter(m => m.done).length}/3</small></button>
     </div>
     <div class="missions" id="missionbox" hidden><ul>${missionsHTML()}</ul><button class="linkbtn statsbtn" type="button" id="openstats">⏱ STATISTICHE E TROFEI ›</button><div class="wkhead">🗓 MISSIONI DELLA SETTIMANA · uguali per tutti, cambiano il lunedì</div><ul class="weekly">${P.weeklyMissions().map(m => `<li class="${m.done ? 'done' : ''}"><span class="mtext">${m.done ? '✔ ' : ''}${m.text}</span><span class="mxp">+${m.beers} 🍺</span></li>`).join('')}</ul></div>
-    <details class="extrabox" id="extrabox"${extraOpen() ? ' open' : ''}><summary>${icon('swords')} SFIDE, CAMPIONATO ED EXTRA<span class="exsub">campionato · rivale · stelle · radio · 1 contro 1</span></summary>
+    <details class="extrabox" id="extrabox"${extraOpen() ? ' open' : ''}><summary>${icon('swords')} SFIDE, CAMPIONATO ED EXTRA<span class="exsub">campionato · rivale · stelle · radio · sfida dal vivo</span></summary>
     ${C.enabled() ? '<div class="potw" id="potw" hidden></div><button class="rivalbar" id="rivalbar" type="button" hidden></button>' : ''}
     ${sukaChipHTML()}${champChipHTML()}
-    <button class="secondary duelbtn" id="duelbtn" type="button">⚔️ SFIDA 1 CONTRO 1 DAL VIVO${duel && D.isOn() ? ' · CON ' + duel.opp.n.toUpperCase() : ''}</button>
+    <button class="secondary duelbtn" id="duelbtn" type="button">⚔️ SFIDA DAL VIVO · FINO A 4${duel && SF.inRoom() ? ' · SIETE IN ' + SF.players().length : ''}</button>
     ${C.enabled() ? `<p class="playercount" id="playercount">${playerCountHTML(C.cached())}</p>` : ''}
     </details>
     <details class="menufoot setbox"><summary>${icon('gear')} IMPOSTAZIONI</summary>
@@ -3696,7 +3696,7 @@ function renderReady() { v2Photo(null);
   setTimeout(maybeUnlock, 900);   // v170
   $('pushmenu')?.addEventListener('click', async e => { A.sfx.click(); if (!C.getNick()) { notice('🏁 PRIMA FAI UN GIRO IN CLASSIFICA CON IL TUO NOME', 'gold'); return; } await pushToggle(e.currentTarget); renderReady(); });   // v154
   $('thfit')?.addEventListener('click', e => { e.stopPropagation(); const id = $('thfit').dataset.bike; if (P.ownsBike(id)) { P.buyBike(id); A.sfx.click(); toast('🎯 IN SELLA: ' + P.currentBike().name.toUpperCase() + ' · +10% PUNTI QUI', 'green'); renderReady(); renderSide(); } });   // v150
-  $('duelbtn').onclick = () => { A.sfx.click(); if (D.isOn()) D.send(duelInfo()); renderDuel(); };   // v172 · rientrando nella sfida l'altro sa con che moto corri adesso
+  $('duelbtn').onclick = () => { A.sfx.click(); if (SF.inRoom()) SF.setInfo(duelInfo()); renderDuel(); };   // v172 · rientrando nella sfida l'altro sa con che moto corri adesso
   $('extrabox')?.addEventListener('toggle', e => { try { localStorage.setItem('edt-extra', e.target.open ? '1' : '0'); } catch {} });
   $('sensmenu')?.addEventListener('click', () => { A.sfx.click(); $('sensmenu').innerHTML = iconize(cycleSens()); toast({ s: '🎚 STERZO MORBIDO: INCLINA DI PIÙ, PIÙ PRECISO', m: '🎚 STERZO MEDIO', h: '🎚 STERZO RAPIDO: BASTA INCLINARE POCO' }[tiltSens], 'green'); });   // v149
   $('litemenu')?.addEventListener('click', () => { A.sfx.click(); const on = world?.setLite?.(!world.isLite()); const b = $('litemenu'); b.classList.toggle('on', !!on); b.innerHTML = iconize('⚙ GRAFICA LEGGERA: ' + (on ? 'SÌ' : 'NO')); toast(on ? '⚙ GRAFICA LEGGERA: MENO OMBRE E DETTAGLI, PIÙ FLUIDO' : '✨ GRAFICA PIENA', 'green'); });   // v149 · anche dal menu, non solo dalla pausa
@@ -4469,7 +4469,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 187;   // v187 · Aprilia RX 50 di Maggie (in regalo, Maggie corre con lei) · v186 · icona nuova (cinghiale EDT sulla Fake Domi, GIRO EASY!)
+const GAME_VERSION = 188;   // v188 · sfida dal vivo rifatta come in EDT Kingdom: database Firebase (va in 4G/5G), cerca avversario, fino a 4 piloti, tacche del segnale
+// prima:   // v187 · Aprilia RX 50 di Maggie (in regalo, Maggie corre con lei) · v186 · icona nuova (cinghiale EDT sulla Fake Domi, GIRO EASY!)
 // prima:   // v184 · tolto il blocco dello schermo al via: si può girare il telefono come si vuole
 // prima:   // v183 · nuovo percorso: Addio al celibato di Sergione (con la Dani Fest all'arrivo e la voce di Sergione)
 // prima:   // v182 · sul GAS dito in su = impennata senza mollare il gas; tolto il tasto IMPENNA; scuola aggiornata (testi e voce)
@@ -4678,76 +4679,59 @@ function renderSide() {
   if ($('bikephoto')) { const bid = P.currentBike().id; if ($('bikephoto').dataset.bike !== bid) { $('bikephoto').dataset.bike = bid; $('bikephoto').innerHTML = `<img src="img/bike-${bid}.webp?t=${bid === 'purcello' ? 2 : 1}" alt="${P.currentBike().name}"><span>${P.currentBike().icon} ${P.currentBike().name}</span>`; } }
 }
 
-// ---------- v68 · Sfida 1 contro 1 dal vivo ----------
+// ---------- v184 · Sfida dal vivo fino a 4 piloti, come in EDT Kingdom (database Firebase, va anche in 4G/5G) ----------
 let duel = null;
-const duelInfo = () => { const l = P.currentLivery(); return { t: 'hi', m: NEXT_BIKE[P.currentBike().id] || 'enduro', v: RIDER_VOICE[profile.rider] || '', n: C.cleanNick(C.getNick() || profile.rider), r: profile.rider, num: riderNum(), liv: { plastic: l.plastic, accent: l.accent, jersey: l.jersey, pants: l.pants, helmet: l.helmet } }; };
+const duelInfo = () => { const l = P.currentLivery(); return { m: NEXT_BIKE[P.currentBike().id] || 'enduro', v: RIDER_VOICE[profile.rider] || '', n: C.cleanNick(C.getNick() || profile.rider), r: profile.rider, num: riderNum(), liv: { plastic: l.plastic, accent: l.accent, jersey: l.jersey, pants: l.pants, helmet: l.helmet } }; };
 function duelNew() {
-  duel = { racing: false, seed: 0, status: '', opp: { n: 'AVVERSARIO', r: '', c: 0, x: 1, l: 0, end: null }, me: null, ahead: false, lastSend: 0, lastMsg: 0,
+  duel = { racing: false, seed: 0, n: 0, status: '', err: '', order: [], me: null, started: 0, rdyMe: 0, rdyAt: 0, ended: {}, lastK: {}, goneSent: {}, autoT: 0, sig: '', raceAt: 0,
+    opp: { n: 'AVVERSARIO', r: '', c: 0, x: 1, l: 0, end: null }, ahead: false,
     entry: { name: 'AVVERSARIO', duel: true, gap: 0, lane: 1, lx: 1, lean: 0, lift: 0, number: 2, livery: { plastic: '#1e7fd8', accent: '#ffffff', jersey: '#1e7fd8', pants: '#202020', helmet: '#ffffff' } } };
 }
-D.on('open', () => { if (!duel) duelNew(); duel.status = 'ok'; D.send(duelInfo()); A.sfx.perfect?.(); if (state === 'ready' || state === 'ended') renderDuel(); });
-D.on('close', () => {
-  if (!duel) return; duel.status = 'lost';
-  if (state === 'next') nextFrame?.contentWindow?.postMessage({ t: 'edt-duel-end', lost: 1 }, location.origin);
-  if (state === 'playing') toast('⚔️ ' + duel.opp.n.toUpperCase() + ' SI È SCOLLEGATO', 'red');
-  if (duel.racing && state === 'playing') { duel.entry.gap = -999; }
-  if (state === 'ready' && $('duelcard')) renderDuel();
-});
-D.on('data', d => {
+const dPost = o => nextFrame?.contentWindow?.postMessage(o, location.origin);
+const dName = (pid, m = SF.state()) => String(m.p?.[pid]?.n || 'PILOTA').slice(0, 16);
+function updateDuel() {}   // la vecchia sfida sulla pista 2D non c'e' piu': si corre sempre sulla pista nuova
+SF.on(m => {
   if (!duel) duelNew();
-  duel.lastMsg = performance.now();
-  if (d.t === 'hi') {
-    duel.opp.n = String(d.n || 'AVVERSARIO').slice(0, 16); duel.opp.r = d.r || ''; duel.opp.m = typeof d.m === 'string' ? d.m.slice(0, 20) : duel.opp.m; duel.opp.v = typeof d.v === 'string' ? d.v.slice(0, 20) : duel.opp.v;
-    Object.assign(duel.entry, { name: '⚔️ ' + duel.opp.n.toUpperCase(), number: Math.max(1, Math.min(99, d.num | 0)) || 2 });
-    if (d.liv) duel.entry.livery = { ...duel.entry.livery, ...d.liv };
-    if ($('duelcard')) renderDuel();
-  } else if (d.t === 'go') {
-    if (D.getRole() !== 'guest') return;
-    if (state === 'playing' || state === 'countdown' || state === 'next') return;
-    if (typeof d.m === 'string') duel.opp.m = d.m.slice(0, 20);
-    duelGo(d.mode, d.seed);
-  } else if (d.t === 'p2') {   // v172 · la sua posizione sulla pista nuova, girata alla gara
-    nextFrame?.contentWindow?.postMessage({ t: 'edt-duel-opp', s: d.s, d: d.d, v: d.v, l: d.l }, location.origin);
-  } else if (d.t === 'rdy') { duel.rdyOpp = 1; duelSync();
-  } else if (d.t === 'st') { duelStartFrame();
-  } else if (d.t === 'p') {
-    Object.assign(duel.opp, { c: +d.c || 0, x: +d.x || 1, l: +d.l || 0, k: d.k | 0 });
-  } else if (d.t === 'end') {
-    duel.opp.end = d;
-    nextFrame?.contentWindow?.postMessage({ t: 'edt-duel-end', w: d.w ? 1 : 0, tm: +d.tm || 0 }, location.origin);
-    if (state === 'playing') toast('⚔️ ' + duel.opp.n.toUpperCase() + (d.w ? ' HA FINITO: ' + (P.MODES[mode].leap ? C.fmtJump(d.j) : (+d.tm).toFixed(1).replace('.', ',') + ' s') : ' È FUORI GARA'), d.w ? 'gold' : 'green');
-    drawDuelResult();
-  } else if (d.t === 'menu') {
-    if ($('duelcard')) renderDuel();
-  }
+  const ps = SF.players(m), g = m.go;
+  if (g && g.n > duel.n && (!duel.racing || duel.me) && state !== 'next' && state !== 'playing' && state !== 'countdown' && m.e?.[SF.me]?.n !== g.n) { duelGo(g.mode, g.seed, g.n, ps.filter(p => p !== SF.me)); return; }
+  if (duel.racing && m.st === duel.n && !duel.started) duelStartFrame();
+  if (duel.racing && !duel.started && duel.rdyMe && SF.isHost()) { const rdy = m.rdy || {}; if (ps.every(p => rdy[p] === duel.n)) SF.startRace(duel.n); }
+  if (duel.racing && state === 'next') duel.order.forEach((pid, i) => {
+    const x = m.x?.[pid]; if (x && x.n === duel.n && x.k !== duel.lastK[pid]) { duel.lastK[pid] = x.k; dPost({ t: 'edt-duel-opp', i, s: x.s, d: x.d, v: x.v, l: x.l }); }
+    const e = m.e?.[pid]; if (e && e.n === duel.n && !duel.ended[pid]) { duel.ended[pid] = 1; dPost({ t: 'edt-duel-end', i, w: e.w ? 1 : 0, tm: +e.tm || 0 }); }
+  });
+  if ($('duelres')) drawDuelResult();
+  if ($('duelcard')) { const sig = JSON.stringify([ps.map(p => [p, dName(p, m), m.p[p]?.r]), g?.n, SF.host(m), Object.keys(m.e || {}).length, duel.status]); if (sig !== duel.sig) renderDuel(); }
 });
-function duelGo(m, seed) {
-  if (!P.MODES[m] || !P.isUnlocked(P.MODES[m])) { toast('⚔️ QUEL PERCORSO NON È ANCORA SBLOCCATO QUI', 'red'); }
-  mode = m; profile.mode = m; P.save(); duel.racing = true; duel.seed = seed >>> 0; duel.rdyMe = duel.rdyOpp = duel.started = 0; clearTimeout(duel.syncT);
+setInterval(() => {   // ogni secondo: segnale, chi e' sparito, via di sicurezza, partenza automatica di chi cerca
+  if (!duel || !SF.inRoom()) return;
+  const m = SF.state(), now = performance.now(), ps = SF.players(m);
+  if (duel.racing && state === 'next') {
+    const q = duel.order.map(pid => { const seen = SF.seenAt(pid) || duel.raceAt, gone = !m.e?.[pid] && duel.started && now - seen > 25000; if (gone && !duel.goneSent[pid]) { duel.goneSent[pid] = 1; dPost({ t: 'edt-duel-end', i: duel.order.indexOf(pid), lost: 1 }); } return { ms: Math.round(Math.max(SF.rtt(), now - seen)), g: gone || duel.ended[pid] ? (gone ? 1 : 0) : 0 }; });
+    dPost({ t: 'edt-duel-net', q });
+    if (!duel.started && duel.rdyMe && now - duel.rdyAt > 15000) { if (SF.isHost()) SF.startRace(duel.n); duelStartFrame(); }
+  }
+  if (m.cerca && SF.isHost() && !duel.racing && (state === 'ready' || state === 'ended') && SF.allEnded(m)) {
+    if (ps.length >= 2) { duel.autoT ||= now; if (ps.length >= SF.MAX || now - duel.autoT > 20000) { duel.autoT = 0; duelPress(); } }
+    else duel.autoT = 0;
+    const el = $('duelauto'); if (el) el.textContent = ps.length >= 2 ? 'Si parte da soli tra ' + Math.max(0, Math.ceil(20 - (now - duel.autoT) / 1000)) + ' s (o appena siete in 4).' : 'Cerco altri piloti…';
+  }
+}, 1000);
+function duelGo(m, seed, n, others) {
+  if (!duel) duelNew();
+  if (!P.MODES[m] || NEXT_PISTA[m] === undefined) { toast('⚔️ QUEL PERCORSO NON SI PUÒ FARE QUI', 'red'); return; }
+  mode = m; profile.mode = m; P.save();
+  Object.assign(duel, { racing: true, seed: seed >>> 0, n, order: others.slice(0, SF.MAX - 1), started: 0, rdyMe: 0, rdyAt: 0, ended: {}, lastK: {}, goneSent: {}, me: null, raceAt: performance.now() });
+  duel.opp.n = duel.order.map(p => dName(p)).join(', ') || 'AVVERSARIO';
   start();
 }
-// v172 · via insieme sulla pista nuova: ognuno avvisa quando la sua pista e' pronta; quando lo sono tutte e due chi ha creato la sfida da' il via.
-// Se l'altro non risponde entro 15 secondi si parte lo stesso (lui vedra' la gara partire appena pronto)
-function duelStartFrame() { if (!duel || duel.started) return; duel.started = 1; clearTimeout(duel.syncT); nextFrame?.contentWindow?.postMessage({ t: 'edt-duel-start' }, location.origin); }
-function duelSync() { if (!duel?.racing || !duel.rdyMe || duel.started) return; if (D.getRole() === 'host' && duel.rdyOpp) { D.send({ t: 'st' }); setTimeout(duelStartFrame, 120); } }
+function duelPress() { const sel = $('duelmode'), m = sel ? +sel.value : (NEXT_PISTA[mode] !== undefined ? mode : 1), seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0; const ps = SF.players(); if (ps.length < 2) return; const n = SF.go(m, seed); duelGo(m, seed, n, ps.filter(p => p !== SF.me)); }
+function duelStartFrame() { if (!duel || duel.started) return; duel.started = 1; duel.raceAt = performance.now(); dPost({ t: 'edt-duel-start' }); }
 addEventListener('message', e => {
   if (e.origin !== location.origin || !duel?.racing || state !== 'next') return; const d = e.data || {};
-  if (d.t === 'edt-duel-me') D.send({ t: 'p2', s: d.s, d: d.d, v: d.v, l: d.l });
-  else if (d.t === 'edt-next-ready') { duel.rdyMe = 1; D.send({ t: 'rdy' }); duelSync(); clearTimeout(duel.syncT); duel.syncT = setTimeout(() => { if (D.getRole() === 'host') D.send({ t: 'st' }); duelStartFrame(); }, 15000); }
+  if (d.t === 'edt-duel-me') SF.pos({ s: d.s, d: d.d, v: d.v, l: d.l }, duel.n);
+  else if (d.t === 'edt-next-ready') { duel.rdyMe = 1; duel.rdyAt = performance.now(); SF.ready(duel.n); }
 });
-function updateDuel() {
-  if (!duel?.racing) return;
-  const now = performance.now(), e = duel.entry, o = duel.opp;
-  if (state === 'playing' && now - duel.lastSend > 90) { duel.lastSend = now; D.send({ t: 'p', c: +course.toFixed(3), x: +px.toFixed(3), l: +curLift().toFixed(2), k: kmh }); }
-  const before = e.lx;
-  e.gap = (o.c - course) / GAME_LENGTH * courseLength(P.MODES[mode].difficulty) * 19.5;
-  e.lx += (o.x - e.lx) * .35; e.lean = (e.lx - before) * 60; e.lift = o.l || 0;
-  if (state !== 'playing' || elapsed < 2) return;
-  const ahead = course > o.c;
-  if (ahead && !duel.ahead) { pop('⚔️ SORPASSO SU ' + o.n.toUpperCase() + '!', 'gold'); A.sfx.near(); }
-  else if (!ahead && duel.ahead) pop('⚔️ ' + o.n.toUpperCase() + ' TI HA PASSATO!', 'white');
-  duel.ahead = ahead;
-}
 function duelWinner(a, b) {   // +1 vince a, -1 vince b
   const md = P.MODES[mode];
   if (md.leap) return a.j === b.j ? 0 : a.j > b.j ? 1 : -1;
@@ -4757,68 +4741,66 @@ function duelWinner(a, b) {   // +1 vince a, -1 vince b
   if (Math.abs(a.c - b.c) > .05) return a.c > b.c ? 1 : -1;
   return a.s === b.s ? 0 : a.s > b.s ? 1 : -1;
 }
+function duelBoard() {   // classifica dell'ultima gara: chi e' arrivato, in ordine, e chi e' ancora in pista
+  const m = SF.state(), n = duel?.n || 0, e = m.e || {}, md = P.MODES[mode];
+  const who = [...new Set([SF.me, ...(duel?.order || [])])];
+  const done = who.filter(p => e[p]?.n === n).map(p => ({ p, r: e[p] })), wait = who.filter(p => e[p]?.n !== n);
+  done.sort((a, b) => -duelWinner(a.r, b.r));
+  const val = x => md.leap ? (x.j ? C.fmtJump(x.j) : 'salto nullo') : md.ice ? (x.s | 0).toLocaleString('it-IT') + ' pt' : x.w ? (+x.tm).toFixed(1).replace('.', ',') + ' s' : 'fuori gara (' + Math.round((+x.c || 0) / GAME_LENGTH * 100) + '%)';
+  return { done, wait, val, all: !wait.length };
+}
 function drawDuelResult() {
-  const box = $('duelres'); if (!box || !duel) return;
-  const me = duel.me, op = duel.opp.end, n = duel.opp.n.toUpperCase(), md = P.MODES[mode];
-  const val = x => md.leap ? (x.j ? C.fmtJump(x.j) : 'salto nullo') : md.ice ? x.s.toLocaleString('it-IT') + ' pt' : x.w ? (+x.tm).toFixed(1).replace('.', ',') + ' s al rifugio' : 'fuori gara (' + Math.round(x.c / GAME_LENGTH * 100) + '%)';
-  if (!me) { box.innerHTML = ''; return; }
-  if (!op) { box.innerHTML = `<div class="dhead">⚔️ SFIDA CON ${n}</div><p>Tu: <b>${val(me)}</b> · aspetto ${n}…</p>`; return; }
-  const r = duelWinner(me, op);
-  box.innerHTML = `<div class="dhead ${r > 0 ? 'win' : r < 0 ? 'lose' : ''}">⚔️ ${r > 0 ? 'HAI VINTO LA SFIDA!' : r < 0 ? n + ' HA VINTO' : 'PAREGGIO!'}</div>
-    <p>Tu: <b>${val(me)}</b> · ${n}: <b>${val(op)}</b></p>
-    <button class="primary" type="button" id="duelagain">${D.getRole() === 'host' ? '⚔️ RIVINCITA' : '⚔️ TORNA ALLA SFIDA'}</button>`;
-  if (r > 0) A.sfx.fanfare?.();
-  $('duelagain').onclick = () => renderDuel();
+  const box = $('duelres'); if (!box || !duel || !duel.n) return;
+  const { done, wait, val, all } = duelBoard(), now = performance.now();
+  if (!done.some(d => d.p === SF.me)) { box.innerHTML = ''; return; }
+  const my = done.findIndex(d => d.p === SF.me) + 1, gone = p => duel.goneSent[p];
+  const head = !all ? '⚔️ SFIDA IN CORSO…' : my === 1 ? '⚔️ HAI VINTO LA SFIDA!' : '⚔️ SEI ARRIVATO ' + my + '°';
+  const canAgain = SF.isHost() && (all || now - duel.raceAt > 90000);
+  box.innerHTML = `<div class="dhead ${all ? (my === 1 ? 'win' : 'lose') : ''}">${head}</div>
+    <ol class="duellist">${done.map((d, i) => `<li class="${d.p === SF.me ? 'me' : ''}"><span class="pos">${i + 1}</span><b>${d.p === SF.me ? 'TU' : dName(d.p).toUpperCase()}</b><i>${val(d.r)}</i></li>`).join('')}${wait.map(p => `<li class="wait"><span class="pos">…</span><b>${dName(p).toUpperCase()}</b><i>${gone(p) ? 'scollegato' : 'in pista'}</i></li>`).join('')}</ol>
+    <button class="primary" type="button" id="duelagain">${canAgain ? '⚔️ RIVINCITA' : '⚔️ TORNA ALLA SFIDA'}</button>`;
+  if (all && my === 1 && !duel.fanf) { duel.fanf = duel.n; A.sfx.fanfare?.(); }
+  $('duelagain').onclick = () => { if (canAgain) { duelPress(); } else renderDuel(); };
 }
 function renderDuel() {
-  if (state === 'playing' || state === 'countdown') return;
+  if (state === 'playing' || state === 'countdown' || state === 'next') return;
   if (state !== 'ended') state = 'ready';
   setMenu(true); $('overlay').classList.remove('hidden');
   if (!duel) duelNew();
-  const on = D.isOn(), host = D.getRole() === 'host', md = P.MODES[mode], n = duel.opp.n.toUpperCase();
-  const shareURL = publicGameURL + '?sfida=' + D.getCode();
-  const modes = P.SHOWN().filter(m => P.isUnlocked(m) && NEXT_PISTA[m.id] !== undefined && !['f', 'p', 's'].includes(NEXT_PISTA[m.id]) && !P.MODES[m.id]?.school);   // v172 · niente Fest (inseguimento), Angelo Potter (si sale da soli) e scuola
+  const m = SF.state(), on = SF.inRoom(), ps = SF.players(m), hostId = SF.host(m), amHost = on && hostId === SF.me;
+  duel.sig = JSON.stringify([ps.map(p => [p, dName(p, m), m.p?.[p]?.r]), m.go?.n, hostId, Object.keys(m.e || {}).length, duel.status]);
+  const shareURL = publicGameURL + '?sfida=' + SF.id();
+  const modes = P.SHOWN().filter(md => P.isUnlocked(md) && NEXT_PISTA[md.id] !== undefined && !['f', 'p', 's'].includes(NEXT_PISTA[md.id]) && !P.MODES[md.id]?.school);
+  const slot = pid => { const p = m.p?.[pid] || {}; return `<span class="dslot">${pid === SF.me ? avatarHTML(profile.rider) : entryAv({ r: p.r || '' })}<b>${pid === SF.me ? 'TU' : dName(pid, m).toUpperCase()}</b>${pid === hostId ? '<em>👑</em>' : ''}</span>`; };
+  const slots = ps.map(slot).join('') + Array.from({ length: Math.max(0, SF.MAX - ps.length) }, () => '<span class="dslot free"><i>＋</i><b>POSTO LIBERO</b></span>').join('');
+  const msg = '⚔️ Ti sfido a Giro Easy dal vivo! Apri il link e si parte (fino a 4 piloti): ' + shareURL;
   $('card').innerHTML = `<div id="duelcard" class="duelcard"><div class="eyebrow">ENDURO DRINKING TEAM · DAL VIVO</div>
-    <h1>SFIDA<br><em>1 CONTRO 1.</em></h1>
-    ${on ? `<div class="duelvs"><span>${avatarHTML(profile.rider)}<b>TU</b></span><i>VS</i><span>${entryAv(duel.opp)}<b>${n}</b></span></div>
-      ${host ? `<label class="duelpick">PERCORSO <select id="duelmode">${modes.map(m => `<option value="${m.id}" ${m.id === mode ? 'selected' : ''}>PS${psOf(m)} · ${m.name}</option>`).join('')}</select></label>
-        <button class="primary big" id="duelgo" type="button"><span>PARTIAMO!</span>${icon('chevrons')}</button>
-        <p class="tip">Partite insieme dopo il 3-2-1. Vince chi arriva prima al rifugio (al ghiaccio chi fa più punti derapata, ad Angelo Potter il salto più lungo).</p>`
-      : `<p class="duelwait">Collegato con <b>${n}</b>. Aspetta che faccia partire la gara: il percorso lo sceglie lui.</p>`}`
-    : D.getRole() === 'host' ? `<p class="duelwait">Manda questo codice all'amico: lo inserisce in <b>SFIDA 1 CONTRO 1</b>, oppure apre il link.</p>
-      <div class="duelcode">${D.getCode()}</div>
-      <div class="grow"><button class="secondary" id="duelshare" type="button">📤 MANDA IL LINK</button></div>
-      <p class="tip">Aspetto che si colleghi… (tieni aperta questa schermata)</p>`
-    : `<button class="primary big" id="duelhost" type="button"><span>CREA LA SFIDA</span>${icon('chevrons')}</button>
-      <div class="dueljoin"><input id="duelin" maxlength="4" placeholder="CODICE" autocomplete="off" autocapitalize="characters" value="${duel.pending || ''}"><button class="secondary" id="dueljoin" type="button">ENTRA</button></div>
-      <p class="duelstat" id="duelstat">${duel.status === 'lost' ? 'Collegamento perso. Rifate la sfida.' : duel.status === 'err' ? duel.err : ''}</p>
-      <p class="tip">Serve internet su tutti e due i telefoni. Il collegamento è diretto tra i telefoni: su alcune reti (es. certe linee mobili o Wi-Fi aziendali) può non riuscire; in quel caso provate un'altra rete.</p>`}
-    <div class="actions"><button class="secondary" id="duelback" type="button">⬅ MENU</button>${on || D.getRole() ? '<button class="linkbtn" id="duelquit" type="button">chiudi la sfida</button>' : ''}</div></div>`;
+    <h1>SFIDA<br><em>DAL VIVO.</em></h1>
+    ${on ? `<div class="duelslots">${slots}</div>
+      ${duel.n ? '<div class="duelres" id="duelres"></div>' : ''}
+      ${amHost ? `<label class="duelpick">PERCORSO <select id="duelmode">${modes.map(md => `<option value="${md.id}" ${md.id === mode ? 'selected' : ''}>PS${psOf(md)} · ${md.name}</option>`).join('')}</select></label>
+        <button class="primary big" id="duelgo" type="button" ${ps.length < 2 ? 'disabled' : ''}><span>${ps.length < 2 ? 'ASPETTO GLI ALTRI…' : 'PARTIAMO!'}</span>${icon('chevrons')}</button>`
+      : `<p class="duelwait">Aspetta che <b>${dName(hostId, m).toUpperCase()}</b> faccia partire la gara: il percorso lo sceglie lui.</p>`}
+      ${m.cerca ? '<p class="duelwait" id="duelauto">Cerco altri piloti…</p>' : ''}
+      ${ps.length < SF.MAX ? `<div class="grow"><a class="secondary" id="duelwa" href="https://wa.me/?text=${encodeURIComponent(msg)}" target="_blank" rel="noopener">WHATSAPP</a><button class="secondary" id="duelshare" type="button">📤 ${navigator.share ? 'CONDIVIDI' : 'COPIA'} IL LINK</button></div>` : ''}
+      <p class="tip">Partite insieme dopo il 3-2-1. Vince chi arriva prima al rifugio (al ghiaccio chi fa più punti derapata). In gara le tacche in alto dicono com'è il collegamento con ognuno.</p>`
+    : `<button class="primary big" id="duelfind" type="button"><span>🔎 CERCA AVVERSARIO</span>${icon('chevrons')}</button>
+      <button class="secondary big" id="duelhost" type="button">🥊 SFIDA GLI AMICI</button>
+      <p class="duelstat" id="duelstat">${duel.status === 'err' ? duel.err : duel.status === 'busy' ? 'Un attimo…' : ''}</p>
+      <p class="tip">Fino a 4 piloti nella stessa gara. Basta internet, va anche in 4G/5G.</p>`}
+    <div class="actions"><button class="secondary" id="duelback" type="button">⬅ MENU</button>${on ? '<button class="linkbtn" id="duelquit" type="button">esci dalla sfida</button>' : ''}</div></div>`;
   iconizeEl($('card'));
+  if ($('duelres')) drawDuelResult();
   $('duelback').onclick = renderReady;
-  if ($('duelquit')) $('duelquit').onclick = () => { D.close(); duel = null; renderDuel(); };
-  if ($('duelhost')) $('duelhost').onclick = async () => {
-    $('duelhost').disabled = true; $('duelstat').textContent = 'Creo la sfida…';
-    try { await D.host(); duel.status = 'wait'; renderDuel(); }
-    catch (e) { duel.status = 'err'; duel.err = 'Non riesco a creare la sfida: controlla la rete e riprova.'; renderDuel(); }
-  };
-  if ($('dueljoin')) $('dueljoin').onclick = async () => {
-    const c = $('duelin').value.trim().toUpperCase(); if (c.length !== 4) { $('duelstat').textContent = 'Il codice è di 4 lettere.'; return; }
-    $('dueljoin').disabled = true; $('duelstat').textContent = 'Mi collego a ' + c + '…';
-    try { await D.join(c); }
-    catch (e) { D.close(); duel.status = 'err'; duel.err = 'Sfida ' + c + ' non trovata o rete bloccata. Controlla il codice (chi l’ha creata deve tenere aperta la schermata).'; renderDuel(); }
-  };
-  if ($('duelshare')) $('duelshare').onclick = async () => {
-    const text = '⚔️ Ti sfido a Giro Easy! Codice ' + D.getCode() + ' · ' + shareURL;
-    try { if (navigator.share) await navigator.share({ title: 'Sfida Giro Easy', text, url: shareURL }); else { await navigator.clipboard.writeText(text); toast('LINK COPIATO', 'green'); } } catch {}
-  };
-  if ($('duelgo')) $('duelgo').onclick = () => {
-    const m = +$('duelmode').value, seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0;
-    D.send({ t: 'go', mode: m, seed, m: NEXT_BIKE[P.currentBike().id] || 'enduro' }); duelGo(m, seed);
-  };
+  if ($('duelquit')) $('duelquit').onclick = () => { SF.leave(); duelNew(); renderDuel(); };
+  const busy = async fn => { duel.status = 'busy'; renderDuel(); try { await fn(); duel.status = ''; } catch (e) { duel.status = 'err'; duel.err = String(e?.message) === 'piena' ? 'Questa sfida è piena (massimo 4 piloti).' : String(e?.message) === 'sparita' || String(e?.message) === 'scaduta' ? 'Questa sfida non c’è più: chiedi all’amico di mandarne un’altra.' : 'Niente rete: per la sfida dal vivo serve internet. Riprova.'; } renderDuel(); };
+  if ($('duelfind')) $('duelfind').onclick = () => { A.sfx.click(); busy(() => SF.search(duelInfo())); };
+  if ($('duelhost')) $('duelhost').onclick = () => { A.sfx.click(); busy(() => SF.create(duelInfo(), false)); };
+  if ($('duelshare')) $('duelshare').onclick = async () => { try { if (navigator.share) await navigator.share({ title: 'Sfida Giro Easy', text: msg }); else { await navigator.clipboard.writeText(msg); toast('LINK COPIATO', 'green'); } } catch {} };
+  if ($('duelgo')) $('duelgo').onclick = () => { A.sfx.click(); duelPress(); };
 }
-// link d'invito: ?sfida=ABCD apre la sfida e si collega da solo
-{ const q = new URLSearchParams(location.search).get('sfida'); if (q && /^[A-Za-z]{4}$/.test(q)) { setTimeout(() => { duelNew(); duel.pending = q.toUpperCase(); renderDuel(); $('duelin') && ($('duelin').value = duel.pending); $('dueljoin')?.click(); }, 1200); } }
+// link d'invito: ?sfida=<id> apre la sfida e ci entra da solo
+{ const q = new URLSearchParams(location.search).get('sfida'); if (q && /^[a-z0-9]{6,12}$/.test(q)) { setTimeout(() => { duelNew(); duel.status = 'busy'; renderDuel(); SF.join(q, duelInfo()).then(() => { duel.status = ''; renderDuel(); }).catch(e => { duel.status = 'err'; duel.err = String(e?.message) === 'piena' ? 'Questa sfida è piena (massimo 4 piloti).' : 'Questa sfida non c’è più o non c’è rete: chiedi all’amico di mandarne un’altra.'; renderDuel(); }); try { history.replaceState(null, '', location.pathname); } catch {} }, 1200); } }
 
 // ---------- Condivisione ----------
 // Su un hosting proprio è l'indirizzo della pagina; nella versione link Claude lo imposta index.html.
@@ -5120,7 +5102,7 @@ function startNext() {
   $('overlay').classList.add('hidden'); setMenu(false); $('pops').innerHTML = ''; setDisabled(true);
   startMusic();
   const st = P.currentStats(), parts = P.currentParts(), upg = {}; for (const u of P.UPGRADES) upg[u.id] = Math.min(5, P.upgradeLevel(u.id));
-  const v2Primi = (() => { try { return Number(localStorage.getItem('edt-v2-primi')) || 0; } catch { return 0; } })(), q = new URLSearchParams({ rk: v2Primi < 3 && (P.profile.totals?.wins || 0) < 15 ? String(v2Primi + 1) : '0',   /* v171 · chi inizia: finche' non arriva primo 3 volte gli avversari lo aspettano */ embed: '1', camp: champRun ? '1' : '0', riv: champRun && P.champ() ? P.champ().rivals.join('|') : '', ...(mode === 3 ? { meteo: V2_DAILY.r === 'rain' ? 'p' : V2_DAILY.r === 'fog' ? 'n' : 's', ora: V2_DAILY.r === 'night' ? 'n' : 'g' } : {}), pista: NEXT_PISTA[mode], moto: NEXT_BIKE[P.currentBike().id] || 'enduro', rider: profile.rider, num: String(profile.custom?.num || ''), mus: '0', shadow: '1', analk: '1', st: JSON.stringify(st), prof: JSON.stringify({ v2: 1, up: upg }), casco: parts.casco?.color || (isChamp() ? '#e3b021' : isCustom() ? (myAv() > 0 && !profile.custom?.photo ? AV[(myAv() - 1) % AV.length][0] : P.currentLivery().helmet) || '' : ''),   /* v180 · il pilota creato corre col casco che ha scelto (prima prendeva un colore a caso dal numero) */ fiamma: parts.fiamma?.color || '', v: 'v2-66', ...(duel?.racing ? { duel: '1', seed: String(duel.seed), dn: duel.opp.n, dm: duel.opp.m || 'enduro', dv: duel.opp.v || '', rk: '0', camp: '0', riv: '' } : {}) }).toString();
+  const v2Primi = (() => { try { return Number(localStorage.getItem('edt-v2-primi')) || 0; } catch { return 0; } })(), q = new URLSearchParams({ rk: v2Primi < 3 && (P.profile.totals?.wins || 0) < 15 ? String(v2Primi + 1) : '0',   /* v171 · chi inizia: finche' non arriva primo 3 volte gli avversari lo aspettano */ embed: '1', camp: champRun ? '1' : '0', riv: champRun && P.champ() ? P.champ().rivals.join('|') : '', ...(mode === 3 ? { meteo: V2_DAILY.r === 'rain' ? 'p' : V2_DAILY.r === 'fog' ? 'n' : 's', ora: V2_DAILY.r === 'night' ? 'n' : 'g' } : {}), pista: NEXT_PISTA[mode], moto: NEXT_BIKE[P.currentBike().id] || 'enduro', rider: profile.rider, num: String(profile.custom?.num || ''), mus: '0', shadow: '1', analk: '1', st: JSON.stringify(st), prof: JSON.stringify({ v2: 1, up: upg }), casco: parts.casco?.color || (isChamp() ? '#e3b021' : isCustom() ? (myAv() > 0 && !profile.custom?.photo ? AV[(myAv() - 1) % AV.length][0] : P.currentLivery().helmet) || '' : ''),   /* v180 · il pilota creato corre col casco che ha scelto (prima prendeva un colore a caso dal numero) */ fiamma: parts.fiamma?.color || '', v: 'v2-66', ...(duel?.racing ? { duel: '1', seed: String(duel.seed), dn: duel.order.map(p => dName(p)).join('|'), dm: duel.order.map(p => SF.state().p?.[p]?.m || 'enduro').join('|'), dv: duel.order.map(p => SF.state().p?.[p]?.v || '').join('|'), rk: '0', camp: '0', riv: '' } : {}) }).toString();
   const host = fsTarget || document.fullscreenElement || document.webkitFullscreenElement || document.body;   // dentro l'elemento che va a schermo intero, altrimenti resterebbe sotto
   if (nextFrame && nextCfg === q && nextFrame.isConnected) { if (nextFrame.parentNode !== host) host.appendChild(nextFrame); nextFrame.style.display = 'block'; nextFrame.contentWindow.postMessage({ t: 'edt-next-restart' }, location.origin); nextFrame.focus(); return; }
   nextFrame?.remove(); nextCfg = q;

@@ -124,6 +124,10 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 @keyframes rhRot{0%,25%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
 @keyframes rhIn{from{opacity:0;transform:translate(-50%,-40%)}to{opacity:1;transform:translate(-50%,-50%)}}
 @media (orientation: landscape){#rotHint{display:none!important}}
+#net{position:fixed;left:50%;top:calc(56px + env(safe-area-inset-top));transform:translateX(-50%);z-index:30;display:none;gap:10px;font:700 12px/1 Barlow,'Arial Narrow',sans-serif;color:#fff;pointer-events:none;text-shadow:0 1px 2px #000}
+#net span{display:flex;align-items:flex-end;gap:2px;background:rgba(0,0,0,.45);padding:4px 7px;border-radius:9px}
+#net i{display:inline-block;width:3px;background:#777;border-radius:1px}#net i:nth-child(1){height:5px}#net i:nth-child(2){height:8px}#net i:nth-child(3){height:11px;margin-right:4px}
+#net .b3 i{background:#4be06a}#net .b2 i:nth-child(-n+2){background:#ffd21a}#net .b1 i:nth-child(1){background:#ff4b3a}#net .b0{opacity:.6}
 </style>
 </head>
 <body>
@@ -132,7 +136,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 <div class="hud" id="spd">0<small>KM/H</small></div>
 <div class="hud" id="tim">0.0<small id="best"></small></div>
 <div class="hud" id="bar"><i></i></div>
-<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v184</div>
+<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v185</div>
 <div class="hud hidden" id="tip"></div>
 <div class="hud" id="msg"></div>
 <div id="fine" class="hide"><div class="fb"><small id="fTr"></small><h2 id="fPos"></h2><div id="fTime"></div><div id="fMed"></div><div id="fProf"></div><div class="fc"><ul id="fRows"></ul><ol id="fOrd"></ol></div><div class="frow"><button id="fAgain" type="button">RIPROVA</button><button id="fShare" type="button">SFIDA UN AMICO</button><button id="fMenu" type="button">MENU</button></div></div></div>
@@ -143,6 +147,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 <button class="btn dark" id="opts" type="button" aria-label="Opzioni" title="Opzioni">☰</button>
 <div id="spfx"></div>
 <div id="song"></div>
+<div id="net"></div>
 <div id="rotHint"><div class="rp">📱</div><b>GIRA IL TELEFONO IN ORIZZONTALE</b><span>si vede più pista e si guida meglio · se lo schermo non gira, attiva la rotazione automatica</span></div>
 <div id="panel">
  <div id="mn">
@@ -174,7 +179,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
  </div>
 </div>
 <script>/* si aggiorna da sola: se in rete c'è una versione più nuova di questa pagina, la ricarica saltando la memoria del telefono */
-(function () { var V = 184; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
-<script type="module" src="gioco.js?v=184"></script>
+(function () { var V = 185; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
+<script type="module" src="gioco.js?v=185"></script>
 </body>
 </html>

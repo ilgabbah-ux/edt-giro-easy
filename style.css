@@ -1210,6 +1210,22 @@ aside#hub { gap: 10px; }
 .duelres .dhead.win { color: var(--y); }
 .duelres .dhead.lose { color: #ff7a5c; }
 .duelres p { margin: 6px 0 8px; font: 600 14px var(--ui); }
+/* v184 · sfida dal vivo fino a 4 */
+.duelslots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 12px; }
+.dslot { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 2px; background: #0d0f0c; border: 2px solid #ffffff22; font: italic 800 11px var(--ui); letter-spacing: .5px; text-align: center; overflow: hidden; }
+.dslot b { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.dslot em { position: absolute; top: 2px; right: 4px; font-style: normal; font-size: 14px; }
+.dslot.free { opacity: .45; border-style: dashed; }
+.dslot.free i { font: 400 30px/44px 'Anton', sans-serif; font-style: normal; color: var(--y); }
+.duelcard .secondary.big { width: 100%; margin-top: 8px; padding: 14px; font-size: 17px; }
+.duelcard a.secondary { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
+.duellist { list-style: none; margin: 8px 0 10px; padding: 0; }
+.duellist li { display: flex; align-items: center; gap: 8px; padding: 5px 0; border-bottom: 1px solid #ffffff14; font: 700 14px var(--ui); }
+.duellist li .pos { width: 22px; font: 400 18px 'Anton', sans-serif; color: var(--y); }
+.duellist li b { flex: 1; }
+.duellist li i { font-style: normal; opacity: .85; }
+.duellist li.me b { color: var(--y); }
+.duellist li.wait { opacity: .55; }
 
 /* v73 · menu più corto sul telefono: lo scudo EDT c'è già nella barra in alto */
 @media (max-width: 560px) { .menuhead .menushield { display: none; } .menuhead { gap: 0; } }
