@@ -4467,7 +4467,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 185;   // v185 · Addio al celibato di Sergione con Orto Bio
+const GAME_VERSION = 186;   // v186 · icona nuova (cinghiale EDT sulla Fake Domi, GIRO EASY!)
 // prima:   // v184 · tolto il blocco dello schermo al via: si può girare il telefono come si vuole
 // prima:   // v183 · nuovo percorso: Addio al celibato di Sergione (con la Dani Fest all'arrivo e la voce di Sergione)
 // prima:   // v182 · sul GAS dito in su = impennata senza mollare il gas; tolto il tasto IMPENNA; scuola aggiornata (testi e voce)
