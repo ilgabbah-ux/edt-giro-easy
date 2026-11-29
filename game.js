@@ -3658,6 +3658,7 @@ function renderReady() { v2Photo(null);
 ` : ''}
     </div>
     <button class="primary big startbtn" id="start"><span class="st"><span>ACCENDI LA MOTO</span><small>${P.pendingBoosts().length ? '🎁 ' + P.pendingBoosts().map(k => P.PRIZES.find(x => x.id === k)?.name).join(' · ') : 'musica: ' + songName(radioPick() ?? songOf(mode))}</small></span>${icon('chevrons')}</button>
+    <button class="duelhero" id="duelbtn" type="button"><span class="dhi">⚔️</span><span class="dht"><b>SFIDA DAL VIVO</b><small>${duel && SF.inRoom() ? 'SIETE IN ' + SF.players().length + ' · TORNA ALLA SFIDA' : 'contro gli amici o chi è online · fino a 4'}</small></span>${icon('chevrons')}</button>
     <div class="mhead tracks">${icon('flag')} ALTRI PERCORSI <button class="linkbtn alltracks" id="alltracks" type="button">📋 TUTTI I TRACCIATI ›</button></div>
     <div class="modes" role="radiogroup" aria-label="Percorso">
       ${P.SHOWN().map(m => { const open = P.isUnlocked(m, info.level), ta = trackArt(m); return `<button type="button" role="radio" class="mode sky${m.sky ?? 0} ${m.id === mode ? 'active' : ''} ${m.id === 3 ? 'daily' : ''} ${m.ice ? 'icy' : ''} ${open ? '' : 'locked'}" data-mode="${m.id}" aria-checked="${m.id === mode}" ${open ? '' : 'aria-disabled="true"'}>
@@ -3676,10 +3677,9 @@ function renderReady() { v2Photo(null);
       <button class="qbtn" id="openmissions" type="button" aria-expanded="false"><span class="qi">🏁</span><b>MISSIONI</b><small>${missions.length} attive · 🗓 ${P.weeklyMissions().filter(m => m.done).length}/3</small></button>
     </div>
     <div class="missions" id="missionbox" hidden><ul>${missionsHTML()}</ul><button class="linkbtn statsbtn" type="button" id="openstats">⏱ STATISTICHE E TROFEI ›</button><div class="wkhead">🗓 MISSIONI DELLA SETTIMANA · uguali per tutti, cambiano il lunedì</div><ul class="weekly">${P.weeklyMissions().map(m => `<li class="${m.done ? 'done' : ''}"><span class="mtext">${m.done ? '✔ ' : ''}${m.text}</span><span class="mxp">+${m.beers} 🍺</span></li>`).join('')}</ul></div>
-    <details class="extrabox" id="extrabox"${extraOpen() ? ' open' : ''}><summary>${icon('swords')} SFIDE, CAMPIONATO ED EXTRA<span class="exsub">campionato · rivale · stelle · radio · sfida dal vivo</span></summary>
+    <details class="extrabox" id="extrabox"${extraOpen() ? ' open' : ''}><summary>${icon('swords')} SFIDE, CAMPIONATO ED EXTRA<span class="exsub">campionato · rivale · stelle · radio</span></summary>
     ${C.enabled() ? '<div class="potw" id="potw" hidden></div><button class="rivalbar" id="rivalbar" type="button" hidden></button>' : ''}
     ${sukaChipHTML()}${champChipHTML()}
-    <button class="secondary duelbtn" id="duelbtn" type="button">⚔️ SFIDA DAL VIVO · FINO A 4${duel && SF.inRoom() ? ' · SIETE IN ' + SF.players().length : ''}</button>
     ${C.enabled() ? `<p class="playercount" id="playercount">${playerCountHTML(C.cached())}</p>` : ''}
     </details>
     <details class="menufoot setbox"><summary>${icon('gear')} IMPOSTAZIONI</summary>
@@ -4469,7 +4469,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 188;   // v188 · sfida dal vivo rifatta come in EDT Kingdom: database Firebase (va in 4G/5G), cerca avversario, fino a 4 piloti, tacche del segnale
+const GAME_VERSION = 189;   // v189 · tasto SFIDA DAL VIVO in evidenza sotto ACCENDI LA MOTO
+// prima:   // v188 · sfida dal vivo rifatta come in EDT Kingdom: database Firebase (va in 4G/5G), cerca avversario, fino a 4 piloti, tacche del segnale
 // prima:   // v187 · Aprilia RX 50 di Maggie (in regalo, Maggie corre con lei) · v186 · icona nuova (cinghiale EDT sulla Fake Domi, GIRO EASY!)
 // prima:   // v184 · tolto il blocco dello schermo al via: si può girare il telefono come si vuole
 // prima:   // v183 · nuovo percorso: Addio al celibato di Sergione (con la Dani Fest all'arrivo e la voce di Sergione)
