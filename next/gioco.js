@@ -825,7 +825,6 @@ function sposaDress() { if (!SPOS || !P.rider || SP.doll) return;
   const arms = []; for (const sx of [-1, 1]) { const a = new T.Group(); a.position.set(sx * .13, .4, 0); const ar = cap(.042, .26, pk); ar.position.set(sx * .15, 0, 0); ar.rotation.z = sx * Math.PI / 2; a.add(ar); a.rotation.z = sx * .5; b.add(a); arms.push(a); }
   for (const sx of [-1, 1]) { const lg = cap(.055, .36, pk); lg.position.set(sx * .12, .06, -.2); lg.rotation.set(Math.PI / 2 - .3, 0, sx * .35); b.add(lg); }
   d.position.set(0, FIT.y + .12, FIT.z + .5); SP.doll = d; SP.body = b; SP.arms = arms; pitchG.add(d); d.traverse(c => { if (c.isMesh) c.castShadow = true; });
-  { const gl = new GLTFLoader(), dl = new DRACOLoader(); dl.setDecoderPath('../draco/'); gl.setDRACOLoader(dl); gl.load('modelli/sposa.glb?v=1', g => { const m = g.scene; m.scale.setScalar(.92); m.rotation.y = Math.PI / 2; m.position.y = -.08; m.traverse(c => { if (c.isMesh) { c.castShadow = true; c.material.metalness = 0; c.material.roughness = .45; } }); for (const c of [...b.children]) c.visible = false; b.add(m); SP.glb = m; }); }   /* v182 · la bambola vera in 3D (vinile rosa, capelli biondi, velo); quella fatta a forme resta finche' il modello non e' caricato */
   /* LA BANDIERA "SPOSO" sull'asta legata dietro */
   const fg = new T.Group(); fg.position.set(.16, FIT.y - .05, FIT.z + .72); fg.rotation.x = .28; pitchG.add(fg);
   const pole = new T.Mesh(new T.CylinderGeometry(.012, .012, 1.7, 6), skinMat(0xcfcfcf)); pole.position.y = .85; fg.add(pole);
