@@ -2285,3 +2285,7 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 .inappbar a { flex: none; padding: 7px 10px; background: var(--y); color: #111; font: 400 15px 'Anton', sans-serif; letter-spacing: .5px; text-decoration: none; }
 .inappbar b { flex: none; color: var(--y); font-size: 12px; max-width: 40%; }
 .inappbar button { flex: none; background: none; border: 0; color: #fff; font-size: 18px; padding: 4px; }
+
+/* v191 · sfida della sera (21:00-21:29): il tasto diventa oro e rosso e lampeggia di piu' */
+.duelhero.sera { background: linear-gradient(100deg, #ff3b1f, #b30d06 55%, #ffb12b); animation: duelpulse .9s ease-in-out infinite; }
+.duelhero.sera .dht small { color: #fff3c4; }

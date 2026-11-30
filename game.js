@@ -3658,7 +3658,7 @@ function renderReady() { v2Photo(null); clearTimeout(renderReady.wt); renderRead
 ` : ''}
     </div>
     <button class="primary big startbtn" id="start"><span class="st"><span>ACCENDI LA MOTO</span><small>${P.pendingBoosts().length ? '🎁 ' + P.pendingBoosts().map(k => P.PRIZES.find(x => x.id === k)?.name).join(' · ') : 'musica: ' + songName(radioPick() ?? songOf(mode))}</small></span>${icon('chevrons')}</button>
-    <button class="duelhero" id="duelbtn" type="button"><span class="dhi">⚔️</span><span class="dht"><b>SFIDA DAL VIVO</b><small>${duel && SF.inRoom() ? 'SIETE IN ' + SF.players().length + ' · TORNA ALLA SFIDA' : 'contro gli amici o chi è online · fino a 4'}</small></span>${icon('chevrons')}</button>
+    <button class="duelhero${seraNow() && !(duel && SF.inRoom()) ? ' sera' : ''}" id="duelbtn" type="button"><span class="dhi">⚔️</span><span class="dht"><b>${seraNow() && !(duel && SF.inRoom()) ? 'SFIDA DELLA SERA' : 'SFIDA DAL VIVO'}</b><small>${duel && SF.inRoom() ? 'SIETE IN ' + SF.players().length + ' · TORNA ALLA SFIDA' : seraNow() ? 'SI CORRE ORA · fino alle 21:30 tocca e trovi gli altri piloti' : 'contro gli amici o chi è online · ogni sera alle 21 la sfida della sera'}</small></span>${icon('chevrons')}</button>
     <div class="mhead tracks">${icon('flag')} ALTRI PERCORSI <button class="linkbtn alltracks" id="alltracks" type="button">📋 TUTTI I TRACCIATI ›</button></div>
     <div class="modes" role="radiogroup" aria-label="Percorso">
       ${P.SHOWN().map(m => { const open = P.isUnlocked(m, info.level), ta = trackArt(m); return `<button type="button" role="radio" class="mode sky${m.sky ?? 0} ${m.id === mode ? 'active' : ''} ${m.id === 3 ? 'daily' : ''} ${m.ice ? 'icy' : ''} ${open ? '' : 'locked'}" data-mode="${m.id}" aria-checked="${m.id === mode}" ${open ? '' : 'aria-disabled="true"'}>
@@ -3696,7 +3696,7 @@ function renderReady() { v2Photo(null); clearTimeout(renderReady.wt); renderRead
   setTimeout(maybeUnlock, 900);   // v170
   $('pushmenu')?.addEventListener('click', async e => { A.sfx.click(); if (!C.getNick()) { notice('🏁 PRIMA FAI UN GIRO IN CLASSIFICA CON IL TUO NOME', 'gold'); return; } await pushToggle(e.currentTarget); renderReady(); });   // v154
   $('thfit')?.addEventListener('click', e => { e.stopPropagation(); const id = $('thfit').dataset.bike; if (P.ownsBike(id)) { P.buyBike(id); A.sfx.click(); toast('🎯 IN SELLA: ' + P.currentBike().name.toUpperCase() + ' · +10% PUNTI QUI', 'green'); renderReady(); renderSide(); } });   // v150
-  $('duelbtn').onclick = () => { A.sfx.click(); if (SF.inRoom()) SF.setInfo(duelInfo()); renderDuel(); };   // v172 · rientrando nella sfida l'altro sa con che moto corri adesso
+  $('duelbtn').onclick = () => { A.sfx.click(); if (SF.inRoom()) SF.setInfo(duelInfo()); renderDuel(); if (seraNow() && !SF.inRoom()) $('duelfind')?.click(); };   // v191 · nella sfida della sera si entra subito nella ricerca   // v172 · rientrando nella sfida l'altro sa con che moto corri adesso
   $('extrabox')?.addEventListener('toggle', e => { try { localStorage.setItem('edt-extra', e.target.open ? '1' : '0'); } catch {} });
   $('sensmenu')?.addEventListener('click', () => { A.sfx.click(); $('sensmenu').innerHTML = iconize(cycleSens()); toast({ s: '🎚 STERZO MORBIDO: INCLINA DI PIÙ, PIÙ PRECISO', m: '🎚 STERZO MEDIO', h: '🎚 STERZO RAPIDO: BASTA INCLINARE POCO' }[tiltSens], 'green'); });   // v149
   $('litemenu')?.addEventListener('click', () => { A.sfx.click(); const on = world?.setLite?.(!world.isLite()); const b = $('litemenu'); b.classList.toggle('on', !!on); b.innerHTML = iconize('⚙ GRAFICA LEGGERA: ' + (on ? 'SÌ' : 'NO')); toast(on ? '⚙ GRAFICA LEGGERA: MENO OMBRE E DETTAGLI, PIÙ FLUIDO' : '✨ GRAFICA PIENA', 'green'); });   // v149 · anche dal menu, non solo dalla pausa
@@ -3986,8 +3986,8 @@ function celebrate(kind) {
 }
 // v154 · notifiche: dopo un bel giro proponiamo "avvisami se qualcuno mi supera" (mai il popup del browser senza un tocco)
 function pushAskHTML(win, sc) {
-  if (!win || sc <= 0 || !C.enabled() || !C.getNick() || N.state() !== 'off' || duel?.racing) return '';
-  return `<button class="secondary pushask" id="pushask" type="button">🔔 AVVISAMI SE QUALCUNO MI SUPERA<small>una notifica quando ti rubano il posto in classifica</small></button>`;
+  if (sc <= 0 || !C.enabled() || !C.getNick() || N.state() !== 'off' || duel?.racing) return '';   // v191 · anche quando non arrivi primo
+  return `<button class="secondary pushask" id="pushask" type="button">🔔 AVVISAMI<small>sfida della sera alle 21, forziere che scade e quando ti rubano il posto in classifica</small></button>`;
 }
 // v162 · i messaggi delle notifiche si vedono SEMPRE: prima finivano nella striscia della gara, che a fine giro e nel menu sta sotto il riquadro
 function notice(t, kind = '') {
@@ -4469,7 +4469,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 190;   // v190 · avvio piu' veloce: 3D del menu solo se serve, file della pista scaricati prima, cache furba; striscia «apri nel browser» dentro WhatsApp/Instagram
+const GAME_VERSION = 191;   // v191 · sfida della sera (21:00-21:29: tasto acceso, si entra subito nella ricerca, si aspetta 45 s per trovarsi in piu'); «AVVISAMI» anche senza arrivare primi
+// prima:   // v190 · avvio piu' veloce: 3D del menu solo se serve, file della pista scaricati prima, cache furba; striscia «apri nel browser» dentro WhatsApp/Instagram
 // prima:   // v189 · tasto SFIDA DAL VIVO in evidenza sotto ACCENDI LA MOTO
 // prima:   // v188 · sfida dal vivo rifatta come in EDT Kingdom: database Firebase (va in 4G/5G), cerca avversario, fino a 4 piloti, tacche del segnale
 // prima:   // v187 · Aprilia RX 50 di Maggie (in regalo, Maggie corre con lei) · v186 · icona nuova (cinghiale EDT sulla Fake Domi, GIRO EASY!)
@@ -4683,6 +4684,8 @@ function renderSide() {
 
 // ---------- v184 · Sfida dal vivo fino a 4 piloti, come in EDT Kingdom (database Firebase, va anche in 4G/5G) ----------
 let duel = null;
+// v191 · sfida della sera: ogni giorno dalle 21:00 alle 21:29 (ora italiana) chi cerca avversario si trova con gli altri
+function seraNow() { try { const h = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', hour12: false }).format(new Date()); return +h === 21 && new Date().getMinutes() < 30; } catch { return false; } }
 const duelInfo = () => { const l = P.currentLivery(); return { m: NEXT_BIKE[P.currentBike().id] || 'enduro', v: RIDER_VOICE[profile.rider] || '', n: C.cleanNick(C.getNick() || profile.rider), r: profile.rider, num: riderNum(), liv: { plastic: l.plastic, accent: l.accent, jersey: l.jersey, pants: l.pants, helmet: l.helmet } }; };
 function duelNew() {
   duel = { racing: false, seed: 0, n: 0, status: '', err: '', order: [], me: null, started: 0, rdyMe: 0, rdyAt: 0, ended: {}, lastK: {}, goneSent: {}, autoT: 0, sig: '', raceAt: 0,
@@ -4714,9 +4717,9 @@ setInterval(() => {   // ogni secondo: segnale, chi e' sparito, via di sicurezza
     if (!duel.started && duel.rdyMe && now - duel.rdyAt > 15000) { if (SF.isHost()) SF.startRace(duel.n); duelStartFrame(); }
   }
   if (m.cerca && SF.isHost() && !duel.racing && (state === 'ready' || state === 'ended') && SF.allEnded(m)) {
-    if (ps.length >= 2) { duel.autoT ||= now; if (ps.length >= SF.MAX || now - duel.autoT > 20000) { duel.autoT = 0; duelPress(); } }
+    if (ps.length >= 2) { duel.autoT ||= now; if (ps.length >= SF.MAX || now - duel.autoT > (seraNow() ? 45000 : 20000)) { duel.autoT = 0; duelPress(); } }
     else duel.autoT = 0;
-    const el = $('duelauto'); if (el) el.textContent = ps.length >= 2 ? 'Si parte da soli tra ' + Math.max(0, Math.ceil(20 - (now - duel.autoT) / 1000)) + ' s (o appena siete in 4).' : 'Cerco altri piloti…';
+    const el = $('duelauto'); if (el) el.textContent = ps.length >= 2 ? 'Si parte da soli tra ' + Math.max(0, Math.ceil((seraNow() ? 45 : 20) - (now - duel.autoT) / 1000)) + ' s (o appena siete in 4).' : 'Cerco altri piloti…';
   }
 }, 1000);
 function duelGo(m, seed, n, others) {
