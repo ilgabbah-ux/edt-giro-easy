@@ -688,7 +688,7 @@ function start() {
   if (NEXT_PISTA[mode] !== undefined) { startNext(); return; }   // v172 · anche la sfida 1 contro 1 dal vivo si corre con la guida nuova   // v2 · questi percorsi si corrono con la guida nuova
   if (!world && !worldError) {   // v151 · tocco prima che la pista sia pronta: parte appena è caricata
     if (touchDevice) goFull();
-    if (!startWait) { startWait = true; if (!markWait()) toast('🏍 CARICO LA PISTA…', 'gold'); bootWorld().then(() => { startWait = false; if (world && (state === 'ready' || state === 'ended')) start(); }); }
+    if (!startWait) { startWait = true; if (!markWait()) toast('🏍 CARICO LA PISTA…', 'gold'); worldGo().then(() => { startWait = false; if (world && (state === 'ready' || state === 'ended')) start(); }); }
     return;
   }
   trickT = 0; trickDone = false; trickN = 0; dirtK = dirtShown = 0; world?.setDirt?.(0);   // v149
@@ -3614,7 +3614,7 @@ function xmasChipHTML() {
   const sub = P.xmasDouble() ? '<b>STASERA PUNTI DOPPI</b> · è la notte della Madness' : days > 0 ? `mancano <b>${days} ${days === 1 ? 'giorno' : 'giorni'}</b> alla notte del 21: punti doppi` : 'fino all’Epifania · Re del Natale in classifica';
   return `<button type="button" class="xmaschip" id="xmaschip">${icon('gift')}<span><small>EVENTO DI NATALE</small><b>CHRISTMAS MADNESS</b><em>${sub}</em></span>${icon('chevrons')}</button>`;
 }
-function renderReady() { v2Photo(null);
+function renderReady() { v2Photo(null); clearTimeout(renderReady.wt); renderReady.wt = setTimeout(() => { if (state === 'ready' && !document.hidden) worldGo(); }, 12000);   /* v190 · il 3D del menu (sfondo e garage) si carica solo se resti nel menu: chi parte subito usa tutta la rete per la pista */
   if (dirtShown) { dirtK = dirtShown = 0; world?.setDirt?.(0); }   // v149 · in menu la moto torna pulita
   champRun = false;   // v130
   try { P.starterAuto().forEach(starterTick); } catch {}   // v129
@@ -4469,7 +4469,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 189;   // v189 · tasto SFIDA DAL VIVO in evidenza sotto ACCENDI LA MOTO
+const GAME_VERSION = 190;   // v190 · avvio piu' veloce: 3D del menu solo se serve, file della pista scaricati prima, cache furba; striscia «apri nel browser» dentro WhatsApp/Instagram
+// prima:   // v189 · tasto SFIDA DAL VIVO in evidenza sotto ACCENDI LA MOTO
 // prima:   // v188 · sfida dal vivo rifatta come in EDT Kingdom: database Firebase (va in 4G/5G), cerca avversario, fino a 4 piloti, tacche del segnale
 // prima:   // v187 · Aprilia RX 50 di Maggie (in regalo, Maggie corre con lei) · v186 · icona nuova (cinghiale EDT sulla Fake Domi, GIRO EASY!)
 // prima:   // v184 · tolto il blocco dello schermo al via: si può girare il telefono come si vuole
@@ -4952,7 +4953,7 @@ async function shareScore(win, res, fmt = 'post') {
 P.ensureMissions();
 iconizeEl(document.querySelector('.howpanel'));
 // ---------- App installabile (Android, PC, iPhone) e funzionamento offline ----------
-if ('serviceWorker' in navigator && location.protocol === 'https:' && !window.EDT_PUBLIC_URL) {
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost') && !window.EDT_PUBLIC_URL) {
   const hadSW = !!navigator.serviceWorker.controller;
   // v107.2 · alla prima visita il gioco offline si prepara dopo, così non ruba rete al caricamento della prima partita
   const reg = () => navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => r.update()).catch(() => {});
@@ -4989,6 +4990,15 @@ if (location.protocol === 'https:' && !window.EDT_PUBLIC_URL) {
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
   setInterval(() => { if (!document.hidden && (state === 'ready' || state === 'ended')) checkUpdate(); }, 120000);   // v125.3 · ogni 2 minuti (prima 10)
 }
+// v190 · aperto dentro WhatsApp / Instagram / Facebook (browser interno): niente schermo intero, niente aggiornamenti offline, a volte niente suono.
+// Una striscia in alto invita ad aprirlo in Chrome (su Android con un tocco) o in Safari; si chiude con la X e non torna per 3 giorni.
+{ const ua = navigator.userAgent || '', inApp = /; wv\)|FBAN|FBAV|Instagram|WhatsApp|Line\/|MicroMessenger|TikTok|musical_ly/i.test(ua) && !/EDTGiroEasyApp/.test(ua);
+  let hid = 0; try { hid = +localStorage.getItem('edt-inapp-x') || 0; } catch {}
+  if (inApp && Date.now() - hid > 3 * 864e5 && !window.matchMedia('(display-mode: standalone)').matches) setTimeout(() => {
+    const andr = /Android/i.test(ua), u = location.href.replace(/^https?:\/\//, ''), b = document.createElement('div'); b.className = 'inappbar';
+    b.innerHTML = `<span>📲 Si gioca meglio nel browser: schermo intero, suono e aggiornamenti.</span>${andr ? `<a href="intent://${u}#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=${encodeURIComponent(location.href)};end">APRI IN CHROME</a>` : '<b>Tocca ··· e scegli «Apri in Safari»</b>'}<button type="button" aria-label="Chiudi">✕</button>`;
+    b.querySelector('button').onclick = () => { b.remove(); try { localStorage.setItem('edt-inapp-x', String(Date.now())); } catch {} };
+    document.body.appendChild(b); }, 1500); }
 let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
 window.addEventListener('appinstalled', () => { installEvt = null; $('installapp').hidden = true; closeInstallHelp(); });
@@ -5037,15 +5047,33 @@ requestAnimationFrame(() => setTimeout(() => {
   // v157 · protezione avvio: se l'avvio precedente di questa versione non è arrivato in fondo (telefono bloccato sulla grafica),
   // questa volta si parte senza gli effetti grafici nuovi
   window.__edtVer = GAME_VERSION;
-  try { if (localStorage.getItem('edt-boot') === 'pending:' + GAME_VERSION) localStorage.setItem('edt-safefx', String(GAME_VERSION)); localStorage.setItem('edt-boot', 'pending:' + GAME_VERSION); } catch {}
+  try { if (localStorage.getItem('edt-boot') === 'pending:' + GAME_VERSION) localStorage.setItem('edt-safefx', String(GAME_VERSION)); } catch {}
   // v158 · un ricaricamento voluto (aggiornamento automatico, ripristino grafica) non è un avvio bloccato: niente modalità sicura per sbaglio
   addEventListener('beforeunload', () => { try { if ((localStorage.getItem('edt-boot') || '').startsWith('pending')) localStorage.setItem('edt-boot', 'ok'); } catch {} });
   setTimeout(() => N.refresh(C.pushReg), 8000);   // v154 · il token delle notifiche può cambiare: lo rinnoviamo una volta al giorno
-  bootWorld().then(() => {
+  setTimeout(warmRace, 1200);   // v190 · scarico in sottofondo i file della pista, cosi' ACCENDI LA MOTO parte subito
+  { const pv = $('bikepreview'); if (pv && 'IntersectionObserver' in window) new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) worldGo(); }).observe(pv); }   // garage aperto: la moto 3D serve subito
+}, 0));
+let warmed = false, warmAC = null;
+async function warmRace() {   // v190 · i file della guida nuova (three, gioco, moto, pilota) finiscono nella memoria del telefono mentre guardi il menu
+  if (warmed) return; warmed = true; warmAC = new AbortController();
+  const get = u => warmAC.signal.aborted ? Promise.resolve('') : fetch(u, { priority: 'low', signal: warmAC.signal }).then(r => r.ok ? r.text() : '').catch(() => '');
+  try {
+    const html = await get('next/index.html'), gv = (html.match(/gioco\.js\?v=\d+/) || [])[0]; if (!gv) return;
+    const g = await get('next/' + gv), deps = [...new Set([...g.matchAll(/from\s*['"](\.{1,2}\/[^'"]+)['"]/g)].map(m => new URL(m[1], location.href.replace(/[^/]*$/, '') + 'next/').href))];
+    for (const u of deps) { const t = await get(u); for (const m of t.matchAll(/from\s*['"](\.{1,2}\/[^'"]+)['"]/g)) await get(new URL(m[1], u).href); }
+    for (const u of ['draco/draco_wasm_wrapper.js', 'draco/draco_decoder.wasm', `img/models/bike_${NEXT_BIKE[P.currentBike().id] || 'enduro'}.glb?t=1`, 'img/models/rider_poses.glb?t=1']) await get(u);
+  } catch {}
+}
+let worldGoP = null;
+function worldGo() {   // v190 · avvio del 3D del menu e del garage (prima partiva sempre all'apertura)
+  if (worldGoP) return worldGoP;
+  try { localStorage.setItem('edt-boot', 'pending:' + GAME_VERSION); } catch {}
+  return worldGoP = bootWorld().then(() => {
     if (worldError) $('card').innerHTML = '<div class="eyebrow">GRAFICA 3D NON DISPONIBILE</div><h1>APRI NEL<br><em>BROWSER.</em></h1><p>Apri il gioco in Chrome o Safari con la grafica WebGL attiva, poi ricarica la pagina.</p>';
     else { world.resize?.(); requestAnimationFrame(frame); setTimeout(() => { try { localStorage.setItem('edt-boot', 'ok'); } catch {} }, 4000); }
   });
-}, 0));
+}
 window.addEventListener('resize', () => world?.resize());
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (state === 'playing') pause(); toast('Grafica interrotta: ricarica la pagina.'); });
 canvas.addEventListener('webglcontextrestored', () => { toast('GRAFICA RIPRISTINATA: RICARICO IL GIOCO…', 'gold'); setTimeout(() => location.reload(), 900); });   // v118 · dopo che Safari ha buttato la grafica le texture tornerebbero nere: si ricarica pulito
@@ -5094,6 +5122,8 @@ let rotHint = '';
 function unlockScreen() { if (rotHint) { const m = rotHint; rotHint = ''; setTimeout(() => toast(m, 'gold'), 1800); } try { screen.orientation?.unlock?.(); } catch {} }
 function startNext() {
   quietMenu = false; A.unlock(); A.stopVoice();
+  for (const im of document.querySelectorAll('img')) if (!im.complete) im.removeAttribute('src');
+  warmAC?.abort(); warmed = true;   // il riscaldamento si ferma: da qui scarica la pista vera, senza doppioni   // v190 · le figure del menu ancora a meta' si fermano: la rete serve alla pista
   if (touchDevice) goFull();
   setTimeout(lockScreen, 500);   // v181 · dopo lo schermo intero, che su Android serve per bloccare la rotazione
   resetRun(); perfRun = null; nextRes = null;

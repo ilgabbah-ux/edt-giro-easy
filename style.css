@@ -2278,3 +2278,10 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 .duelhero svg { width: 26px; height: 26px; flex: none; }
 .duelhero:active { transform: scale(.98); }
 @keyframes duelpulse { 0%, 100% { box-shadow: 0 6px 18px #d8261c55; } 50% { box-shadow: 0 6px 26px #ff3b2caa; } }
+
+/* v190 · striscia "apri nel browser" quando il gioco e' aperto dentro WhatsApp / Instagram / Facebook */
+.inappbar { position: fixed; left: 8px; right: 8px; top: calc(8px + env(safe-area-inset-top)); z-index: 80; display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: #111d; border: 2px solid var(--y); color: #fff; font: 700 13px/1.2 var(--ui); backdrop-filter: blur(4px); }
+.inappbar span { flex: 1; }
+.inappbar a { flex: none; padding: 7px 10px; background: var(--y); color: #111; font: 400 15px 'Anton', sans-serif; letter-spacing: .5px; text-decoration: none; }
+.inappbar b { flex: none; color: var(--y); font-size: 12px; max-width: 40%; }
+.inappbar button { flex: none; background: none; border: 0; color: #fff; font-size: 18px; padding: 4px; }
