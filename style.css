@@ -2289,3 +2289,8 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 /* v191 · sfida della sera (21:00-21:29): il tasto diventa oro e rosso e lampeggia di piu' */
 .duelhero.sera { background: linear-gradient(100deg, #ff3b1f, #b30d06 55%, #ffb12b); animation: duelpulse .9s ease-in-out infinite; }
 .duelhero.sera .dht small { color: #fff3c4; }
+
+/* v192 · re della sera */
+.serabox { margin-top: 14px; }
+.serabox:empty { display: none; }
+.serahead { font: 800 italic 15px/1.2 'Barlow Condensed', sans-serif; letter-spacing: .06em; color: #ffb12b; margin-bottom: 6px; }

@@ -838,6 +838,7 @@ function finish(win, reason = '') {
   if (win && state === 'playing') { course = GAME_LENGTH; checkFlash(); }   // v97 · la sfida lampo 'seconda metà pulita' si chiude all'arrivo
   if ($('flashchip')) $('flashchip').hidden = true;
   forkHud(0); $('speedfx')?.classList.remove('on');
+  if (seraBot && state === 'playing') { seraBot = false; if (win) seraWin('contro i piloti EDT'); }   // v192
   if (duel?.racing) { duel.me = { s: Math.round(score), w: win ? 1 : 0, tm: +elapsed.toFixed(2), c: +course.toFixed(2), j: leap ? leapBest : 0 }; SF.end(duel.me, duel.n); }
   state = 'ended';
   A.engineStop(); A.stopVoice(); A.musicStop();
@@ -4469,7 +4470,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 191;   // v191 · sfida della sera (21:00-21:29: tasto acceso, si entra subito nella ricerca, si aspetta 45 s per trovarsi in piu'); «AVVISAMI» anche senza arrivare primi
+const GAME_VERSION = 192;   // v192 · sfida della sera: da soli dopo 45 s si corre contro i piloti EDT; classifica settimanale «re della sera»; l'app installata non resta piu' ferma sul cinghiale se la rete e' lenta
+// prima:   // v191 · sfida della sera (21:00-21:29: tasto acceso, si entra subito nella ricerca, si aspetta 45 s per trovarsi in piu'); «AVVISAMI» anche senza arrivare primi
 // prima:   // v190 · avvio piu' veloce: 3D del menu solo se serve, file della pista scaricati prima, cache furba; striscia «apri nel browser» dentro WhatsApp/Instagram
 // prima:   // v189 · tasto SFIDA DAL VIVO in evidenza sotto ACCENDI LA MOTO
 // prima:   // v188 · sfida dal vivo rifatta come in EDT Kingdom: database Firebase (va in 4G/5G), cerca avversario, fino a 4 piloti, tacche del segnale
@@ -4686,6 +4688,33 @@ function renderSide() {
 let duel = null;
 // v191 · sfida della sera: ogni giorno dalle 21:00 alle 21:29 (ora italiana) chi cerca avversario si trova con gli altri
 function seraNow() { try { const h = new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: '2-digit', hour12: false }).format(new Date()); return +h === 21 && new Date().getMinutes() < 30; } catch { return false; } }
+// v192 · re della sera: vittorie della settimana (sfide dal vivo vinte e giri contro i piloti EDT finiti), in giro/sfide/sera<aa><ss>
+function seraWeek() { try { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value])); const d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day)), wd = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - wd); const y = d.getUTCFullYear(), w = Math.ceil(((d - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return 'sera' + String(y).slice(2) + String(w).padStart(2, '0'); } catch { return ''; } }
+const SERA_DB = 'https://edt-kingdom-default-rtdb.europe-west1.firebasedatabase.app/giro/sfide/';
+const seraKey = () => { try { let k = localStorage.getItem('edt-sera-id'); if (!k) { k = Array.from({ length: 10 }, () => 'abcdefghjkmnpqrstuvwxyz23456789'[Math.random() * 31 | 0]).join(''); localStorage.setItem('edt-sera-id', k); } return k; } catch { return ''; } };
+let seraBoardCache = null;
+const esc = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+function seraWin(how) {
+  const wk = seraWeek(), k = seraKey(); if (!wk || !k) return;
+  let c = 0; try { c = (+localStorage.getItem('edt-sera-' + wk) || 0) + 1; localStorage.setItem('edt-sera-' + wk, String(c)); } catch { return; }
+  const n = C.cleanNick(C.getNick() || profile.rider) || 'PILOTA';
+  fetch(SERA_DB + wk + '.json', { method: 'PATCH', body: JSON.stringify({ t: Date.now(), ['w/' + k]: { n: String(n).slice(0, 16), c, t: Date.now() } }), keepalive: true }).catch(() => {});
+  seraBoardCache = null;
+  setTimeout(() => toast('👑 +1 VITTORIA DELLA SERA (' + c + ' QUESTA SETTIMANA)' + (how ? ' · ' + how : ''), 'gold'), 1800);
+}
+async function seraBoard() {
+  if (seraBoardCache && Date.now() - seraBoardCache.at < 60000) return seraBoardCache.list;
+  const wk = seraWeek(); if (!wk) return [];
+  try { const d = await fetch(SERA_DB + wk + '/w.json').then(r => r.json()) || {}; const list = Object.entries(d).filter(([, v]) => v && v.c > 0).map(([k, v]) => ({ k, n: String(v.n || 'PILOTA').slice(0, 16), c: +v.c || 0, t: +v.t || 0 })).sort((a, b) => b.c - a.c || a.t - b.t).slice(0, 5); seraBoardCache = { at: Date.now(), list }; return list; } catch { return []; }
+}
+function drawSeraBoard() {
+  const box = $('serabox'); if (!box) return;
+  seraBoard().then(list => {
+    if (!$('serabox')) return; const me = seraKey();
+    box.innerHTML = `<div class="serahead">👑 RE DELLA SERA · questa settimana</div>` + (list.length ? `<ol class="duellist">${list.map((x, i) => `<li class="${x.k === me ? 'me' : ''}"><span class="pos">${i === 0 ? '👑' : i + 1}</span><b>${x.k === me ? 'TU' : esc(x.n.toUpperCase())}</b><i>${x.c} ${x.c === 1 ? 'vittoria' : 'vittorie'}</i></li>`).join('')}</ol>` : '<p class="tip">Ancora nessuno: alle 21 vinci una sfida e sei il primo re.</p>') + '<p class="tip">Conta le sfide della sera vinte dal vivo e i giri finiti contro i piloti EDT quando non c’è nessuno. Si riparte da zero ogni lunedì.</p>';
+  });
+}
+let seraBot = false;   // v192 · giro della sera contro i piloti EDT (nessuno online)
 const duelInfo = () => { const l = P.currentLivery(); return { m: NEXT_BIKE[P.currentBike().id] || 'enduro', v: RIDER_VOICE[profile.rider] || '', n: C.cleanNick(C.getNick() || profile.rider), r: profile.rider, num: riderNum(), liv: { plastic: l.plastic, accent: l.accent, jersey: l.jersey, pants: l.pants, helmet: l.helmet } }; };
 function duelNew() {
   duel = { racing: false, seed: 0, n: 0, status: '', err: '', order: [], me: null, started: 0, rdyMe: 0, rdyAt: 0, ended: {}, lastK: {}, goneSent: {}, autoT: 0, sig: '', raceAt: 0,
@@ -4718,8 +4747,10 @@ setInterval(() => {   // ogni secondo: segnale, chi e' sparito, via di sicurezza
   }
   if (m.cerca && SF.isHost() && !duel.racing && (state === 'ready' || state === 'ended') && SF.allEnded(m)) {
     if (ps.length >= 2) { duel.autoT ||= now; if (ps.length >= SF.MAX || now - duel.autoT > (seraNow() ? 45000 : 20000)) { duel.autoT = 0; duelPress(); } }
-    else duel.autoT = 0;
-    const el = $('duelauto'); if (el) el.textContent = ps.length >= 2 ? 'Si parte da soli tra ' + Math.max(0, Math.ceil((seraNow() ? 45 : 20) - (now - duel.autoT) / 1000)) + ' s (o appena siete in 4).' : 'Cerco altri piloti…';
+    else if (seraNow() && ps.length === 1 && !duel.n) { duel.soloT ||= now; if (now - duel.soloT > 45000) { duel.soloT = 0; seraSolo(); return; } }   // v192 · da solo alla sfida della sera: dopo 45 s si corre contro i piloti EDT
+    if (ps.length >= 2) duel.soloT = 0; else if (!seraNow()) duel.autoT = 0;
+    if (ps.length < 2) duel.autoT = 0;
+    const el = $('duelauto'); if (el) el.textContent = ps.length >= 2 ? 'Si parte da soli tra ' + Math.max(0, Math.ceil((seraNow() ? 45 : 20) - (now - duel.autoT) / 1000)) + ' s (o appena siete in 4).' : seraNow() && !duel.n ? 'Cerco altri piloti… se tra ' + Math.max(0, Math.ceil(45 - (now - (duel.soloT || now)) / 1000)) + ' s non arriva nessuno corri contro i piloti EDT.' : 'Cerco altri piloti…';
   }
 }, 1000);
 function duelGo(m, seed, n, others) {
@@ -4728,7 +4759,13 @@ function duelGo(m, seed, n, others) {
   mode = m; profile.mode = m; P.save();
   Object.assign(duel, { racing: true, seed: seed >>> 0, n, order: others.slice(0, SF.MAX - 1), started: 0, rdyMe: 0, rdyAt: 0, ended: {}, lastK: {}, goneSent: {}, me: null, raceAt: performance.now() });
   duel.opp.n = duel.order.map(p => dName(p)).join(', ') || 'AVVERSARIO';
+  duel.sera = seraNow() ? n : 0; seraBot = false;   // v192
   start();
+}
+function seraSolo() {
+  SF.leave(); duelNew(); seraBot = true;
+  if (NEXT_PISTA[mode] === undefined || P.MODES[mode]?.school || ['f', 'p', 's'].includes(NEXT_PISTA[mode])) { mode = 1; profile.mode = 1; P.save(); }
+  toast('⚔️ NESSUNO ONLINE: CORRI CONTRO I PILOTI EDT', 'gold'); start();
 }
 function duelPress() { const sel = $('duelmode'), m = sel ? +sel.value : (NEXT_PISTA[mode] !== undefined ? mode : 1), seed = (Date.now() ^ (Math.random() * 1e9)) >>> 0; const ps = SF.players(); if (ps.length < 2) return; const n = SF.go(m, seed); duelGo(m, seed, n, ps.filter(p => p !== SF.me)); }
 function duelStartFrame() { if (!duel || duel.started) return; duel.started = 1; duel.raceAt = performance.now(); dPost({ t: 'edt-duel-start' }); }
@@ -4764,7 +4801,7 @@ function drawDuelResult() {
   box.innerHTML = `<div class="dhead ${all ? (my === 1 ? 'win' : 'lose') : ''}">${head}</div>
     <ol class="duellist">${done.map((d, i) => `<li class="${d.p === SF.me ? 'me' : ''}"><span class="pos">${i + 1}</span><b>${d.p === SF.me ? 'TU' : dName(d.p).toUpperCase()}</b><i>${val(d.r)}</i></li>`).join('')}${wait.map(p => `<li class="wait"><span class="pos">…</span><b>${dName(p).toUpperCase()}</b><i>${gone(p) ? 'scollegato' : 'in pista'}</i></li>`).join('')}</ol>
     <button class="primary" type="button" id="duelagain">${canAgain ? '⚔️ RIVINCITA' : '⚔️ TORNA ALLA SFIDA'}</button>`;
-  if (all && my === 1 && !duel.fanf) { duel.fanf = duel.n; A.sfx.fanfare?.(); }
+  if (all && my === 1 && !duel.fanf) { duel.fanf = duel.n; A.sfx.fanfare?.(); if (duel.sera === duel.n && done.length >= 2) seraWin(); }
   $('duelagain').onclick = () => { if (canAgain) { duelPress(); } else renderDuel(); };
 }
 function renderDuel() {
@@ -4793,9 +4830,11 @@ function renderDuel() {
       <button class="secondary big" id="duelhost" type="button">🥊 SFIDA GLI AMICI</button>
       <p class="duelstat" id="duelstat">${duel.status === 'err' ? duel.err : duel.status === 'busy' ? 'Un attimo…' : ''}</p>
       <p class="tip">Fino a 4 piloti nella stessa gara. Basta internet, va anche in 4G/5G.</p>`}
+    <div class="serabox" id="serabox"></div>
     <div class="actions"><button class="secondary" id="duelback" type="button">⬅ MENU</button>${on ? '<button class="linkbtn" id="duelquit" type="button">esci dalla sfida</button>' : ''}</div></div>`;
   iconizeEl($('card'));
   if ($('duelres')) drawDuelResult();
+  drawSeraBoard();
   $('duelback').onclick = renderReady;
   if ($('duelquit')) $('duelquit').onclick = () => { SF.leave(); duelNew(); renderDuel(); };
   const busy = async fn => { duel.status = 'busy'; renderDuel(); try { await fn(); duel.status = ''; } catch (e) { duel.status = 'err'; duel.err = String(e?.message) === 'piena' ? 'Questa sfida è piena (massimo 4 piloti).' : String(e?.message) === 'sparita' || String(e?.message) === 'scaduta' ? 'Questa sfida non c’è più: chiedi all’amico di mandarne un’altra.' : 'Niente rete: per la sfida dal vivo serve internet. Riprova.'; } renderDuel(); };
