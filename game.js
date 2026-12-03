@@ -838,6 +838,7 @@ function finish(win, reason = '') {
   if (win && state === 'playing') { course = GAME_LENGTH; checkFlash(); }   // v97 · la sfida lampo 'seconda metà pulita' si chiude all'arrivo
   if ($('flashchip')) $('flashchip').hidden = true;
   forkHud(0); $('speedfx')?.classList.remove('on');
+  if (twaApp && state === 'playing') { try { localStorage.setItem('edt-twa-giro', String(P.todayKey())); } catch {} }   // v193
   if (seraBot && state === 'playing') { seraBot = false; if (win) seraWin('contro i piloti EDT'); }   // v192
   if (duel?.racing) { duel.me = { s: Math.round(score), w: win ? 1 : 0, tm: +elapsed.toFixed(2), c: +course.toFixed(2), j: leap ? leapBest : 0 }; SF.end(duel.me, duel.n); }
   state = 'ended';
@@ -3660,6 +3661,7 @@ function renderReady() { v2Photo(null); clearTimeout(renderReady.wt); renderRead
     </div>
     <button class="primary big startbtn" id="start"><span class="st"><span>ACCENDI LA MOTO</span><small>${P.pendingBoosts().length ? '🎁 ' + P.pendingBoosts().map(k => P.PRIZES.find(x => x.id === k)?.name).join(' · ') : 'musica: ' + songName(radioPick() ?? songOf(mode))}</small></span>${icon('chevrons')}</button>
     <button class="duelhero${seraNow() && !(duel && SF.inRoom()) ? ' sera' : ''}" id="duelbtn" type="button"><span class="dhi">⚔️</span><span class="dht"><b>${seraNow() && !(duel && SF.inRoom()) ? 'SFIDA DELLA SERA' : 'SFIDA DAL VIVO'}</b><small>${duel && SF.inRoom() ? 'SIETE IN ' + SF.players().length + ' · TORNA ALLA SFIDA' : seraNow() ? 'SI CORRE ORA · fino alle 21:30 tocca e trovi gli altri piloti' : 'contro gli amici o chi è online · ogni sera alle 21 la sfida della sera'}</small></span>${icon('chevrons')}</button>
+    ${twaCardHTML()}
     <div class="mhead tracks">${icon('flag')} ALTRI PERCORSI <button class="linkbtn alltracks" id="alltracks" type="button">📋 TUTTI I TRACCIATI ›</button></div>
     <div class="modes" role="radiogroup" aria-label="Percorso">
       ${P.SHOWN().map(m => { const open = P.isUnlocked(m, info.level), ta = trackArt(m); return `<button type="button" role="radio" class="mode sky${m.sky ?? 0} ${m.id === mode ? 'active' : ''} ${m.id === 3 ? 'daily' : ''} ${m.ice ? 'icy' : ''} ${open ? '' : 'locked'}" data-mode="${m.id}" aria-checked="${m.id === mode}" ${open ? '' : 'aria-disabled="true"'}>
@@ -4470,7 +4472,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 192;   // v192 · sfida della sera: da soli dopo 45 s si corre contro i piloti EDT; classifica settimanale «re della sera»; l'app installata non resta piu' ferma sul cinghiale se la rete e' lenta
+const GAME_VERSION = 193;   // v193 · nell'app del Play Store: riquadro per i tester (giro di oggi, giorni di fila, tasto LASCIA UN COMMENTO)
+// prima:   // v192 · sfida della sera: da soli dopo 45 s si corre contro i piloti EDT; classifica settimanale «re della sera»; l'app installata non resta piu' ferma sul cinghiale se la rete e' lenta
 // prima:   // v191 · sfida della sera (21:00-21:29: tasto acceso, si entra subito nella ricerca, si aspetta 45 s per trovarsi in piu'); «AVVISAMI» anche senza arrivare primi
 // prima:   // v190 · avvio piu' veloce: 3D del menu solo se serve, file della pista scaricati prima, cache furba; striscia «apri nel browser» dentro WhatsApp/Instagram
 // prima:   // v189 · tasto SFIDA DAL VIVO in evidenza sotto ACCENDI LA MOTO
@@ -4714,7 +4717,18 @@ function drawSeraBoard() {
     box.innerHTML = `<div class="serahead">👑 RE DELLA SERA · questa settimana</div>` + (list.length ? `<ol class="duellist">${list.map((x, i) => `<li class="${x.k === me ? 'me' : ''}"><span class="pos">${i === 0 ? '👑' : i + 1}</span><b>${x.k === me ? 'TU' : esc(x.n.toUpperCase())}</b><i>${x.c} ${x.c === 1 ? 'vittoria' : 'vittorie'}</i></li>`).join('')}</ol>` : '<p class="tip">Ancora nessuno: alle 21 vinci una sfida e sei il primo re.</p>') + '<p class="tip">Conta le sfide della sera vinte dal vivo e i giri finiti contro i piloti EDT quando non c’è nessuno. Si riparte da zero ogni lunedì.</p>';
   });
 }
-let seraBot = false;   // v192 · giro della sera contro i piloti EDT (nessuno online)
+let seraBot = false;
+// v193 · tester del Play Store: il gioco si accorge di essere aperto dall'app (TWA) e conta i giorni di fila in cui la apri, con un tasto per il commento
+const STORE_APP = 'https://play.google.com/store/apps/details?id=it.endurodrinkingteam.giroeasy';
+const twaApp = (() => { try { if (document.referrer.startsWith('android-app://it.endurodrinkingteam.giroeasy')) localStorage.setItem('edt-twa', '1'); return localStorage.getItem('edt-twa') === '1' && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; } catch { return false; } })();
+function twaDays() {   // giorni di fila in cui l'app del Play Store è stata aperta (oggi compreso)
+  try { const k = +P.todayKey() || 0, d = JSON.parse(localStorage.getItem('edt-twa-days') || '[]').filter(x => x > k - 40); if (twaApp && !d.includes(k)) { d.push(k); localStorage.setItem('edt-twa-days', JSON.stringify(d)); } let n = 0; while (d.includes(k - n)) n++; return n; } catch { return 0; }
+}
+function twaCardHTML() {
+  if (!twaApp) return '';
+  const n = twaDays(), giro = (() => { try { return localStorage.getItem('edt-twa-giro') === String(P.todayKey()); } catch { return false; } })();
+  return `<div class="twacard"><div class="twat"><b>🐗 AIUTACI A USCIRE SUL PLAY STORE</b><small>${giro ? '✅ Giro di oggi fatto' : '🏁 Fai almeno un giro oggi'} · 🔥 ${n} ${n === 1 ? 'giorno' : 'giorni di fila'}</small><small>Google ci fa uscire se voi tester aprite l'app tutti i giorni.</small></div><a class="twafb" id="twafb" href="${STORE_APP}" target="_blank" rel="noopener">⭐ LASCIA UN COMMENTO</a></div>`;
+}   // v192 · giro della sera contro i piloti EDT (nessuno online)
 const duelInfo = () => { const l = P.currentLivery(); return { m: NEXT_BIKE[P.currentBike().id] || 'enduro', v: RIDER_VOICE[profile.rider] || '', n: C.cleanNick(C.getNick() || profile.rider), r: profile.rider, num: riderNum(), liv: { plastic: l.plastic, accent: l.accent, jersey: l.jersey, pants: l.pants, helmet: l.helmet } }; };
 function duelNew() {
   duel = { racing: false, seed: 0, n: 0, status: '', err: '', order: [], me: null, started: 0, rdyMe: 0, rdyAt: 0, ended: {}, lastK: {}, goneSent: {}, autoT: 0, sig: '', raceAt: 0,
