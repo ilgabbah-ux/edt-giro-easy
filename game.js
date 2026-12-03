@@ -5,7 +5,7 @@ import * as P from './progress.js?v=f37f2e2b';
 import { createMud } from './mudfx.js?v=ae45cf9e';
 import { TRACK_INFO, DAILY_RULES } from './percorsi.js?v=a820358d';   // v89 · schede dei percorsi e regole del giorno in un file a parte
 import { icon, iconize, iconizeEl, hasEmoji } from './icons.js?v=fcc14503';
-import * as C from './classifica.js?v=264eaac8';
+import * as C from './classifica.js?v=4b437f32';
 import * as N from './push.js?v=13d13cf1';   // v154 · notifiche "ti hanno superato"
 for (const m of P.MODES) if (![0, 1, 2, 3, 4, 8, 9, 13, 14, 15, 16, 17, 18, 20, 21, 22].includes(m.id)) m.hidden = true;   // v2 · per ora solo i percorsi gia' rifatti in 3D
 { const L = { 0: 150, 1: 158, 2: 135, 8: 205, 9: 150, 13: 185, 14: 140, 15: 136, 16: 155, 17: 138, 18: 165, 20: 124, 21: 198, 4: 200 }; for (const m of P.MODES) if (L[m.id]) m.limit = L[m.id]; }   // v2 · tempi dei percorsi nuovi: cosi' tempo massimo, stelle e missioni parlano dei tempi veri della pista 3D
@@ -3892,11 +3892,17 @@ function renderResult(win, res, reason = '', timeBonus = 0) {
 
 // ---------- Classifica del gruppo (online) ----------
 const MODE_LABEL = m => m === 3 ? 'SFIDA ' + P.todayLabel() : P.MODES[m].short;
+// v195 · CIUCCIO: i giri fatti in Easy hanno il ciuccio accanto al nome; «SOLO HARD» mostra solo i giri in Hard EDT
+const CIUCCIO = '<span class="ciuccio" title="Fatto in Easy: guida aiutata"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="6.2" r="3.6" fill="none" stroke="#7fd3ff" stroke-width="2.2"/><ellipse cx="12" cy="13.2" rx="8.2" ry="3.6" fill="#ff8fc4"/><circle cx="12" cy="13.2" r="1.8" fill="#fff"/><path d="M9.3 16.4q2.7 5.4 5.4 0" fill="#ffd7ea"/></svg></span>';
+const lbHard = () => { try { return localStorage.getItem('edt-lb-hard') === '1'; } catch { return false; } };
+const lbFilter = list => (list || []).filter(e => !lbHard() || e.e === 2);
+const ciuccio = e => e && e.e === 0 ? CIUCCIO : '';
 function groupListHTML(list, me = '', m = -1) {
+  list = lbFilter(list).slice(0, 10); if (lbHard() && !list.length) return '<li class="empty">Nessun giro in Hard EDT qui: il primo posto dei duri è libero.</li>';
   if (!list?.length) return '<li class="empty">Ancora nessuno qui: il primo posto è libero.</li>';
   const mine = C.cleanNick(me).toLowerCase();
   const gh = ghostable(m);
-  return list.map((e, i) => { const canG = gh && e.g && e.g.length > 8 && !(mine && e.n.toLowerCase() === mine); return `<li class="${i < 3 ? 'top' + (i + 1) : ''} ${mine && e.n.toLowerCase() === mine ? 'me' : ''}${canG ? ' ghostable' : ''}"${canG ? ` data-ghostn="${e.n}" data-ghostm="${m}" title="Corri contro il suo fantasma"` : ''}><span class="pos">${i + 1}</span>${entryAv(e, 'tiny')}<span class="who">${e.n}${crownOf(e.n)}${canG ? '<em class="gsfida">👻 SFIDA</em>' : ''}${e.r && e.r !== e.n ? `<small>${e.r}</small>` : ''}${e.m && P.BIKES.some(x => x.id === e.m) ? `<img class="bkm" src="img/bike-${e.m}.webp?t=${e.m === 'purcello' ? 2 : 1}" alt="" title="${P.BIKES.find(x => x.id === e.m).name}" loading="lazy">` : ''}${e.b != null ? `<small class="bikelv" title="livello moto${e.b >= 75 ? ' · livelli Leggenda' : ''}">${e.b >= 120 ? '👑' : e.b >= 100 ? '💎' : e.b >= 76 ? '🏅' : '🔧'}${e.b}</small>` : ''}</span><span class="when">${m === C.ICE_MODE && e.t ? '🌀 ' + C.fmtMetres(e.t) : m === C.JUMP_MODE && e.s % 10 === 7 && e.w && e.t ? '📏 ' + C.fmtJump(e.t) : e.bt ? '⏱ ' + C.fmtTime(e.bt) : e.w && e.t ? '⏱ ' + C.fmtTime(e.t) : ''}</span><b>${e.s.toLocaleString('it-IT')}</b></li>`; }).join('');
+  return list.map((e, i) => { const canG = gh && e.g && e.g.length > 8 && !(mine && e.n.toLowerCase() === mine); return `<li class="${i < 3 ? 'top' + (i + 1) : ''} ${mine && e.n.toLowerCase() === mine ? 'me' : ''}${canG ? ' ghostable' : ''}"${canG ? ` data-ghostn="${e.n}" data-ghostm="${m}" title="Corri contro il suo fantasma"` : ''}><span class="pos">${i + 1}</span>${entryAv(e, 'tiny')}<span class="who">${e.n}${ciuccio(e)}${crownOf(e.n)}${canG ? '<em class="gsfida">👻 SFIDA</em>' : ''}${e.r && e.r !== e.n ? `<small>${e.r}</small>` : ''}${e.m && P.BIKES.some(x => x.id === e.m) ? `<img class="bkm" src="img/bike-${e.m}.webp?t=${e.m === 'purcello' ? 2 : 1}" alt="" title="${P.BIKES.find(x => x.id === e.m).name}" loading="lazy">` : ''}${e.b != null ? `<small class="bikelv" title="livello moto${e.b >= 75 ? ' · livelli Leggenda' : ''}">${e.b >= 120 ? '👑' : e.b >= 100 ? '💎' : e.b >= 76 ? '🏅' : '🔧'}${e.b}</small>` : ''}</span><span class="when">${m === C.ICE_MODE && e.t ? '🌀 ' + C.fmtMetres(e.t) : m === C.JUMP_MODE && e.s % 10 === 7 && e.w && e.t ? '📏 ' + C.fmtJump(e.t) : e.bt ? '⏱ ' + C.fmtTime(e.bt) : e.w && e.t ? '⏱ ' + C.fmtTime(e.t) : ''}</span><b>${e.s.toLocaleString('it-IT')}</b></li>`; }).join('');
 }
 // v122 · classifica delle cadute
 // v123 · contatore pubblico in home: telefoni che hanno aperto il gioco (dallo script); se lo script è vecchio, i piloti in classifica
@@ -3914,10 +3920,11 @@ function fallsListHTML(list, me = '') {
 }
 // v48 · classifica dei tempi migliori al rifugio
 function timeListHTML(list, me = '', m = -1) {
+  list = lbFilter(list);
   const jumpB = m === C.JUMP_MODE, iceB = m === C.ICE_MODE, fmt = jumpB ? C.fmtJump : iceB ? C.fmtMetres : C.fmtTime;
   if (!list?.length) return `<li class="empty">${jumpB ? 'Nessun salto atterrato in piedi qui.' : iceB ? 'Nessuna derapata in classifica qui.' : 'Nessuno è ancora arrivato al rifugio qui.'}</li>`;
   const mine = C.cleanNick(me).toLowerCase();
-  return list.slice(0, 10).map((e, i) => `<li class="${i < 3 ? 'top' + (i + 1) : ''} ${mine && e.n.toLowerCase() === mine ? 'me' : ''}"><span class="pos">${i + 1}</span>${entryAv(e, 'tiny')}<span class="who">${e.n}${e.r && e.r !== e.n ? `<small>${e.r}</small>` : ''}</span><span class="when">${e.s ? e.s.toLocaleString('it-IT') + ' pt' : ''}</span><b>${jumpB ? '📏' : iceB ? '🌀' : '⏱'} ${fmt(e.t)}</b></li>`).join('');
+  return list.slice(0, 10).map((e, i) => `<li class="${i < 3 ? 'top' + (i + 1) : ''} ${mine && e.n.toLowerCase() === mine ? 'me' : ''}"><span class="pos">${i + 1}</span>${entryAv(e, 'tiny')}<span class="who">${e.n}${ciuccio(e)}${e.r && e.r !== e.n ? `<small>${e.r}</small>` : ''}</span><span class="when">${e.s ? e.s.toLocaleString('it-IT') + ' pt' : ''}</span><b>${jumpB ? '📏' : iceB ? '🌀' : '⏱'} ${fmt(e.t)}</b></li>`).join('');
 }
 let groupKind = 'score';
 // v78 · Coppa della settimana: punti 10-8-6-5-4-3-2-1 ai primi 8 di ogni percorso (settimana da lunedì a domenica)
@@ -4294,7 +4301,7 @@ ${(() => { const me = cupMine(d.week, nick); return me ? `<p class="gpos">🏆 C
   const { sent, sentAs, ...payload } = runInfo;
   const beforeList = (C.cached()?.boards?.[runInfo.mode] || []).map(e => e.n);
   try { syncMyPhoto(); } catch {}   // v126 · foto profilo non ancora sul server (es. nome cambiato)
-  C.submit({ ...payload, name: nick, v: String(GAME_VERSION), b: P.UPGRADES.reduce((a, u) => a + P.upgradeLevel(u.id), 0), bk: P.currentBike().id, pn: trackName(payload.mode ?? mode) }).then(d => {
+  C.submit({ ...payload, df: duel ? 1 : diffLevel(), name: nick, v: String(GAME_VERSION), b: P.UPGRADES.reduce((a, u) => a + P.upgradeLevel(u.id), 0), bk: P.currentBike().id, pn: trackName(payload.mode ?? mode) }).then(d => {
     if (d.taken) {   // v89 · nome già prenotato da un altro telefono
       if (!$('groupres')) return;
       $('groupres').innerHTML = `<div class="ghead">🔒 NOME GIÀ USATO</div><p><b>${nick}</b> è già il nome di un altro giocatore. Se sei tu, scrivi il tuo <b>codice pilota</b> (lo trovi in classifica sul telefono dove giochi di solito); altrimenti cambia nome.</p><p class="note">Il giro non è perso: resta da parte${C.heldCount() > 1 ? ' insieme ad altri ' + (C.heldCount() - 1) : ''} e parte da solo appena metti il codice giusto (o un nome tuo).</p>
@@ -4434,10 +4441,12 @@ function renderGroup(back, m = mode) {
       <p class="note cupnote">In ogni percorso i primi 8 della settimana prendono <b>10-8-6-5-4-3-2-1</b> punti coppa: vince chi ne somma di più. Più percorsi fai, più punti puoi prendere.${w?.prev ? `<br>👑 Vincitore della settimana scorsa: <b>${w.prev.n}</b> (${w.prev.p} pt)` : ''}${me ? `<br>Tu sei <b>${me.pos}°</b> con <b>${me.p} pt</b>.` : ''}</p>
       ${err ? '<p class="gwait">Classifica non raggiungibile: controlla la rete.</p>' : !d ? '<p class="gwait">Carico la coppa…</p>' : w ? `<ol class="board gboard">${cupListHTML(w.list, nick)}</ol>` : '<p class="gwait">La coppa si accende appena è aggiornato lo script della classifica.</p>'}${d && w ? `<a class="secondary wasum" id="wasum" href="${waLink(weekSummaryText(d))}" target="_blank" rel="noopener">🏁 MANDA IL RIASSUNTO NEL GRUPPO</a>` : ''}`; })() : `<div class="kindtabs"><button type="button" class="${groupKind === 'score' ? 'active' : ''}" data-gkind="score">🏆 PUNTI</button><button type="button" class="${groupKind === 'time' ? 'active' : ''}" data-gkind="time">${m === C.JUMP_MODE ? '📏 SALTO PIÙ LUNGO' : m === C.ICE_MODE ? '🌀 METRI DI DERAPATA' : '⏱ TEMPI MIGLIORI'}</button></div>
       <p class="gsub">PS${psOf(P.MODES[m])} · ${m === 3 ? 'Sfida del ' + P.todayLabel() + ' (si azzera ogni giorno)' : P.MODES[m].name} · migliori 10, un record a testa</p>
+      <p class="lbopts"><button type="button" class="lbhard${lbHard() ? ' on' : ''}" id="lbhard">🔥 SOLO HARD EDT</button><small>${CIUCCIO} = fatto in Easy</small></p>
       ${err ? '<p class="gwait">Classifica non raggiungibile: controlla la rete.</p>' : d ? `<ol class="board gboard ${groupKind === 'time' ? 'timeboard' : ''}">${groupKind === 'time' ? timeListHTML(C.timesFor(d, m), nick, m) : groupListHTML(d.boards?.[m], nick, m)}</ol>` : '<p class="gwait">Carico la classifica…</p>'}`}
       ${pilotBoxHTML(nick)}
       <div class="actions"><button class="secondary" id="gback"><span>INDIETRO</span></button><button class="secondary" id="greload">AGGIORNA</button></div>`;
     iconizeEl($('card'));
+    if ($('lbhard')) $('lbhard').onclick = () => { try { localStorage.setItem('edt-lb-hard', lbHard() ? '0' : '1'); } catch {} A.sfx.click(); renderGroup(back, m); };   // v195
     document.querySelectorAll('[data-gmode]').forEach(b => b.onclick = () => { const g = b.dataset.gmode; m = g === 'cup' || g === 'falls' || g === 'whine' ? g : Number(g); draw(C.cached()); });
     document.querySelectorAll('[data-gkind]').forEach(b => b.onclick = () => { groupKind = b.dataset.gkind; draw(C.cached()); });
     document.querySelectorAll('[data-season]').forEach(b => b.onclick = () => {

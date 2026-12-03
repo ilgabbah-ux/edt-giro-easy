@@ -122,8 +122,8 @@ export function hit(kind, v = '', ms = 0) {   // v151 · ms = quanti millisecond
     fetch(API + '?' + new URLSearchParams({ action: 'hit', kind, id, grp: myGrp(), v, day: dayISO(), ...(ms ? { ms: String(ms) } : {}) }).toString(), { mode: 'no-cors', keepalive: true }).catch(() => {});
   } catch {}
 }
-export function submit({ name, score, mode, rider, time, win, v, g, b, bk, pn }) {
-  const p = { action: 'add', day: dayISO(), name: cleanNick(name), score: Math.round(score), mode, rider, time: Math.round((time || 0) * 10) / 10, win: win ? 1 : 0, v: v || '', g: g || '', b: b ?? '', bk: bk || '', pn: pn || '', k: getCode() };   // v154 · pn = nome del percorso (per la notifica "ti ha superato")   // v150 · bk = la moto usata (in classifica accanto al nome)
+export function submit({ name, score, mode, rider, time, win, v, g, b, bk, pn, df }) {
+  const p = { action: 'add', day: dayISO(), name: cleanNick(name), score: Math.round(score), mode, rider, time: Math.round((time || 0) * 10) / 10, win: win ? 1 : 0, v: v || '', g: g || '', b: b ?? '', bk: bk || '', pn: pn || '', df: df ?? '', k: getCode() };   // v195 · df = livello (0 easy, 1 normale, 2 hard)   // v154 · pn = nome del percorso (per la notifica "ti ha superato")   // v150 · bk = la moto usata (in classifica accanto al nome)
   return call(p).then(d => { if (d.taken) { hold(p); return d; } unhold(p); flushPending(); if (heldCount()) flushHeld(); return d; }).catch(e => { queue(p); throw e; });
 }
 // v108 · giri rifiutati perché il nome è di un altro telefono: restano da parte e partono appena metti il codice pilota (o cambi nome)
