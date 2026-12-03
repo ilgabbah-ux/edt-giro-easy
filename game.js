@@ -818,7 +818,7 @@ function showProblem(fb = false) {   // v194 · fb = commento dei tester dell'ap
   el.innerHTML = `<div class="podbox chestbox"><small>AIUTACI A MIGLIORARE</small><b class="podtitle">${fb ? 'COSA NE PENSI?' : 'SEGNALA UN PROBLEMA'}</b>
     <p>${fb ? 'Scrivi cosa ti piace e cosa non va: arriva direttamente al Gabbah e ci aiuta a uscire sul Play Store.' : 'Cosa non va? Scrivi cosa stavi facendo (percorso, menu…). Il modello del telefono e la versione del gioco li mando io.'}</p>
     <textarea id="bugtext" maxlength="1000" rows="4" placeholder="${fb ? 'es. mi piace la sfida delle 21, ma sul Leventino si vede poco' : 'es. su MotoFogna va a scatti dopo il ponte'}"></textarea>
-    <button class="primary" type="button" id="bugsend"><span>INVIA</span></button><button class="secondary" type="button" id="bugclose">ANNULLA</button></div>`;
+    <button class="primary" type="button" id="bugsend"><span>INVIA</span></button><button class="secondary" type="button" id="bugclose">ANNULLA</button>${fb ? `<a class="linkbtn" href="${STORE_APP}" target="_blank" rel="noopener" style="display:block;margin-top:10px;font-size:13px">oppure scrivilo anche sul Play Store (tocca «Visualizza dettagli») ›</a>` : ''}</div>`;
   (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(el); iconizeEl(el); requestAnimationFrame(() => el.classList.add('open'));   // v149 · sopra a tutta la pagina (anche al pannello piloti)
   el.addEventListener('click', e => { if (e.target === el) el.remove(); });
   $('bugclose').onclick = () => { A.sfx.click(); el.remove(); };
