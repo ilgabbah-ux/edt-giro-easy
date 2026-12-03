@@ -1384,7 +1384,8 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) setSo
 
 let last = performance.now(), slow = 0;
 /* v186 · RALLENTATORE: nelle cadute in velocità e nei salti lunghi il gioco va al rallentatore per un attimo, così te li guardi. Anche il cronometro rallenta insieme, quindi non costa tempo. Mai nella sfida dal vivo e nella scuola; al massimo una volta ogni 6 secondi */
-const SLOW = { t: 0, k: 1, cd: 0 }; function slowMo(d) { if (DUEL || SCHOOL || SLOW.cd > 0 || state !== 'play') return; SLOW.t = Math.max(SLOW.t, d); }
+const SLOW = { t: 0, k: 1, cd: 0 }; function slowMo(d) { return;   /* v187 · rallentatore tolto: in gara dava fastidio (richiesta del Gabbah) */
+  if (DUEL || SCHOOL || SLOW.cd > 0 || state !== 'play') return; SLOW.t = Math.max(SLOW.t, d); }
 function frame(now) {
   requestAnimationFrame(frame);
   const fdt = Math.min(.05, (now - last) / 1000); last = now; if (fdt <= 0) return;

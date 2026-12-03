@@ -4484,7 +4484,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 195;   // v195 · livello degli avversari (easy / normale / hard EDT), si cade meno e si riparte prima; pista nuova: vibrazione, fango, solchi, acquazzone, rallentatore
+const GAME_VERSION = 196;   // v196 · tolto il rallentatore in gara (pista 3D v187)
+// prima:   // v195 · livello degli avversari (easy / normale / hard EDT), si cade meno e si riparte prima; pista nuova: vibrazione, fango, solchi, acquazzone, rallentatore
 // prima:   // v194 · LASCIA UN COMMENTO dei tester si scrive direttamente nel gioco (prima apriva la pagina del Play Store)
 // prima:   // v193 · nell'app del Play Store: riquadro per i tester (giro di oggi, giorni di fila, tasto LASCIA UN COMMENTO)
 // prima:   // v192 · sfida della sera: da soli dopo 45 s si corre contro i piloti EDT; classifica settimanale «re della sera»; l'app installata non resta piu' ferma sul cinghiale se la rete e' lenta
