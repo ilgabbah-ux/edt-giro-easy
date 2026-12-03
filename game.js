@@ -812,22 +812,22 @@ function showCloudInfo() {
   if (n && !ok) cloudCheck(n, true); else if (ok) cloudBackup(true);
 }
 // v149 · SEGNALA UN PROBLEMA: due righe e arriva nel foglio, con telefono, versione e fluidità
-function showProblem() {
+function showProblem(fb = false) {   // v194 · fb = commento dei tester dell'app del Play Store, si scrive direttamente qui
   $('bugpop')?.remove();
   const el = document.createElement('div'); el.className = 'podium chestpop bugpop'; el.id = 'bugpop';
-  el.innerHTML = `<div class="podbox chestbox"><small>AIUTACI A MIGLIORARE</small><b class="podtitle">SEGNALA UN PROBLEMA</b>
-    <p>Cosa non va? Scrivi cosa stavi facendo (percorso, menu…). Il modello del telefono e la versione del gioco li mando io.</p>
-    <textarea id="bugtext" maxlength="1000" rows="4" placeholder="es. su MotoFogna va a scatti dopo il ponte"></textarea>
+  el.innerHTML = `<div class="podbox chestbox"><small>AIUTACI A MIGLIORARE</small><b class="podtitle">${fb ? 'COSA NE PENSI?' : 'SEGNALA UN PROBLEMA'}</b>
+    <p>${fb ? 'Scrivi cosa ti piace e cosa non va: arriva direttamente al Gabbah e ci aiuta a uscire sul Play Store.' : 'Cosa non va? Scrivi cosa stavi facendo (percorso, menu…). Il modello del telefono e la versione del gioco li mando io.'}</p>
+    <textarea id="bugtext" maxlength="1000" rows="4" placeholder="${fb ? 'es. mi piace la sfida delle 21, ma sul Leventino si vede poco' : 'es. su MotoFogna va a scatti dopo il ponte'}"></textarea>
     <button class="primary" type="button" id="bugsend"><span>INVIA</span></button><button class="secondary" type="button" id="bugclose">ANNULLA</button></div>`;
   (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(el); iconizeEl(el); requestAnimationFrame(() => el.classList.add('open'));   // v149 · sopra a tutta la pagina (anche al pannello piloti)
   el.addEventListener('click', e => { if (e.target === el) el.remove(); });
   $('bugclose').onclick = () => { A.sfx.click(); el.remove(); };
   $('bugsend').onclick = async () => {
-    const txt = $('bugtext').value.trim(); if (txt.length < 3) { toast('SCRIVI DUE PAROLE SUL PROBLEMA', 'red'); return; }
+    const txt = (fb ? '[COMMENTO TESTER] ' : '') + $('bugtext').value.trim(); if ($('bugtext').value.trim().length < 3) { toast(fb ? 'SCRIVI DUE PAROLE' : 'SCRIVI DUE PAROLE SUL PROBLEMA', 'red'); return; }
     A.sfx.click(); $('bugsend').disabled = true;
     const q = world?.perfInfo ? world.perfInfo() : {};
     const ok = await C.sendProblem(txt, { v: String(GAME_VERSION), scr: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, perf: `${q.fps || '?'}fps Q${q.q ?? '?'}${q.lite ? ' leggera' : ''} x${q.pr ?? '?'}`, app: document.referrer.startsWith('android-app://') ? 'playstore' : standalone ? 'installata' : 'browser' });
-    el.remove(); toast(ok ? '🐞 GRAZIE! SEGNALAZIONE ARRIVATA AL GABBAH' : 'NIENTE RETE: RIPROVA TRA POCO', ok ? 'green' : 'red');
+    el.remove(); toast(ok ? (fb ? '🍺 GRAZIE! COMMENTO ARRIVATO AL GABBAH' : '🐞 GRAZIE! SEGNALAZIONE ARRIVATA AL GABBAH') : 'NIENTE RETE: RIPROVA TRA POCO', ok ? 'green' : 'red');
   };
 }
 function topLayer() { return document.fullscreenElement || document.webkitFullscreenElement || $('game') || document.body; }
@@ -3699,6 +3699,7 @@ function renderReady() { v2Photo(null); clearTimeout(renderReady.wt); renderRead
   setTimeout(maybeUnlock, 900);   // v170
   $('pushmenu')?.addEventListener('click', async e => { A.sfx.click(); if (!C.getNick()) { notice('🏁 PRIMA FAI UN GIRO IN CLASSIFICA CON IL TUO NOME', 'gold'); return; } await pushToggle(e.currentTarget); renderReady(); });   // v154
   $('thfit')?.addEventListener('click', e => { e.stopPropagation(); const id = $('thfit').dataset.bike; if (P.ownsBike(id)) { P.buyBike(id); A.sfx.click(); toast('🎯 IN SELLA: ' + P.currentBike().name.toUpperCase() + ' · +10% PUNTI QUI', 'green'); renderReady(); renderSide(); } });   // v150
+  if ($('twafb')) $('twafb').onclick = () => { A.sfx.click(); showProblem(true); };   // v194
   $('duelbtn').onclick = () => { A.sfx.click(); if (SF.inRoom()) SF.setInfo(duelInfo()); renderDuel(); if (seraNow() && !SF.inRoom()) $('duelfind')?.click(); };   // v191 · nella sfida della sera si entra subito nella ricerca   // v172 · rientrando nella sfida l'altro sa con che moto corri adesso
   $('extrabox')?.addEventListener('toggle', e => { try { localStorage.setItem('edt-extra', e.target.open ? '1' : '0'); } catch {} });
   $('sensmenu')?.addEventListener('click', () => { A.sfx.click(); $('sensmenu').innerHTML = iconize(cycleSens()); toast({ s: '🎚 STERZO MORBIDO: INCLINA DI PIÙ, PIÙ PRECISO', m: '🎚 STERZO MEDIO', h: '🎚 STERZO RAPIDO: BASTA INCLINARE POCO' }[tiltSens], 'green'); });   // v149
@@ -4472,7 +4473,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 193;   // v193 · nell'app del Play Store: riquadro per i tester (giro di oggi, giorni di fila, tasto LASCIA UN COMMENTO)
+const GAME_VERSION = 194;   // v194 · LASCIA UN COMMENTO dei tester si scrive direttamente nel gioco (prima apriva la pagina del Play Store)
+// prima:   // v193 · nell'app del Play Store: riquadro per i tester (giro di oggi, giorni di fila, tasto LASCIA UN COMMENTO)
 // prima:   // v192 · sfida della sera: da soli dopo 45 s si corre contro i piloti EDT; classifica settimanale «re della sera»; l'app installata non resta piu' ferma sul cinghiale se la rete e' lenta
 // prima:   // v191 · sfida della sera (21:00-21:29: tasto acceso, si entra subito nella ricerca, si aspetta 45 s per trovarsi in piu'); «AVVISAMI» anche senza arrivare primi
 // prima:   // v190 · avvio piu' veloce: 3D del menu solo se serve, file della pista scaricati prima, cache furba; striscia «apri nel browser» dentro WhatsApp/Instagram
@@ -4727,7 +4729,7 @@ function twaDays() {   // giorni di fila in cui l'app del Play Store è stata ap
 function twaCardHTML() {
   if (!twaApp) return '';
   const n = twaDays(), giro = (() => { try { return localStorage.getItem('edt-twa-giro') === String(P.todayKey()); } catch { return false; } })();
-  return `<div class="twacard"><div class="twat"><b>🐗 AIUTACI A USCIRE SUL PLAY STORE</b><small>${giro ? '✅ Giro di oggi fatto' : '🏁 Fai almeno un giro oggi'} · 🔥 ${n} ${n === 1 ? 'giorno' : 'giorni di fila'}</small><small>Google ci fa uscire se voi tester aprite l'app tutti i giorni.</small></div><a class="twafb" id="twafb" href="${STORE_APP}" target="_blank" rel="noopener">⭐ LASCIA UN COMMENTO</a></div>`;
+  return `<div class="twacard"><div class="twat"><b>🐗 AIUTACI A USCIRE SUL PLAY STORE</b><small>${giro ? '✅ Giro di oggi fatto' : '🏁 Fai almeno un giro oggi'} · 🔥 ${n} ${n === 1 ? 'giorno' : 'giorni di fila'}</small><small>Google ci fa uscire se voi tester aprite l'app tutti i giorni.</small></div><button class="twafb" id="twafb" type="button">⭐ LASCIA UN COMMENTO</button></div>`;
 }   // v192 · giro della sera contro i piloti EDT (nessuno online)
 const duelInfo = () => { const l = P.currentLivery(); return { m: NEXT_BIKE[P.currentBike().id] || 'enduro', v: RIDER_VOICE[profile.rider] || '', n: C.cleanNick(C.getNick() || profile.rider), r: profile.rider, num: riderNum(), liv: { plastic: l.plastic, accent: l.accent, jersey: l.jersey, pants: l.pants, helmet: l.helmet } }; };
 function duelNew() {
