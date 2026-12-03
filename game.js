@@ -3659,6 +3659,7 @@ function renderReady() { v2Photo(null); clearTimeout(renderReady.wt); renderRead
       ${heroList.length > 1 ? `<button class="thnav prev" id="thprev" type="button" aria-label="Percorso precedente">‹</button><button class="thnav next" id="thnext" type="button" aria-label="Percorso successivo">›</button>
 ` : ''}
     </div>
+    ${diffHTML()}
     <button class="primary big startbtn" id="start"><span class="st"><span>ACCENDI LA MOTO</span><small>${P.pendingBoosts().length ? '🎁 ' + P.pendingBoosts().map(k => P.PRIZES.find(x => x.id === k)?.name).join(' · ') : 'musica: ' + songName(radioPick() ?? songOf(mode))}</small></span>${icon('chevrons')}</button>
     <button class="duelhero${seraNow() && !(duel && SF.inRoom()) ? ' sera' : ''}" id="duelbtn" type="button"><span class="dhi">⚔️</span><span class="dht"><b>${seraNow() && !(duel && SF.inRoom()) ? 'SFIDA DELLA SERA' : 'SFIDA DAL VIVO'}</b><small>${duel && SF.inRoom() ? 'SIETE IN ' + SF.players().length + ' · TORNA ALLA SFIDA' : seraNow() ? 'SI CORRE ORA · fino alle 21:30 tocca e trovi gli altri piloti' : 'contro gli amici o chi è online · ogni sera alle 21 la sfida della sera'}</small></span>${icon('chevrons')}</button>
     ${twaCardHTML()}
@@ -3699,6 +3700,7 @@ function renderReady() { v2Photo(null); clearTimeout(renderReady.wt); renderRead
   setTimeout(maybeUnlock, 900);   // v170
   $('pushmenu')?.addEventListener('click', async e => { A.sfx.click(); if (!C.getNick()) { notice('🏁 PRIMA FAI UN GIRO IN CLASSIFICA CON IL TUO NOME', 'gold'); return; } await pushToggle(e.currentTarget); renderReady(); });   // v154
   $('thfit')?.addEventListener('click', e => { e.stopPropagation(); const id = $('thfit').dataset.bike; if (P.ownsBike(id)) { P.buyBike(id); A.sfx.click(); toast('🎯 IN SELLA: ' + P.currentBike().name.toUpperCase() + ' · +10% PUNTI QUI', 'green'); renderReady(); renderSide(); } });   // v150
+  document.querySelectorAll('.diffb').forEach(b => b.onclick = () => { try { localStorage.setItem('edt-diff', b.dataset.diff); } catch {} A.sfx.click(); document.querySelectorAll('.diffb').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); toast(['😎 EASY: TRANQUILLI, È UN GIRO EASY', 'NORMALE: AVVERSARI VERI', '🔥 HARD EDT: VANNO A TUTTA'][+b.dataset.diff], 'gold'); });   // v195
   if ($('twafb')) $('twafb').onclick = () => { A.sfx.click(); showProblem(true); };   // v194
   $('duelbtn').onclick = () => { A.sfx.click(); if (SF.inRoom()) SF.setInfo(duelInfo()); renderDuel(); if (seraNow() && !SF.inRoom()) $('duelfind')?.click(); };   // v191 · nella sfida della sera si entra subito nella ricerca   // v172 · rientrando nella sfida l'altro sa con che moto corri adesso
   $('extrabox')?.addEventListener('toggle', e => { try { localStorage.setItem('edt-extra', e.target.open ? '1' : '0'); } catch {} });
@@ -4473,7 +4475,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 194;   // v194 · LASCIA UN COMMENTO dei tester si scrive direttamente nel gioco (prima apriva la pagina del Play Store)
+const GAME_VERSION = 195;   // v195 · livello degli avversari (easy / normale / hard EDT), si cade meno e si riparte prima; pista nuova: vibrazione, fango, solchi, acquazzone, rallentatore
+// prima:   // v194 · LASCIA UN COMMENTO dei tester si scrive direttamente nel gioco (prima apriva la pagina del Play Store)
 // prima:   // v193 · nell'app del Play Store: riquadro per i tester (giro di oggi, giorni di fila, tasto LASCIA UN COMMENTO)
 // prima:   // v192 · sfida della sera: da soli dopo 45 s si corre contro i piloti EDT; classifica settimanale «re della sera»; l'app installata non resta piu' ferma sul cinghiale se la rete e' lenta
 // prima:   // v191 · sfida della sera (21:00-21:29: tasto acceso, si entra subito nella ricerca, si aspetta 45 s per trovarsi in piu'); «AVVISAMI» anche senza arrivare primi
@@ -4720,6 +4723,10 @@ function drawSeraBoard() {
   });
 }
 let seraBot = false;
+// v195 · LIVELLO DI DIFFICOLTA': cambia solo quanto vanno forte gli avversari (il tuo tempo vale uguale in classifica). Si parte da «easy»
+const diffLevel = () => { try { const v = localStorage.getItem('edt-diff'); return v === null ? 0 : Math.max(0, Math.min(2, Number(v) || 0)); } catch { return 0; } };
+const DIFF_NAMES = ['😎 EASY', 'NORMALE', '🔥 HARD EDT'];
+function diffHTML() { const d = diffLevel(); return `<div class="diffrow" role="radiogroup" aria-label="Difficoltà"><span>AVVERSARI</span>${DIFF_NAMES.map((n, i) => `<button type="button" class="diffb${i === d ? ' on' : ''}" data-diff="${i}" role="radio" aria-checked="${i === d}">${n}</button>`).join('')}</div>`; }
 // v193 · tester del Play Store: il gioco si accorge di essere aperto dall'app (TWA) e conta i giorni di fila in cui la apri, con un tasto per il commento
 const STORE_APP = 'https://play.google.com/store/apps/details?id=it.endurodrinkingteam.giroeasy';
 const twaApp = (() => { try { if (document.referrer.startsWith('android-app://it.endurodrinkingteam.giroeasy')) localStorage.setItem('edt-twa', '1'); return localStorage.getItem('edt-twa') === '1' && matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches; } catch { return false; } })();
@@ -5191,7 +5198,7 @@ function startNext() {
   $('overlay').classList.add('hidden'); setMenu(false); $('pops').innerHTML = ''; setDisabled(true);
   startMusic();
   const st = P.currentStats(), parts = P.currentParts(), upg = {}; for (const u of P.UPGRADES) upg[u.id] = Math.min(5, P.upgradeLevel(u.id));
-  const v2Primi = (() => { try { return Number(localStorage.getItem('edt-v2-primi')) || 0; } catch { return 0; } })(), q = new URLSearchParams({ rk: v2Primi < 3 && (P.profile.totals?.wins || 0) < 15 ? String(v2Primi + 1) : '0',   /* v171 · chi inizia: finche' non arriva primo 3 volte gli avversari lo aspettano */ embed: '1', camp: champRun ? '1' : '0', riv: champRun && P.champ() ? P.champ().rivals.join('|') : '', ...(mode === 3 ? { meteo: V2_DAILY.r === 'rain' ? 'p' : V2_DAILY.r === 'fog' ? 'n' : 's', ora: V2_DAILY.r === 'night' ? 'n' : 'g' } : {}), pista: NEXT_PISTA[mode], moto: NEXT_BIKE[P.currentBike().id] || 'enduro', rider: profile.rider, num: String(profile.custom?.num || ''), mus: '0', shadow: '1', analk: '1', st: JSON.stringify(st), prof: JSON.stringify({ v2: 1, up: upg }), casco: parts.casco?.color || (isChamp() ? '#e3b021' : isCustom() ? (myAv() > 0 && !profile.custom?.photo ? AV[(myAv() - 1) % AV.length][0] : P.currentLivery().helmet) || '' : ''),   /* v180 · il pilota creato corre col casco che ha scelto (prima prendeva un colore a caso dal numero) */ fiamma: parts.fiamma?.color || '', v: 'v2-66', ...(duel?.racing ? { duel: '1', seed: String(duel.seed), dn: duel.order.map(p => dName(p)).join('|'), dm: duel.order.map(p => SF.state().p?.[p]?.m || 'enduro').join('|'), dv: duel.order.map(p => SF.state().p?.[p]?.v || '').join('|'), rk: '0', camp: '0', riv: '' } : {}) }).toString();
+  const v2Primi = (() => { try { return Number(localStorage.getItem('edt-v2-primi')) || 0; } catch { return 0; } })(), q = new URLSearchParams({ df: String(diffLevel()), rk: v2Primi < 3 && (P.profile.totals?.wins || 0) < 15 ? String(v2Primi + 1) : '0',   /* v171 · chi inizia: finche' non arriva primo 3 volte gli avversari lo aspettano */ embed: '1', camp: champRun ? '1' : '0', riv: champRun && P.champ() ? P.champ().rivals.join('|') : '', ...(mode === 3 ? { meteo: V2_DAILY.r === 'rain' ? 'p' : V2_DAILY.r === 'fog' ? 'n' : 's', ora: V2_DAILY.r === 'night' ? 'n' : 'g' } : {}), pista: NEXT_PISTA[mode], moto: NEXT_BIKE[P.currentBike().id] || 'enduro', rider: profile.rider, num: String(profile.custom?.num || ''), mus: '0', shadow: '1', analk: '1', st: JSON.stringify(st), prof: JSON.stringify({ v2: 1, up: upg }), casco: parts.casco?.color || (isChamp() ? '#e3b021' : isCustom() ? (myAv() > 0 && !profile.custom?.photo ? AV[(myAv() - 1) % AV.length][0] : P.currentLivery().helmet) || '' : ''),   /* v180 · il pilota creato corre col casco che ha scelto (prima prendeva un colore a caso dal numero) */ fiamma: parts.fiamma?.color || '', v: 'v2-66', ...(duel?.racing ? { duel: '1', seed: String(duel.seed), dn: duel.order.map(p => dName(p)).join('|'), dm: duel.order.map(p => SF.state().p?.[p]?.m || 'enduro').join('|'), dv: duel.order.map(p => SF.state().p?.[p]?.v || '').join('|'), rk: '0', camp: '0', riv: '' } : {}) }).toString();
   const host = fsTarget || document.fullscreenElement || document.webkitFullscreenElement || document.body;   // dentro l'elemento che va a schermo intero, altrimenti resterebbe sotto
   if (nextFrame && nextCfg === q && nextFrame.isConnected) { if (nextFrame.parentNode !== host) host.appendChild(nextFrame); nextFrame.style.display = 'block'; nextFrame.contentWindow.postMessage({ t: 'edt-next-restart' }, location.origin); nextFrame.focus(); return; }
   nextFrame?.remove(); nextCfg = q;

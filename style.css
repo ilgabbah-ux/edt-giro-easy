@@ -2301,3 +2301,9 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 .twat b { font: 800 italic 15px/1.15 'Barlow Condensed', sans-serif; letter-spacing: .04em; color: #fff; }
 .twat small { font-size: 12px; color: #d9f2df; line-height: 1.25; }
 .twafb { border: 0; cursor: pointer; flex: none; padding: 9px 10px; border-radius: 8px; background: #34a853; color: #fff; font: 800 12px/1.1 'Barlow Condensed', sans-serif; letter-spacing: .05em; text-decoration: none; text-align: center; max-width: 110px; }
+
+/* v195 · scelta della difficolta' */
+.diffrow { display: flex; align-items: center; gap: 6px; margin: 8px 0 2px; }
+.diffrow > span { font: 800 11px/1 'Barlow Condensed', sans-serif; letter-spacing: .08em; color: #9aa3ab; margin-right: 2px; }
+.diffb { flex: 1; border: 1px solid rgba(255,255,255,.18); background: rgba(255,255,255,.06); color: #d8dde2; border-radius: 8px; padding: 8px 4px; font: 800 italic 13px/1 'Barlow Condensed', sans-serif; letter-spacing: .04em; cursor: pointer; }
+.diffb.on { background: #ffc61a; border-color: #ffc61a; color: #111; }
