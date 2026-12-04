@@ -1,7 +1,7 @@
 // EDT Giro Easy · v18 — logica di gioco, interfaccia e condivisione
 import { iceBend, ranchBend, trackShape, JUMP_DURATION, JUMP_HEIGHT, SUPER_JUMP, OBSTACLE_HEIGHT, GAME_LENGTH, SECTIONS, clearsObstacle, isPerfectJump, jumpHeight, routeAt, paceFor, makeRng, setLayout, randomLayout, layoutSegments, SECTION_NAMES } from './physics.js?v=b9c35116';
 import * as A from './audio.js?v=3afc3a91';
-import * as P from './progress.js?v=f37f2e2b';
+import * as P from './progress.js?v=0e67c76c';
 import { createMud } from './mudfx.js?v=ae45cf9e';
 import { TRACK_INFO, DAILY_RULES } from './percorsi.js?v=a820358d';   // v89 · schede dei percorsi e regole del giorno in un file a parte
 import { icon, iconize, iconizeEl, hasEmoji } from './icons.js?v=fcc14503';
@@ -3616,7 +3616,7 @@ function xmasChipHTML() {
   const sub = P.xmasDouble() ? '<b>STASERA PUNTI DOPPI</b> · è la notte della Madness' : days > 0 ? `mancano <b>${days} ${days === 1 ? 'giorno' : 'giorni'}</b> alla notte del 21: punti doppi` : 'fino all’Epifania · Re del Natale in classifica';
   return `<button type="button" class="xmaschip" id="xmaschip">${icon('gift')}<span><small>EVENTO DI NATALE</small><b>CHRISTMAS MADNESS</b><em>${sub}</em></span>${icon('chevrons')}</button>`;
 }
-function renderReady() { v2Photo(null); clearTimeout(renderReady.wt); renderReady.wt = setTimeout(() => { if (state === 'ready' && !document.hidden) worldGo(); }, 12000);   /* v190 · il 3D del menu (sfondo e garage) si carica solo se resti nel menu: chi parte subito usa tutta la rete per la pista */
+function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady.wt); renderReady.wt = setTimeout(() => { if (state === 'ready' && !document.hidden) worldGo(); }, 12000);   /* v190 · il 3D del menu (sfondo e garage) si carica solo se resti nel menu: chi parte subito usa tutta la rete per la pista */
   if (dirtShown) { dirtK = dirtShown = 0; world?.setDirt?.(0); }   // v149 · in menu la moto torna pulita
   champRun = false;   // v130
   try { P.starterAuto().forEach(starterTick); } catch {}   // v129
@@ -4000,7 +4000,7 @@ function celebrate(kind) {
 // v154 · notifiche: dopo un bel giro proponiamo "avvisami se qualcuno mi supera" (mai il popup del browser senza un tocco)
 function pushAskHTML(win, sc) {
   if (sc <= 0 || !C.enabled() || !C.getNick() || N.state() !== 'off' || duel?.racing) return '';   // v191 · anche quando non arrivi primo
-  return `<button class="secondary pushask" id="pushask" type="button">🔔 AVVISAMI<small>sfida della sera alle 21, forziere che scade e quando ti rubano il posto in classifica</small></button>`;
+  return `<button class="secondary pushask" id="pushask" type="button">🔔 AVVISAMI · +50 🍺<small>sfida della sera alle 21, forziere che scade e quando ti rubano il posto in classifica</small></button>`;
 }
 // v162 · i messaggi delle notifiche si vedono SEMPRE: prima finivano nella striscia della gara, che a fine giro e nel menu sta sotto il riquadro
 function notice(t, kind = '') {
@@ -4016,7 +4016,7 @@ async function pushToggle(btn) {
   const html = btn?.innerHTML; if (btn) { btn.disabled = true; btn.innerHTML = '🔔 ATTIVO LE NOTIFICHE…<small>se il telefono te lo chiede, tocca CONSENTI</small>'; }
   try {
     const r = await N.enable(C.pushReg);
-    if (r.ok) { notice('🔔 FATTO! TI AVVISO QUANDO QUALCUNO TI SUPERA', 'green'); return true; }
+    if (r.ok) { let bonus = false; if (!profile.pushBonus) { profile.pushBonus = 1; profile.beers = (profile.beers || 0) + 50; P.save(); bonus = true; } notice(bonus ? '🔔 FATTO! +50 BIRRE · TI AVVISO PER LA SFIDA DELLE 21 E QUANDO TI SUPERANO' : '🔔 FATTO! TI AVVISO QUANDO QUALCUNO TI SUPERA', 'green'); return true; }   // v198 · 50 birre una volta sola a chi attiva gli avvisi
     if (r.why === 'denied') notice(N.inApp() ? '📲 NELL’APP LE NOTIFICHE ARRIVANO COL PROSSIMO AGGIORNAMENTO: PER ORA APRI IL GIOCO DA CHROME E ATTIVALE LÌ' : '🔕 LE NOTIFICHE SONO BLOCCATE: ATTIVALE DALLE IMPOSTAZIONI DEL BROWSER PER QUESTO SITO', 'red');
     else if (r.why === 'default') notice(N.inApp() ? '📲 NELL’APP LE NOTIFICHE ARRIVANO COL PROSSIMO AGGIORNAMENTO: PER ORA APRI IL GIOCO DA CHROME E ATTIVALE LÌ' : '🔔 PERMESSO NON DATO: RITOCCA IL TASTO E SCEGLI «CONSENTI». SE NON COMPARE NIENTE, TOCCA L’ICONA ACCANTO ALL’INDIRIZZO DEL SITO', 'gold');
     else notice('⚠ NOTIFICHE NON DISPONIBILI ORA, RIPROVA PIÙ TARDI', 'red');
@@ -4484,7 +4484,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 197;   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
+const GAME_VERSION = 198;   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
+// prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
 // prima:   // v195 · livello degli avversari (easy / normale / hard EDT), si cade meno e si riparte prima; pista nuova: vibrazione, fango, solchi, acquazzone, rallentatore
 // prima:   // v194 · LASCIA UN COMMENTO dei tester si scrive direttamente nel gioco (prima apriva la pagina del Play Store)
@@ -4656,9 +4657,9 @@ function renderSide() {
   $('shopside').onclick = () => { if (state === 'ready' || state === 'ended') fromPanel(() => renderShop(renderReady)); };
   $('bikeside').onclick = () => { if (state === 'ready' || state === 'ended') fromPanel(() => renderShop(renderReady, 'bikes')); };
   $('liveries').innerHTML = P.LIVERIES.filter(l => (!l.xmas || P.liveryOpen(l) || P.xmasOn()) && (!l.starter || P.liveryOpen(l) || P.profile.starter)).map(l => {
-    const locked = !P.liveryOpen(l, info.level), why = l.starter ? 'Si vince finendo le missioni del pilota nuovo' : l.s11 ? (P.seasonGiftOpen() ? 'Regalo della stagione 11: arriva al rifugio entro il ' + giftDay() : 'Era il regalo della prima settimana della stagione 11') : l.xmas ? 'Si vince finendo la Christmas Madness' : l.lev ? 'Si vince arrivando primo al Leventino' : l.fest ? 'Si vince arrivando primo alla Mirco e Gabbah Fest' : l.stars ? `Si sblocca con ${l.stars} stelle` : l.streak ? `Si sblocca tornando ${l.streak} giorni di fila (forziere del giorno)` : 'Si sblocca al livello ' + l.level;
+    const locked = !P.liveryOpen(l, info.level), why = l.starter ? 'Si vince finendo le missioni del pilota nuovo' : l.s11 ? (P.seasonGiftOpen() ? 'Regalo della stagione 11: arriva al rifugio entro il ' + giftDay() : 'Era il regalo della prima settimana della stagione 11') : l.xmas ? 'Si vince finendo la Christmas Madness' : l.re ? 'Si vince diventando re della sera: primo nella classifica settimanale della sfida delle 21' : l.lev ? 'Si vince arrivando primo al Leventino' : l.fest ? 'Si vince arrivando primo alla Mirco e Gabbah Fest' : l.stars ? `Si sblocca con ${l.stars} stelle` : l.streak ? `Si sblocca tornando ${l.streak} giorni di fila (forziere del giorno)` : 'Si sblocca al livello ' + l.level;
     return `<button type="button" class="livery ${l.id === current.id ? 'active' : ''} ${l.shirt ? 'shirt' : ''}" data-livery="${l.id}" ${locked ? 'aria-disabled="true"' : ''} title="${locked ? why : l.name}">
-      <i style="--a:${l.plastic};--b:${l.accent};--c:${l.jersey}">${l.shirt ? `<img class="lvshirt" src="img/maglia-${l.shirt}.webp" alt="" loading="lazy">` : `<b class="lvicon">${l.icon || ''}</b>`}</i><span>${locked ? (l.starter ? '🔒 MISSIONI' : l.s11 ? '🔒 STAGIONE 11' : l.xmas ? '🔒 CHRISTMAS MADNESS' : l.lev ? '🔒 LEVENTINO' : l.fest ? '🔒 FEST' : l.stars ? '🔒 ' + l.stars + ' STELLE' : l.streak ? '🔒 ' + l.streak + ' GIORNI DI FILA' : '🔒 LIV ' + l.level) : l.name}</span></button>`;
+      <i style="--a:${l.plastic};--b:${l.accent};--c:${l.jersey}">${l.shirt ? `<img class="lvshirt" src="img/maglia-${l.shirt}.webp" alt="" loading="lazy">` : `<b class="lvicon">${l.icon || ''}</b>`}</i><span>${locked ? (l.starter ? '🔒 MISSIONI' : l.s11 ? '🔒 STAGIONE 11' : l.xmas ? '🔒 CHRISTMAS MADNESS' : l.re ? '🔒 RE DELLA SERA' : l.lev ? '🔒 LEVENTINO' : l.fest ? '🔒 FEST' : l.stars ? '🔒 ' + l.stars + ' STELLE' : l.streak ? '🔒 ' + l.streak + ' GIORNI DI FILA' : '🔒 LIV ' + l.level) : l.name}</span></button>`;
   }).join('');
   document.querySelectorAll('[data-livery]').forEach(b => b.onclick = () => {
     if (state === 'playing' || state === 'paused' || state === 'countdown') return;
@@ -4730,10 +4731,21 @@ function drawSeraBoard() {
   const box = $('serabox'); if (!box) return;
   seraBoard().then(list => {
     if (!$('serabox')) return; const me = seraKey();
-    box.innerHTML = `<div class="serahead">👑 RE DELLA SERA · questa settimana</div>` + (list.length ? `<ol class="duellist">${list.map((x, i) => `<li class="${x.k === me ? 'me' : ''}"><span class="pos">${i === 0 ? '👑' : i + 1}</span><b>${x.k === me ? 'TU' : esc(x.n.toUpperCase())}</b><i>${x.c} ${x.c === 1 ? 'vittoria' : 'vittorie'}</i></li>`).join('')}</ol>` : '<p class="tip">Ancora nessuno: alle 21 vinci una sfida e sei il primo re.</p>') + '<p class="tip">Conta le sfide della sera vinte dal vivo e i giri finiti contro i piloti EDT quando non c’è nessuno. Si riparte da zero ogni lunedì.</p>';
+    box.innerHTML = `<div class="serahead">👑 RE DELLA SERA · questa settimana</div>${seraPrevKing ? `<p class="tip">Re della settimana scorsa: <b>${seraPrevKing.k === seraKey() ? 'TU' : esc(seraPrevKing.n.toUpperCase())}</b> (${seraPrevKing.c} vittorie)</p>` : ''}` + (list.length ? `<ol class="duellist">${list.map((x, i) => `<li class="${x.k === me ? 'me' : ''}"><span class="pos">${i === 0 ? '👑' : i + 1}</span><b>${x.k === me ? 'TU' : esc(x.n.toUpperCase())}</b><i>${x.c} ${x.c === 1 ? 'vittoria' : 'vittorie'}</i></li>`).join('')}</ol>` : '<p class="tip">Ancora nessuno: alle 21 vinci una sfida e sei il primo re.</p>') + '<p class="tip">Conta le sfide della sera vinte dal vivo e i giri finiti contro i piloti EDT quando non c’è nessuno. Si riparte da zero ogni lunedì.</p>';
   });
 }
 let seraBot = false;
+/* v198 · PREMIO DEL RE DELLA SETTIMANA: il lunedi' chi e' arrivato primo nella classifica della sera della settimana prima riceve 500 birre e la livrea «Re della Sera» (viola e oro) */
+function seraWeekPrev() { const now = new Date(); return seraWeekAt(new Date(now.getTime() - 7 * 864e5)); }
+function seraWeekAt(dt) { try { const p = Object.fromEntries(new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(dt).map(x => [x.type, x.value])); const d = new Date(Date.UTC(+p.year, +p.month - 1, +p.day)), wd = d.getUTCDay() || 7; d.setUTCDate(d.getUTCDate() + 4 - wd); const y = d.getUTCFullYear(), w = Math.ceil(((d - Date.UTC(y, 0, 1)) / 864e5 + 1) / 7); return 'sera' + String(y).slice(2) + String(w).padStart(2, '0'); } catch { return ''; } }
+let seraPrevKing = null;
+async function seraKingCheck() {
+  const wk = seraWeekPrev(); if (!wk) return; let king = null;
+  try { const d = await fetch(SERA_DB + wk + '/w.json').then(r => r.json()) || {}; king = Object.entries(d).filter(([, v]) => v && v.c > 0).map(([k, v]) => ({ k, n: String(v.n || 'PILOTA').slice(0, 16), c: +v.c || 0, t: +v.t || 0 })).sort((a, b) => b.c - a.c || a.t - b.t)[0] || null; } catch { return; }
+  seraPrevKing = king; if (!king || king.k !== seraKey()) return;
+  if (profile.reClaim === wk) return; profile.reClaim = wk; profile.reWin = true; profile.beers = (profile.beers || 0) + 500; P.save();
+  setTimeout(() => notice('👑 SEI IL RE DELLA SERA DELLA SETTIMANA! +500 BIRRE E LIVREA «RE DELLA SERA»', 'gold'), 2500);
+}
 // v195 · LIVELLO DI DIFFICOLTA': cambia solo quanto vanno forte gli avversari (il tuo tempo vale uguale in classifica). Si parte da «easy»
 const diffLevel = () => { try { const v = localStorage.getItem('edt-diff'); return v === null ? 0 : Math.max(0, Math.min(2, Number(v) || 0)); } catch { return 0; } };
 const DIFF_NAMES = ['😎 EASY', 'NORMALE', '🔥 HARD EDT'];
@@ -5127,7 +5139,8 @@ requestAnimationFrame(() => setTimeout(() => {
   // v158 · un ricaricamento voluto (aggiornamento automatico, ripristino grafica) non è un avvio bloccato: niente modalità sicura per sbaglio
   addEventListener('beforeunload', () => { try { if ((localStorage.getItem('edt-boot') || '').startsWith('pending')) localStorage.setItem('edt-boot', 'ok'); } catch {} });
   setTimeout(() => N.refresh(C.pushReg), 8000);   // v154 · il token delle notifiche può cambiare: lo rinnoviamo una volta al giorno
-  setTimeout(warmRace, 1200);   // v190 · scarico in sottofondo i file della pista, cosi' ACCENDI LA MOTO parte subito
+  setTimeout(warmRace, 1200);
+  setTimeout(seraKingCheck, 5000);   // v198   // v190 · scarico in sottofondo i file della pista, cosi' ACCENDI LA MOTO parte subito
   { const pv = $('bikepreview'); if (pv && 'IntersectionObserver' in window) new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) worldGo(); }).observe(pv); }   // garage aperto: la moto 3D serve subito
 }, 0));
 let warmed = false, warmAC = null;
@@ -5196,6 +5209,23 @@ function lockScreen() { return;   // v184 · tolto su richiesta del Gabbah: lo s
 }
 let rotHint = '';
 function unlockScreen() { if (rotHint) { const m = rotHint; rotHint = ''; setTimeout(() => toast(m, 'gold'), 1800); } try { screen.orientation?.unlock?.(); } catch {} }
+function nextQuery() {   // v198 · i parametri della gara nuova (servono anche per prepararla in anticipo)
+  const st = P.currentStats(), parts = P.currentParts(), upg = {}; for (const u of P.UPGRADES) upg[u.id] = Math.min(5, P.upgradeLevel(u.id));
+  const v2Primi = (() => { try { return Number(localStorage.getItem('edt-v2-primi')) || 0; } catch { return 0; } })(); return new URLSearchParams({ df: String(diffLevel()), rk: v2Primi < 3 && (P.profile.totals?.wins || 0) < 15 ? String(v2Primi + 1) : '0',   /* v171 · chi inizia: finche' non arriva primo 3 volte gli avversari lo aspettano */ embed: '1', camp: champRun ? '1' : '0', riv: champRun && P.champ() ? P.champ().rivals.join('|') : '', ...(mode === 3 ? { meteo: V2_DAILY.r === 'rain' ? 'p' : V2_DAILY.r === 'fog' ? 'n' : 's', ora: V2_DAILY.r === 'night' ? 'n' : 'g' } : {}), pista: NEXT_PISTA[mode], moto: NEXT_BIKE[P.currentBike().id] || 'enduro', rider: profile.rider, num: String(profile.custom?.num || ''), mus: '0', shadow: '1', analk: '1', st: JSON.stringify(st), prof: JSON.stringify({ v2: 1, up: upg }), casco: parts.casco?.color || (isChamp() ? '#e3b021' : isCustom() ? (myAv() > 0 && !profile.custom?.photo ? AV[(myAv() - 1) % AV.length][0] : P.currentLivery().helmet) || '' : ''),   /* v180 · il pilota creato corre col casco che ha scelto (prima prendeva un colore a caso dal numero) */ fiamma: parts.fiamma?.color || '', v: 'v2-66', ...(duel?.racing ? { duel: '1', seed: String(duel.seed), dn: duel.order.map(p => dName(p)).join('|'), dm: duel.order.map(p => SF.state().p?.[p]?.m || 'enduro').join('|'), dv: duel.order.map(p => SF.state().p?.[p]?.v || '').join('|'), rk: '0', camp: '0', riv: '' } : {}) }).toString();
+}
+/* v198 · GARA PRONTA IN ANTICIPO: mentre guardi il menu (fermo da qualche secondo) la pista nuova si carica di nascosto con la moto e il percorso scelti.
+   Quando tocchi ACCENDI LA MOTO, se non hai cambiato niente, si parte subito. Non sui telefoni con poca memoria e mai nella sfida dal vivo */
+var prepT = 0;   // var: renderReady la usa prima che questa riga venga eseguita
+addEventListener('message', e => { if (e.origin !== location.origin || e.data?.t !== 'edt-next-prepped' || !nextFrame || e.source !== nextFrame.contentWindow) return; nextFrame.dataset.ok = '1'; if (nextFrame.dataset.go === '1') { delete nextFrame.dataset.go; delete nextFrame.dataset.prep; nextFrame.contentWindow.postMessage({ t: 'edt-next-restart' }, location.origin); } });
+function schedulePrep() { clearTimeout(prepT); prepT = setTimeout(prepNext, 3500); }
+function prepNext() {
+  try { if (state !== 'ready' || duel || NEXT_PISTA[mode] === undefined || P.MODES[mode]?.school || document.hidden) return; if ((navigator.deviceMemory || 4) < 3 || navigator.connection?.saveData) return;
+    const q = nextQuery(); if (nextFrame && nextCfg === q && nextFrame.isConnected) return;
+    nextFrame?.remove(); nextCfg = q;
+    nextFrame = document.createElement('iframe'); nextFrame.id = 'nextrun'; nextFrame.allow = 'autoplay; fullscreen; accelerometer; gyroscope'; nextFrame.setAttribute('allowfullscreen', ''); nextFrame.dataset.prep = '1';
+    nextFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:-1;visibility:hidden;pointer-events:none;background:#0b0c0b';
+    nextFrame.src = 'next/index.html?' + q + '&prep=1'; (fsTarget || document.body).appendChild(nextFrame);   // nello stesso posto dove corre: spostare un iframe lo ricarica
+  } catch {} }
 function startNext() {
   quietMenu = false; A.unlock(); A.stopVoice();
   for (const im of document.querySelectorAll('img')) if (!im.complete) im.removeAttribute('src');
@@ -5208,10 +5238,10 @@ function startNext() {
   state = 'next'; v2Photo(null);
   $('overlay').classList.add('hidden'); setMenu(false); $('pops').innerHTML = ''; setDisabled(true);
   startMusic();
-  const st = P.currentStats(), parts = P.currentParts(), upg = {}; for (const u of P.UPGRADES) upg[u.id] = Math.min(5, P.upgradeLevel(u.id));
-  const v2Primi = (() => { try { return Number(localStorage.getItem('edt-v2-primi')) || 0; } catch { return 0; } })(), q = new URLSearchParams({ df: String(diffLevel()), rk: v2Primi < 3 && (P.profile.totals?.wins || 0) < 15 ? String(v2Primi + 1) : '0',   /* v171 · chi inizia: finche' non arriva primo 3 volte gli avversari lo aspettano */ embed: '1', camp: champRun ? '1' : '0', riv: champRun && P.champ() ? P.champ().rivals.join('|') : '', ...(mode === 3 ? { meteo: V2_DAILY.r === 'rain' ? 'p' : V2_DAILY.r === 'fog' ? 'n' : 's', ora: V2_DAILY.r === 'night' ? 'n' : 'g' } : {}), pista: NEXT_PISTA[mode], moto: NEXT_BIKE[P.currentBike().id] || 'enduro', rider: profile.rider, num: String(profile.custom?.num || ''), mus: '0', shadow: '1', analk: '1', st: JSON.stringify(st), prof: JSON.stringify({ v2: 1, up: upg }), casco: parts.casco?.color || (isChamp() ? '#e3b021' : isCustom() ? (myAv() > 0 && !profile.custom?.photo ? AV[(myAv() - 1) % AV.length][0] : P.currentLivery().helmet) || '' : ''),   /* v180 · il pilota creato corre col casco che ha scelto (prima prendeva un colore a caso dal numero) */ fiamma: parts.fiamma?.color || '', v: 'v2-66', ...(duel?.racing ? { duel: '1', seed: String(duel.seed), dn: duel.order.map(p => dName(p)).join('|'), dm: duel.order.map(p => SF.state().p?.[p]?.m || 'enduro').join('|'), dv: duel.order.map(p => SF.state().p?.[p]?.v || '').join('|'), rk: '0', camp: '0', riv: '' } : {}) }).toString();
+  const q = nextQuery();
   const host = fsTarget || document.fullscreenElement || document.webkitFullscreenElement || document.body;   // dentro l'elemento che va a schermo intero, altrimenti resterebbe sotto
-  if (nextFrame && nextCfg === q && nextFrame.isConnected) { if (nextFrame.parentNode !== host) host.appendChild(nextFrame); nextFrame.style.display = 'block'; nextFrame.contentWindow.postMessage({ t: 'edt-next-restart' }, location.origin); nextFrame.focus(); return; }
+  if (nextFrame && nextCfg === q && nextFrame.isConnected && nextFrame.dataset.prep === '1' && !nextFrame.dataset.ok) { nextFrame.dataset.go = '1'; if (nextFrame.parentNode !== host) host.appendChild(nextFrame); nextFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b0c0b'; nextFrame.focus(); return; }   // v198 · preparata ma non ancora pronta: parte appena ha finito di caricare
+  if (nextFrame && nextCfg === q && nextFrame.isConnected) { if (nextFrame.parentNode !== host) host.appendChild(nextFrame); nextFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b0c0b'; nextFrame.style.display = 'block'; delete nextFrame.dataset.prep; nextFrame.contentWindow.postMessage({ t: 'edt-next-restart' }, location.origin); nextFrame.focus(); return; }
   nextFrame?.remove(); nextCfg = q;
   nextFrame = document.createElement('iframe'); nextFrame.id = 'nextrun'; nextFrame.allow = 'autoplay; fullscreen; accelerometer; gyroscope'; nextFrame.setAttribute('allowfullscreen', '');
   nextFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b0c0b';
@@ -5225,6 +5255,7 @@ function endNext(d) { unlockScreen();
   run.caps += d.beers | 0; run.hits = d.falls | 0;
   lives = Math.max(0, maxLives - (d.falls | 0));
   run.wheelieMax = +d.impennata || 0; run.splashes = d.pozze | 0; run.cleanSectors = d.settori | 0;   // per le missioni: impennata piu' lunga, pozzanghere prese, tratti senza cadute
+  run.df = duel ? 1 : diffLevel();   // v198 · per la missione «vinci in Hard»
   run.jumps = d.tronchi | 0;   // i tronchi passati in impennata prendono il posto dei salti (300 punti l'uno)
   score = (d.beers | 0) * 100 + (d.tronchi | 0) * 300 + (ice ? d.drift | 0 : 0); driftScore = d.drift | 0; if (ice) { driftCount = d.driftN | 0; driftBest = d.driftBest | 0; driftM = d.driftM | 0; rivals.forEach(r => { r.drift = Math.round((r.dTarget || 12000) * (.3 + Math.random() * .08)); }); }   /* v162 · i compagni della gara di derapate fanno i loro punti anche con la guida nuova */
   course = win ? GAME_LENGTH : GAME_LENGTH * (d.prog != null ? Math.max(0, Math.min(.99, +d.prog)) : .5);   // v172 · in sfida conta fin dove sei arrivato

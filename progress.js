@@ -115,6 +115,7 @@ export const LIVERIES = [
   { id: 'supergabbah', name: 'Super Gabbah', icon: '👑', level: 1, fest: true, plastic: '#141414', accent: '#d9ad2b', jersey: '#141414', pants: '#141414', helmet: '#d9ad2b' },   // v132 · si vince arrivando primo alla Mirco e Gabbah Fest
   { id: 'supermirco', name: 'Super Mirco', icon: '⚡', level: 1, fest: true, plastic: '#2160d6', accent: '#e32020', jersey: '#2160d6', pants: '#1d2440', helmet: '#e32020' },
   { id: 'stagione11', name: 'Stagione 11', icon: '🔟', level: 1, s11: true, plastic: '#101418', accent: '#19d3c5', jersey: '#101418', pants: '#19d3c5', helmet: '#19d3c5', pattern: 'righe', ink: '#19d3c5' },   // v150 · regalo a chi finisce un giro nella prima settimana dell'aggiornamento
+  { id: 'redellasera', name: 'Re della Sera', icon: '👑', level: 1, re: true, plastic: '#6b1fa8', accent: '#f6c21a', jersey: '#6b1fa8', pants: '#1d1d1b', helmet: '#f6c21a' },   // v198 · si vince arrivando primo nella classifica settimanale della sfida della sera
   { id: 'babbo', name: 'Babbo Natale', icon: '🎅', level: 1, xmas: true, plastic: '#d8262f', accent: '#ffffff', jersey: '#d8262f', pants: '#1d1d1b', helmet: '#ffffff' },   // v127 · si vince finendo la Christmas Madness
 ];
 
@@ -443,7 +444,7 @@ export function levelInfo(xp = data.xp) {
   return { level, grade, into: xp - floor, need, pct: (xp - floor) / need };
 }
 
-export const liveryOpen = (l, level = levelInfo().level) => l.stars ? totalStars() >= l.stars : l.starter ? !!data.starter?.claimed : l.s11 ? !!data.s11Gift : l.xmas ? !!data.xmasWin : l.lev ? !!data.levWin : l.fest ? !!data.festWin : l.streak ? (data.daily?.best || 0) >= l.streak : l.level <= level;
+export const liveryOpen = (l, level = levelInfo().level) => l.stars ? totalStars() >= l.stars : l.starter ? !!data.starter?.claimed : l.s11 ? !!data.s11Gift : l.xmas ? !!data.xmasWin : l.re ? !!data.reWin : l.lev ? !!data.levWin : l.fest ? !!data.festWin : l.streak ? (data.daily?.best || 0) >= l.streak : l.level <= level;
 export function unlockedLiveries(level = levelInfo().level) {
   return LIVERIES.filter(l => liveryOpen(l, level));
 }
@@ -525,17 +526,19 @@ export function missionXp(m) {
 
 // Chiude un giro: aggiorna totali, missioni, record, classifica ed esperienza.
 // v96 · MISSIONI DELLA SETTIMANA: 3 sfide uguali per tutti, cambiano il lunedì, pagano tante birre
-const WEEKLY_POOL = [
+const WEEKLY_POOL = [   // v198 · solo missioni fattibili con la guida 3D (tolte quelle di MotoFogna, MontaFiga, Valle Argentera, salto di Potter, bar e partenza a razzo)
   { id: 'drift500', text: 'Ice Scrofy: almeno 500 m di derapata in un giro', beers: 220, ok: r => r.mode === 9 && (r.driftM || 0) >= 500 },
-  { id: 'leap150', text: 'Angelo Potter: atterra in piedi oltre 150 m', beers: 250, ok: r => r.mode === 2 && (r.leap || 0) >= 150 },
-  { id: 'fogna0', text: 'MotoFogna: arriva al rifugio senza botte', beers: 300, ok: r => r.mode === 10 && r.finishTime > 0 && !r.hits },
-  { id: 'slalom15', text: 'MontaFiga: slalom ×15 di fila', beers: 220, ok: r => r.mode === 12 && (r.slaloms || 0) >= 15 },
-  { id: 'bar1', text: 'Giro easy: passa dal bar e vinci la gara', beers: 200, ok: r => r.mode === 0 && (r.bars || 0) > 0 && r.position === 1 },
-  { id: 'hole', text: 'Partenza a razzo e primo all’arrivo (qualsiasi percorso)', beers: 200, ok: r => r.holeshot && r.position === 1 },
   { id: 'gev0', text: 'Anti-GEV: arriva al rifugio senza perdere moto', beers: 250, ok: r => r.mode === 13 && r.finishTime > 0 && !r.hits },
   { id: 'mud1', text: 'Salita Infame: arriva primo', beers: 220, ok: r => r.mode === 1 && r.position === 1 },
-  { id: 'arg55', text: 'Valle Argentera: al rifugio in meno di 55 s', beers: 250, ok: r => r.mode === 11 && r.finishTime > 0 && r.finishTime < 55 },
   { id: 'ranch1', text: 'Gusta Ranch: vinci la gara', beers: 200, ok: r => r.mode === 14 && r.position === 1 },
+  { id: 'hard1', text: 'Vinci una gara in HARD EDT (qualsiasi percorso)', beers: 300, ok: r => r.df === 2 && r.position === 1 && r.finishTime > 0 },
+  { id: 'tronchi3', text: 'Salta 3 tronchi in impennata in un giro', beers: 200, ok: r => (r.jumps || 0) >= 3 },
+  { id: 'pozze5', text: 'Prendi 5 pozzanghere e arriva al rifugio senza cadere', beers: 220, ok: r => (r.splashes || 0) >= 5 && r.finishTime > 0 && !r.hits },
+  { id: 'settori8', text: 'Chiudi 8 settori puliti in un giro', beers: 200, ok: r => (r.cleanSectors || 0) >= 8 },
+  { id: 'potter1', text: 'Angelo Potter: arriva al rifugio senza volare giù', beers: 250, ok: r => r.mode === 2 && r.finishTime > 0 && !r.hits },
+  { id: 'lev1', text: 'Leventino: vinci la gara', beers: 220, ok: r => r.mode === 18 && r.position === 1 },
+  { id: 'des1', text: 'Desertone: arriva primo tra le dune', beers: 220, ok: r => r.mode === 16 && r.position === 1 },
+  { id: 'imp3', text: 'Fai un\'impennata di 3 secondi', beers: 200, ok: r => (r.wheelieMax || 0) >= 3 },
 ];
 export function weekKey(d = new Date()) { const x = new Date(d); const dow = (x.getDay() + 6) % 7; x.setDate(x.getDate() - dow); return x.getFullYear() * 10000 + (x.getMonth() + 1) * 100 + x.getDate(); }
 export function weeklyMissions() {
