@@ -116,16 +116,6 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #gasb { background: linear-gradient(to top, #ffd400d9 var(--g, 0%), #4a3e00a8 var(--g, 0%)); box-shadow: 0 3px 0 #0006; border: 2px solid #ffe36a66; }
 #again, #opts { top: calc(78px + env(safe-area-inset-top)); width: 42px; height: 38px; padding: 0; font-size: 22px; line-height: 1; background: #0007; border: 1px solid #ffffff33; color: #fff; overflow: hidden; white-space: nowrap; }
 #tag { max-width: calc(100% - 124px); }
-/* v188 · tasti di sterzo e scelta dei comandi */
-.stb{display:none;width:19vw;max-width:110px;height:104px;font-size:34px;bottom:calc(18px + env(safe-area-inset-bottom));background:#ffffff2e;color:#fff;border:2px solid #ffffff55;text-shadow:0 1px 2px #000a;touch-action:none}
-body.ctrl-tasti .stb{display:block} #stL{left:var(--L,14px)} #stR{left:calc(var(--L,14px) + min(19vw,110px) + 12px)}
-body.ctrl-tasti #brake{left:auto;right:var(--R,14px);bottom:calc(18px + 104px + 12px + env(safe-area-inset-bottom));height:64px;font-size:18px}
-body.emb.ctrl-tasti #brake{left:auto}
-#ctrlPick{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;font-family:Barlow,'Arial Narrow',sans-serif}
-#ctrlPick .cp{width:min(92vw,560px);padding:18px 16px;border-radius:16px;background:#141414;border:2px solid #ffd21a;color:#fff;text-align:center}
-#ctrlPick b{display:block;font:30px/1.05 Anton,Impact,sans-serif;color:#ffd21a;margin-bottom:12px}
-#ctrlPick button{display:block;width:100%;margin:8px 0;padding:12px;border-radius:12px;border:2px solid #ffffff33;background:#222;color:#fff;font:700 20px Barlow,sans-serif;cursor:pointer}
-#ctrlPick button i{display:block;font-style:normal;font-size:30px;margin-bottom:2px} #ctrlPick small{display:block;font-weight:500;font-size:14px;opacity:.8;margin-top:2px} #ctrlPick em{display:block;font-size:13px;opacity:.7;margin-top:6px}
 #rotHint{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:60;width:min(86vw,360px);padding:18px 16px 16px;border-radius:16px;background:rgba(10,10,10,.82);border:2px solid #ffd21a;color:#fff;text-align:center;font-family:Barlow,'Arial Narrow',sans-serif;font-weight:700;display:none;pointer-events:auto}
 #rotHint.on{display:block;animation:rhIn .3s ease-out}
 #rotHint b{display:block;font:28px/1.05 Anton,Impact,sans-serif;color:#ffd21a;letter-spacing:.5px;margin-top:6px}
