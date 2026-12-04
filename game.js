@@ -3660,6 +3660,7 @@ function renderReady() { v2Photo(null); clearTimeout(renderReady.wt); renderRead
 ` : ''}
     </div>
     ${diffHTML()}
+    ${(navigator.maxTouchPoints > 0) ? ctrlHTML() : ''}
     <button class="primary big startbtn" id="start"><span class="st"><span>ACCENDI LA MOTO</span><small>${P.pendingBoosts().length ? '🎁 ' + P.pendingBoosts().map(k => P.PRIZES.find(x => x.id === k)?.name).join(' · ') : 'musica: ' + songName(radioPick() ?? songOf(mode))}</small></span>${icon('chevrons')}</button>
     <button class="duelhero${seraNow() && !(duel && SF.inRoom()) ? ' sera' : ''}" id="duelbtn" type="button"><span class="dhi">⚔️</span><span class="dht"><b>${seraNow() && !(duel && SF.inRoom()) ? 'SFIDA DELLA SERA' : 'SFIDA DAL VIVO'}</b><small>${duel && SF.inRoom() ? 'SIETE IN ' + SF.players().length + ' · TORNA ALLA SFIDA' : seraNow() ? 'SI CORRE ORA · fino alle 21:30 tocca e trovi gli altri piloti' : 'contro gli amici o chi è online · ogni sera alle 21 la sfida della sera'}</small></span>${icon('chevrons')}</button>
     ${twaCardHTML()}
@@ -3700,7 +3701,8 @@ function renderReady() { v2Photo(null); clearTimeout(renderReady.wt); renderRead
   setTimeout(maybeUnlock, 900);   // v170
   $('pushmenu')?.addEventListener('click', async e => { A.sfx.click(); if (!C.getNick()) { notice('🏁 PRIMA FAI UN GIRO IN CLASSIFICA CON IL TUO NOME', 'gold'); return; } await pushToggle(e.currentTarget); renderReady(); });   // v154
   $('thfit')?.addEventListener('click', e => { e.stopPropagation(); const id = $('thfit').dataset.bike; if (P.ownsBike(id)) { P.buyBike(id); A.sfx.click(); toast('🎯 IN SELLA: ' + P.currentBike().name.toUpperCase() + ' · +10% PUNTI QUI', 'green'); renderReady(); renderSide(); } });   // v150
-  document.querySelectorAll('.diffb').forEach(b => b.onclick = () => { try { localStorage.setItem('edt-diff', b.dataset.diff); } catch {} A.sfx.click(); document.querySelectorAll('.diffb').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); toast(['😎 EASY: TRANQUILLI, È UN GIRO EASY', 'NORMALE: AVVERSARI VERI', '🔥 HARD EDT: VANNO A TUTTA'][+b.dataset.diff], 'gold'); });   // v195
+  document.querySelectorAll('.ctrlb').forEach(b => b.onclick = () => { try { localStorage.setItem('edt-ctrl', b.dataset.ctrl); } catch {} A.sfx.click(); document.querySelectorAll('.ctrlb').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); toast(b.dataset.ctrl === 'tasti' ? '◀ ▶ STERZI COI TASTI: POLLICE SINISTRO' : '📱 STERZI INCLINANDO IL TELEFONO', 'gold'); });   // v197
+  document.querySelectorAll('.diffb:not(.ctrlb)').forEach(b => b.onclick = () => { try { localStorage.setItem('edt-diff', b.dataset.diff); } catch {} A.sfx.click(); document.querySelectorAll('.diffb:not(.ctrlb)').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); toast(['😎 EASY: TRANQUILLI, È UN GIRO EASY', 'NORMALE: AVVERSARI VERI', '🔥 HARD EDT: VANNO A TUTTA'][+b.dataset.diff], 'gold'); });   // v195
   if ($('twafb')) $('twafb').onclick = () => { A.sfx.click(); showProblem(true); };   // v194
   $('duelbtn').onclick = () => { A.sfx.click(); if (SF.inRoom()) SF.setInfo(duelInfo()); renderDuel(); if (seraNow() && !SF.inRoom()) $('duelfind')?.click(); };   // v191 · nella sfida della sera si entra subito nella ricerca   // v172 · rientrando nella sfida l'altro sa con che moto corri adesso
   $('extrabox')?.addEventListener('toggle', e => { try { localStorage.setItem('edt-extra', e.target.open ? '1' : '0'); } catch {} });
@@ -4484,7 +4486,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 196;   // v196 · tolto il rallentatore in gara (pista 3D v187)
+const GAME_VERSION = 197;   // v197 · sterzo: scelta tra inclinare il telefono e i tasti ◀ ▶ (anche alla prima gara), sterzo inclinando meno nervoso, piu' aiuto in Easy
+// prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
 // prima:   // v195 · livello degli avversari (easy / normale / hard EDT), si cade meno e si riparte prima; pista nuova: vibrazione, fango, solchi, acquazzone, rallentatore
 // prima:   // v194 · LASCIA UN COMMENTO dei tester si scrive direttamente nel gioco (prima apriva la pagina del Play Store)
 // prima:   // v193 · nell'app del Play Store: riquadro per i tester (giro di oggi, giorni di fila, tasto LASCIA UN COMMENTO)
@@ -4736,6 +4739,7 @@ let seraBot = false;
 // v195 · LIVELLO DI DIFFICOLTA': cambia solo quanto vanno forte gli avversari (il tuo tempo vale uguale in classifica). Si parte da «easy»
 const diffLevel = () => { try { const v = localStorage.getItem('edt-diff'); return v === null ? 0 : Math.max(0, Math.min(2, Number(v) || 0)); } catch { return 0; } };
 const DIFF_NAMES = ['😎 EASY', 'NORMALE', '🔥 HARD EDT'];
+function ctrlHTML() { let c = ''; try { c = localStorage.getItem('edt-ctrl') || 'tilt'; } catch {} return `<div class="diffrow" role="radiogroup" aria-label="Comandi"><span>STERZO</span>${[['tilt', '📱 INCLINA'], ['tasti', '◀ ▶ TASTI']].map(([k, n]) => `<button type="button" class="diffb ctrlb${k === c ? ' on' : ''}" data-ctrl="${k}" role="radio" aria-checked="${k === c}">${n}</button>`).join('')}</div>`; }   // v197 · come si sterza (la pista lo chiede anche alla prima gara)
 function diffHTML() { const d = diffLevel(); return `<div class="diffrow" role="radiogroup" aria-label="Difficoltà"><span>AVVERSARI</span>${DIFF_NAMES.map((n, i) => `<button type="button" class="diffb${i === d ? ' on' : ''}" data-diff="${i}" role="radio" aria-checked="${i === d}">${n}</button>`).join('')}</div>`; }
 // v193 · tester del Play Store: il gioco si accorge di essere aperto dall'app (TWA) e conta i giorni di fila in cui la apri, con un tasto per il commento
 const STORE_APP = 'https://play.google.com/store/apps/details?id=it.endurodrinkingteam.giroeasy';
