@@ -2314,3 +2314,11 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 .lbopts small { font-size: 12px; color: #aab2ba; display: inline-flex; align-items: center; gap: 3px; }
 .lbhard { border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.06); color: #dde2e7; border-radius: 8px; padding: 7px 10px; font: 800 italic 13px/1 'Barlow Condensed', sans-serif; letter-spacing: .04em; cursor: pointer; }
 .lbhard.on { background: #e2341d; border-color: #e2341d; color: #fff; }
+
+/* v199 · più moto sbloccate in un riquadro solo */
+.unlockgrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; max-height: 46vh; overflow-y: auto; margin: 0 0 12px; padding: 2px; }
+.unlockgrid button { background: #0008; border: 2px solid #ffffff22; border-radius: 10px; padding: 6px 4px; color: #fff; cursor: pointer; }
+.unlockgrid button.on { border-color: var(--y); background: #3a3210; }
+.unlockgrid img { display: block; width: 100%; aspect-ratio: 720/494; object-fit: contain; }
+.unlockgrid b { display: block; font: 13px/1.1 var(--display); color: var(--y); margin-top: 2px; }
+.unlockgrid small { display: block; font: 600 10px var(--ui); color: #bbb; }

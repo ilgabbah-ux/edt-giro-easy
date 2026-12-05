@@ -3436,7 +3436,27 @@ function maybeNews() {
 const UNLOCK_BIKES = { shadow: 'con la medaglia su Ice Scrofy', analk: 'con la medaglia al Gusta Ranch', purcello: 'in regalo per tutti', domiangelo: 'in regalo per tutti', ktmmiti: 'in regalo per tutti', xr600: 'in regalo per tutti', dr350: 'in regalo per tutti', harleyjohn: 'in regalo per tutti', vstronz: 'in regalo per tutti', rx50: 'in regalo per tutti' };
 function maybeUnlock() {
   if ($('unlockpop') || $('newspop')) return;
-  for (const id of Object.keys(UNLOCK_BIKES)) { let seen = '1'; try { seen = localStorage.getItem('edt-unlock-seen:' + id); } catch {} if (P.ownsBike(id) && !seen) { showUnlock(id); return; } }
+  const nuove = Object.keys(UNLOCK_BIKES).filter(id => { let seen = '1'; try { seen = localStorage.getItem('edt-unlock-seen:' + id); } catch {} return P.ownsBike(id) && !seen && P.BIKES.some(x => x.id === id); });
+  if (nuove.length === 1) showUnlock(nuove[0]); else if (nuove.length > 1) showUnlockMany(nuove);   // v199 · più moto insieme = un riquadro solo, non uno dopo l'altro
+}
+function showUnlockMany(ids) {
+  ids.forEach(id => { try { localStorage.setItem('edt-unlock-seen:' + id, '1'); } catch {} });
+  let pick = null;
+  const el = document.createElement('div'); el.className = 'podium chestpop newspop'; el.id = 'unlockpop';
+  el.innerHTML = `<div class="podbox chestbox"><small>🔓 ${ids.length} MOTO IN GARAGE</small><b class="podtitle">MOTO SBLOCCATE!</b>
+    <p>Tocca quella che vuoi usare subito: le altre ti aspettano in garage.</p>
+    <div class="unlockgrid">${ids.map(id => { const b = P.BIKES.find(x => x.id === id); return `<button type="button" data-id="${id}"><img src="img/bike-${id}.webp?t=${id === 'purcello' ? 2 : 1}" alt="" loading="lazy"><b>${b.name}</b><small>${UNLOCK_BIKES[id]}</small></button>`; }).join('')}</div>
+    <button class="primary" type="button" id="unlockgo"><span>OK</span></button></div>`;
+  (document.fullscreenElement || document.webkitFullscreenElement || document.body).appendChild(el); requestAnimationFrame(() => el.classList.add('open'));
+  try { A.sfx.power(); } catch {}
+  const close = () => { el.remove(); };
+  el.addEventListener('click', e => { if (e.target === el) close(); });
+  el.querySelectorAll('.unlockgrid button').forEach(btn => btn.onclick = () => {
+    A.sfx.click(); pick = btn.dataset.id;
+    el.querySelectorAll('.unlockgrid button').forEach(x => x.classList.toggle('on', x === btn));
+    $('unlockgo').querySelector('span').textContent = 'USA ' + P.BIKES.find(x => x.id === pick).name.toUpperCase();
+  });
+  $('unlockgo').onclick = () => { A.sfx.click(); if (pick && P.currentBike().id !== pick) { const b = P.BIKES.find(x => x.id === pick); P.buyBike(pick); toast('🏍 IN SELLA: ' + b.name.toUpperCase(), 'gold'); try { renderSide(); } catch {} } close(); };
 }
 function showUnlock(id) {
   const b = P.BIKES.find(x => x.id === id); if (!b) return;
@@ -4484,7 +4504,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 198;   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
+const GAME_VERSION = 199;   // v199 · moto sbloccate tutte in un riquadro solo
+//   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
 // prima:   // v195 · livello degli avversari (easy / normale / hard EDT), si cade meno e si riparte prima; pista nuova: vibrazione, fango, solchi, acquazzone, rallentatore
