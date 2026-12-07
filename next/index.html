@@ -1,6 +1,11 @@
 <!doctype html>
 <html lang="it">
 <head>
+<script>
+// v200 · errori della gara: li passa al gioco che la contiene (che li manda al foglio Problemi)
+(function () { if (window.parent === window) return; function up(m, f, l) { try { window.parent.__edtErr && window.parent.__edtErr(m, f, l, 'gara'); } catch (e) {} }
+  addEventListener('error', function (e) { if (e && e.message) up(e.message, e.filename, e.lineno); }); addEventListener('unhandledrejection', function (e) { var r = e && e.reason; up('promise: ' + (r && r.message || r)); }); })();
+</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="robots" content="noindex, nofollow">
@@ -37,7 +42,10 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 :root { --L: max(14px, env(safe-area-inset-left)); --R: max(14px, env(safe-area-inset-right)); }
 #spd, #brake, #opts { left: var(--L); } #tim, #gasb, #again { right: var(--R); }
 /* v176 · niente tasto IMPENNA (tolto su richiesta del Gabbah): si impenna col dito in su sul GAS. Il GAS lampeggia quando arriva un tronco */
-#gasb.hint { animation: pulse .5s infinite; } #bar { left: var(--L); right: var(--R); }
+#gasb.hint { animation: pulse .5s infinite; }
+.thumb #gasb { width: 50vw; max-width: 240px; }   /* v200 · sterzo col pollice: tasto piu' largo per scivolare a destra e sinistra */
+.thumb #gasb::before { content: '◀'; position: absolute; left: 10px; top: 50%; transform: translateY(-50%); opacity: .55; }
+.thumb #gasb::after { content: '▶'; position: absolute; right: 10px; top: 50%; transform: translateY(-50%); opacity: .55; } #bar { left: var(--L); right: var(--R); }
 #msg { font-size: clamp(34px, 9vw, 64px); padding: 0 12px; }
 #panel { overflow-y: auto; touch-action: pan-y; justify-content: safe center; } #panel * { touch-action: pan-y; }
 /* ORIZZONTALE (schermo basso): menu compatto su due colonne, tasti di guida un po' più bassi, spiegazione tra i due tasti */
@@ -136,7 +144,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 <div class="hud" id="spd">0<small>KM/H</small></div>
 <div class="hud" id="tim">0.0<small id="best"></small></div>
 <div class="hud" id="bar"><i></i></div>
-<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v189</div>
+<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v190</div>
 <div class="hud hidden" id="tip"></div>
 <div class="hud" id="msg"></div>
 <div id="fine" class="hide"><div class="fb"><small id="fTr"></small><h2 id="fPos"></h2><div id="fTime"></div><div id="fMed"></div><div id="fProf"></div><div class="fc"><ul id="fRows"></ul><ol id="fOrd"></ol></div><div class="frow"><button id="fAgain" type="button">RIPROVA</button><button id="fShare" type="button">SFIDA UN AMICO</button><button id="fMenu" type="button">MENU</button></div></div></div>
@@ -179,7 +187,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
  </div>
 </div>
 <script>/* si aggiorna da sola: se in rete c'è una versione più nuova di questa pagina, la ricarica saltando la memoria del telefono */
-(function () { var V = 189; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
-<script type="module" src="gioco.js?v=189"></script>
+(function () { var V = 190; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
+<script type="module" src="gioco.js?v=190"></script>
 </body>
 </html>

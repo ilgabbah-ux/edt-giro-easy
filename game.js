@@ -271,7 +271,7 @@ const dailyRule = () => { const r = DAILY_RULES.find(x => x.id === V2_DAILY.r); 
 const rule = id => mode === 3 && dailyRule().id === id;
 const feat = k => !!P.MODES[mode][k] || rule(k);
 // v58 · ogni percorso ha la sua immagine (img/track-N.webp); alcune sono illustrazioni dedicate
-const TRACK_ART_FILE = { 8: 'track-8', 1: '../v2/salita-infame', 2: 'angelo-potter-card', 9: 'ice-scrofy', 13: 'anti-gev', 14: 'gusta-ranch', 17: 'christmas-madness', 18: 'leventino', 20: 'mirco-gabbah-fest', 21: 'leventino-vietnam-2', 22: 'track-0' };   // v160 · 22 = giro di prova: prima chiedeva un'immagine che non esiste
+const TRACK_ART_FILE = { 8: 'track-8', 1: 'salita-infame', 2: 'angelo-potter-card', 9: 'ice-scrofy', 13: 'anti-gev', 14: 'gusta-ranch', 17: 'christmas-madness', 18: 'leventino', 20: 'mirco-gabbah-fest', 21: 'leventino-vietnam-2', 22: 'track-0' };   // v160 · 22 = giro di prova: prima chiedeva un'immagine che non esiste
 const psOf = m => Math.max(1, P.SHOWN().indexOf(m) + 1);   // v59 · numero di prova speciale contando solo i percorsi in menu
 const trackArtOf = m => m.id === 4 ? 'next/menu/t-e.webp?v=7' : 'img/' + (TRACK_ART_FILE[m.id] || 'track-' + m.id) + '.webp?t=1';
 // v57 · Anti-GEV: jeep delle Guardie Ecologiche Volontarie a bordo pista (z in metri davanti alla moto, negativo = davanti)
@@ -317,6 +317,7 @@ function tiltAngle(e) {
 }
 let tiltSeen = 0, tiltOriSeen = 0;
 // v149 · sensibilità dello sterzo inclinando: bassa (serve inclinare di più), media, alta (basta poco)
+const thumbOn = () => { try { return localStorage.getItem('edt-steer') === 'p'; } catch { return false; } };   // v200 · sterzo col pollice sul GAS (solo guida nuova)
 let tiltSens = 'm'; try { tiltSens = localStorage.getItem('edt-tilt-sens') || 'm'; } catch {}
 const sensLabel = () => '🎚 STERZO: ' + ({ s: 'MORBIDO', m: 'MEDIO', h: 'RAPIDO' }[tiltSens] || 'MEDIO');
 function cycleSens() { tiltSens = { s: 'm', m: 'h', h: 's' }[tiltSens] || 'm'; try { localStorage.setItem('edt-tilt-sens', tiltSens); } catch {} return sensLabel(); }
@@ -823,13 +824,23 @@ function showProblem(fb = false) {   // v194 · fb = commento dei tester dell'ap
   el.addEventListener('click', e => { if (e.target === el) el.remove(); });
   $('bugclose').onclick = () => { A.sfx.click(); el.remove(); };
   $('bugsend').onclick = async () => {
-    const txt = (fb ? '[COMMENTO TESTER] ' : '') + $('bugtext').value.trim(); if ($('bugtext').value.trim().length < 3) { toast(fb ? 'SCRIVI DUE PAROLE' : 'SCRIVI DUE PAROLE SUL PROBLEMA', 'red'); return; }
+    errFlush(); const txt = ((fb ? '[COMMENTO TESTER] ' : '') + $('bugtext').value.trim()).slice(0, 760) + (errSeen.length && !fb ? '\n[ULTIMI ERRORI] ' + errSeen.slice(-2).join(' | ').slice(0, 230) : '');   // v200 · con gli ultimi errori del telefono if ($('bugtext').value.trim().length < 3) { toast(fb ? 'SCRIVI DUE PAROLE' : 'SCRIVI DUE PAROLE SUL PROBLEMA', 'red'); return; }
     A.sfx.click(); $('bugsend').disabled = true;
     const q = world?.perfInfo ? world.perfInfo() : {};
     const ok = await C.sendProblem(txt, { v: String(GAME_VERSION), scr: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, perf: `${q.fps || '?'}fps Q${q.q ?? '?'}${q.lite ? ' leggera' : ''} x${q.pr ?? '?'}`, app: document.referrer.startsWith('android-app://') ? 'playstore' : standalone ? 'installata' : 'browser' });
     el.remove(); toast(ok ? (fb ? '🍺 GRAZIE! COMMENTO ARRIVATO AL GABBAH' : '🐞 GRAZIE! SEGNALAZIONE ARRIVATA AL GABBAH') : 'NIENTE RETE: RIPROVA TRA POCO', ok ? 'green' : 'red');
   };
 }
+// v200 · ERRORI AL FOGLIO: quelli raccolti da index.html (menu) e dalla gara finiscono nel foglio Problemi come «[ERRORE AUTOMATICO]».
+// Al massimo 3 al giorno per telefono, mai lo stesso due volte nello stesso giorno, niente rumore dei browser. Gli ultimi errori si allegano anche a SEGNALA UN PROBLEMA
+const errSeen = [];
+function errFlush() { const Q = window.__edtErrQ; if (!Q || !Q.length) return; const day = P.todayKey(); let st; try { st = JSON.parse(localStorage.getItem('edt-err-day') || 'null'); } catch {} if (!st || st.d !== day) st = { d: day, k: [] };
+  while (Q.length) { const [m, f, l, w] = Q.shift(); if (!m || /^Script error|ResizeObserver|extension|chrome-extension|AbortError|The play\(\) request|NotAllowedError/i.test(m + ' ' + f)) continue;
+    const key = (w + m + f + l).slice(0, 160); errSeen.push(w + ' · ' + m + ' @ ' + f + ':' + l); if (errSeen.length > 5) errSeen.shift();
+    if (st.k.includes(key) || st.k.length >= 3) continue; st.k.push(key);
+    C.sendProblem('[ERRORE AUTOMATICO] ' + w + ' · ' + m + ' @ ' + f + ':' + l + ' · stato ' + state, { v: String(GAME_VERSION), scr: `${innerWidth}x${innerHeight}@${devicePixelRatio}`, perf: '', app: document.referrer.startsWith('android-app://') ? 'playstore' : standalone ? 'installata' : 'browser' }); }
+  try { localStorage.setItem('edt-err-day', JSON.stringify(st)); } catch {} }
+setInterval(errFlush, 15000); addEventListener('pagehide', errFlush);
 function topLayer() { return document.fullscreenElement || document.webkitFullscreenElement || $('game') || document.body; }
 function finish(win, reason = '') {
   $('trackintro').className = 'trackintro'; $('countdown').className = 'countdown';   // v153 · niente cartolina del via sotto i risultati
@@ -3389,6 +3400,7 @@ function renderChamp() {
 }
 // v150 · NOVITÀ: alla prima apertura dopo un aggiornamento, cosa è cambiato (anche le versioni saltate)
 const NEWS = {
+  200: [['👍', 'Sterzo col pollice', 'nuovo modo di guidare: tieni il pollice sul GAS e scorri a destra e sinistra per sterzare. Lo accendi in Impostazioni › STERZO COL POLLICE SUL GAS']],
   187: [['🖤', 'Aprilia RX 50 di Maggie', 'il due tempi 50 di Maggie, in regalo per tutti: lento sul dritto, ma gira e impenna come nessuna. In gara Maggie corre con lei']],
   170: [['🔓', 'Moto sbloccata', 'quando sblocchi una moto bonus adesso te lo dice un riquadro, e puoi salirci subito']],
   169: [['🦄', 'Anal K di Gusta', 'la KTM 450 di Gusta dopo lo scherzo: prendi una medaglia al Gusta Ranch e te la trovi in garage']],
@@ -3707,7 +3719,7 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
     ${C.enabled() ? `<p class="playercount" id="playercount">${playerCountHTML(C.cached())}</p>` : ''}
     </details>
     <details class="menufoot setbox"><summary>${icon('gear')} IMPOSTAZIONI</summary>
-      <button class="mini" id="schoolmenu" type="button">${icon('book')} GIRO DI PROVA</button><button class="mini" id="rulesmenu" type="button">📖 REGOLE</button><button class="mini ${world?.isLite?.() ? 'on' : ''}" id="litemenu" type="button">⚙ GRAFICA LEGGERA: ${world?.isLite?.() ? 'SÌ' : 'NO'}</button><button class="mini" id="cloudmenu" type="button">☁ PROGRESSI ONLINE</button><button class="mini" id="bugmenu" type="button">🐞 SEGNALA UN PROBLEMA</button><button class="mini" id="testvoci" type="button">🔊 PROVA VOCI</button><button class="mini" id="musicmenu" type="button">${A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'}</button>${touchDevice ? `<button class="mini ${tiltOn ? 'on' : ''}" id="tiltmenu" type="button">📱 STERZO INCLINANDO: ${tiltOn ? 'SÌ' : 'NO'}</button><button class="mini" id="sensmenu" type="button">${sensLabel()}</button>` : ''}${touchDevice && navigator.vibrate ? `<button class="mini ${hapticOn ? 'on' : ''}" id="vibramenu" type="button">📳 VIBRAZIONE: ${hapticOn ? 'SÌ' : 'NO'}</button>` : ''}
+      <button class="mini" id="schoolmenu" type="button">${icon('book')} GIRO DI PROVA</button><button class="mini" id="rulesmenu" type="button">📖 REGOLE</button><button class="mini ${world?.isLite?.() ? 'on' : ''}" id="litemenu" type="button">⚙ GRAFICA LEGGERA: ${world?.isLite?.() ? 'SÌ' : 'NO'}</button><button class="mini" id="cloudmenu" type="button">☁ PROGRESSI ONLINE</button><button class="mini" id="bugmenu" type="button">🐞 SEGNALA UN PROBLEMA</button><button class="mini" id="testvoci" type="button">🔊 PROVA VOCI</button><button class="mini" id="musicmenu" type="button">${A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'}</button>${touchDevice ? `<button class="mini ${tiltOn ? 'on' : ''}" id="tiltmenu" type="button">📱 STERZO INCLINANDO: ${tiltOn ? 'SÌ' : 'NO'}</button><button class="mini" id="sensmenu" type="button">${sensLabel()}</button><button class="mini ${thumbOn() ? 'on' : ''}" id="thumbmenu" type="button">👍 STERZO COL POLLICE SUL GAS: ${thumbOn() ? 'SÌ' : 'NO'}</button>` : ''}${touchDevice && navigator.vibrate ? `<button class="mini ${hapticOn ? 'on' : ''}" id="vibramenu" type="button">📳 VIBRAZIONE: ${hapticOn ? 'SÌ' : 'NO'}</button>` : ''}
       ${inFull() ? '<button class="mini" id="homebtn" type="button">🏠 ESCI DA SCHERMO INTERO</button>' : ''}${N.state() !== 'no' && C.enabled() ? `<button class="mini ${N.state() === 'on' ? 'on' : ''}" id="pushmenu" type="button">${N.state() === 'on' ? '🔔 NOTIFICHE: SÌ' : '🔕 NOTIFICHE: NO'}</button>` : ''}<a class="mini" href="privacy.html" target="_blank" rel="noopener">🔒 PRIVACY</a>
     </details>
     ${(P.profile.totals?.runs || 0) < 3 ? `<p class="tip"><span class="desktophint">🖱 Mouse: muovi per sterzare · clic salta · destro gas · rotellina turbo — oppure ← → sterzo · SPAZIO salta · V (o W) gas · B turbo · S impenna</span><span class="mobilehint">${tiltOn ? '📱 Inclina il telefono per sterzare · tocca SALTA sui tronchi' : '👆 Tieni il dito a sinistra/destra o trascinalo per sterzare · tocca al centro per saltare'}</span></p>` : ''}`;
@@ -3724,6 +3736,7 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
   if ($('twafb')) $('twafb').onclick = () => { A.sfx.click(); showProblem(true); };   // v194
   $('duelbtn').onclick = () => { A.sfx.click(); if (SF.inRoom()) SF.setInfo(duelInfo()); renderDuel(); if (seraNow() && !SF.inRoom()) $('duelfind')?.click(); };   // v191 · nella sfida della sera si entra subito nella ricerca   // v172 · rientrando nella sfida l'altro sa con che moto corri adesso
   $('extrabox')?.addEventListener('toggle', e => { try { localStorage.setItem('edt-extra', e.target.open ? '1' : '0'); } catch {} });
+  $('thumbmenu')?.addEventListener('click', () => { A.sfx.click(); const on = !thumbOn(); try { localStorage.setItem('edt-steer', on ? 'p' : 't'); } catch {} $('thumbmenu').innerHTML = '👍 STERZO COL POLLICE SUL GAS: ' + (on ? 'SÌ' : 'NO'); $('thumbmenu').classList.toggle('on', on); toast(on ? '👍 TIENI IL POLLICE SUL GAS E SCORRI A DESTRA E SINISTRA PER STERZARE' : '📱 SI TORNA A STERZARE INCLINANDO', 'gold'); schedulePrep(); });   // v200
   $('sensmenu')?.addEventListener('click', () => { A.sfx.click(); $('sensmenu').innerHTML = iconize(cycleSens()); toast({ s: '🎚 STERZO MORBIDO: INCLINA DI PIÙ, PIÙ PRECISO', m: '🎚 STERZO MEDIO', h: '🎚 STERZO RAPIDO: BASTA INCLINARE POCO' }[tiltSens], 'green'); });   // v149
   $('litemenu')?.addEventListener('click', () => { A.sfx.click(); const on = world?.setLite?.(!world.isLite()); const b = $('litemenu'); b.classList.toggle('on', !!on); b.innerHTML = iconize('⚙ GRAFICA LEGGERA: ' + (on ? 'SÌ' : 'NO')); toast(on ? '⚙ GRAFICA LEGGERA: MENO OMBRE E DETTAGLI, PIÙ FLUIDO' : '✨ GRAFICA PIENA', 'green'); });   // v149 · anche dal menu, non solo dalla pausa
   $('bugmenu')?.addEventListener('click', () => { A.sfx.click(); showProblem(); });   // v149
@@ -4504,7 +4517,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 199;   // v199 · moto sbloccate tutte in un riquadro solo
+const GAME_VERSION = 200;   // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
@@ -5166,7 +5179,8 @@ requestAnimationFrame(() => setTimeout(() => {
 }, 0));
 let warmed = false, warmAC = null;
 async function warmRace() {   // v190 · i file della guida nuova (three, gioco, moto, pilota) finiscono nella memoria del telefono mentre guardi il menu
-  if (warmed) return; warmed = true; warmAC = new AbortController();
+  if (warmed) return; warmed = true; { const c = navigator.connection; if (c && (c.saveData || /(^|-)2g|3g/.test(c.effectiveType || ''))) return; }   // v200 · con «risparmio dati» o rete lenta non si scaricano 6 MB in anticipo: si scarica al via
+  warmAC = new AbortController();
   const get = u => warmAC.signal.aborted ? Promise.resolve('') : fetch(u, { priority: 'low', signal: warmAC.signal }).then(r => r.ok ? r.text() : '').catch(() => '');
   try {
     const html = await get('next/index.html'), gv = (html.match(/gioco\.js\?v=\d+/) || [])[0]; if (!gv) return;
@@ -5232,7 +5246,7 @@ let rotHint = '';
 function unlockScreen() { if (rotHint) { const m = rotHint; rotHint = ''; setTimeout(() => toast(m, 'gold'), 1800); } try { screen.orientation?.unlock?.(); } catch {} }
 function nextQuery() {   // v198 · i parametri della gara nuova (servono anche per prepararla in anticipo)
   const st = P.currentStats(), parts = P.currentParts(), upg = {}; for (const u of P.UPGRADES) upg[u.id] = Math.min(5, P.upgradeLevel(u.id));
-  const v2Primi = (() => { try { return Number(localStorage.getItem('edt-v2-primi')) || 0; } catch { return 0; } })(); return new URLSearchParams({ df: String(diffLevel()), rk: v2Primi < 3 && (P.profile.totals?.wins || 0) < 15 ? String(v2Primi + 1) : '0',   /* v171 · chi inizia: finche' non arriva primo 3 volte gli avversari lo aspettano */ embed: '1', camp: champRun ? '1' : '0', riv: champRun && P.champ() ? P.champ().rivals.join('|') : '', ...(mode === 3 ? { meteo: V2_DAILY.r === 'rain' ? 'p' : V2_DAILY.r === 'fog' ? 'n' : 's', ora: V2_DAILY.r === 'night' ? 'n' : 'g' } : {}), pista: NEXT_PISTA[mode], moto: NEXT_BIKE[P.currentBike().id] || 'enduro', rider: profile.rider, num: String(profile.custom?.num || ''), mus: '0', shadow: '1', analk: '1', st: JSON.stringify(st), prof: JSON.stringify({ v2: 1, up: upg }), casco: parts.casco?.color || (isChamp() ? '#e3b021' : isCustom() ? (myAv() > 0 && !profile.custom?.photo ? AV[(myAv() - 1) % AV.length][0] : P.currentLivery().helmet) || '' : ''),   /* v180 · il pilota creato corre col casco che ha scelto (prima prendeva un colore a caso dal numero) */ fiamma: parts.fiamma?.color || '', v: 'v2-66', ...(duel?.racing ? { duel: '1', seed: String(duel.seed), dn: duel.order.map(p => dName(p)).join('|'), dm: duel.order.map(p => SF.state().p?.[p]?.m || 'enduro').join('|'), dv: duel.order.map(p => SF.state().p?.[p]?.v || '').join('|'), rk: '0', camp: '0', riv: '' } : {}) }).toString();
+  const v2Primi = (() => { try { return Number(localStorage.getItem('edt-v2-primi')) || 0; } catch { return 0; } })(); return new URLSearchParams({ df: String(diffLevel()), rk: v2Primi < 3 && (P.profile.totals?.wins || 0) < 15 ? String(v2Primi + 1) : '0',   /* v171 · chi inizia: finche' non arriva primo 3 volte gli avversari lo aspettano */ embed: '1', sm: thumbOn() ? 'p' : tiltOn ? 't' : 'k', sens: tiltSens,   /* v200 · prima la gara nuova ignorava 'sterzo inclinando: NO' e la sensibilita' scelta nel menu */ camp: champRun ? '1' : '0', riv: champRun && P.champ() ? P.champ().rivals.join('|') : '', ...(mode === 3 ? { meteo: V2_DAILY.r === 'rain' ? 'p' : V2_DAILY.r === 'fog' ? 'n' : 's', ora: V2_DAILY.r === 'night' ? 'n' : 'g' } : {}), pista: NEXT_PISTA[mode], moto: NEXT_BIKE[P.currentBike().id] || 'enduro', rider: profile.rider, num: String(profile.custom?.num || ''), mus: '0', shadow: '1', analk: '1', st: JSON.stringify(st), prof: JSON.stringify({ v2: 1, up: upg }), casco: parts.casco?.color || (isChamp() ? '#e3b021' : isCustom() ? (myAv() > 0 && !profile.custom?.photo ? AV[(myAv() - 1) % AV.length][0] : P.currentLivery().helmet) || '' : ''),   /* v180 · il pilota creato corre col casco che ha scelto (prima prendeva un colore a caso dal numero) */ fiamma: parts.fiamma?.color || '', v: 'v2-66', ...(duel?.racing ? { duel: '1', seed: String(duel.seed), dn: duel.order.map(p => dName(p)).join('|'), dm: duel.order.map(p => SF.state().p?.[p]?.m || 'enduro').join('|'), dv: duel.order.map(p => SF.state().p?.[p]?.v || '').join('|'), rk: '0', camp: '0', riv: '' } : {}) }).toString();
 }
 /* v198 · GARA PRONTA IN ANTICIPO: mentre guardi il menu (fermo da qualche secondo) la pista nuova si carica di nascosto con la moto e il percorso scelti.
    Quando tocchi ACCENDI LA MOTO, se non hai cambiato niente, si parte subito. Non sui telefoni con poca memoria e mai nella sfida dal vivo */
