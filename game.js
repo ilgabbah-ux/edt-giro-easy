@@ -1,7 +1,7 @@
 // EDT Giro Easy · v18 — logica di gioco, interfaccia e condivisione
 import { iceBend, ranchBend, trackShape, JUMP_DURATION, JUMP_HEIGHT, SUPER_JUMP, OBSTACLE_HEIGHT, GAME_LENGTH, SECTIONS, clearsObstacle, isPerfectJump, jumpHeight, routeAt, paceFor, makeRng, setLayout, randomLayout, layoutSegments, SECTION_NAMES } from './physics.js?v=b9c35116';
 import * as A from './audio.js?v=3afc3a91';
-import * as P from './progress.js?v=04ee80ae';
+import * as P from './progress.js?v=ad1e8758';
 import { createMud } from './mudfx.js?v=ae45cf9e';
 import { TRACK_INFO, DAILY_RULES } from './percorsi.js?v=a820358d';   // v89 · schede dei percorsi e regole del giorno in un file a parte
 import { icon, iconize, iconizeEl, hasEmoji } from './icons.js?v=fcc14503';
@@ -3401,7 +3401,7 @@ function renderChamp() {
 }
 // v150 · NOVITÀ: alla prima apertura dopo un aggiornamento, cosa è cambiato (anche le versioni saltate)
 const NEWS = {
-  201: [['🌕', 'Spilla Very Ignorant Person', 'a 100 voli dalla moto sblocchi il trofeo e il codice per la spilla vera (40 pezzi): mandalo al Gabbah, è il timbro Giro Easy del Passaporto EDT']],
+  201: [['🌕', 'Spilla Very Ignorant Person', 'a 100 voli dalla moto sblocchi il trofeo e il codice per la spilla vera (40 pezzi): mandalo al Gabbah su WhatsApp e la spilla è tua']],
   200: [['👍', 'Sterzo col pollice', 'nuovo modo di guidare: tieni il pollice sul GAS e scorri a destra e sinistra per sterzare. Lo accendi in Impostazioni › STERZO COL POLLICE SUL GAS']],
   187: [['🖤', 'Aprilia RX 50 di Maggie', 'il due tempi 50 di Maggie, in regalo per tutti: lento sul dritto, ma gira e impenna come nessuna. In gara Maggie corre con lei']],
   170: [['🔓', 'Moto sbloccata', 'quando sblocchi una moto bonus adesso te lo dice un riquadro, e puoi salirci subito']],
@@ -3581,16 +3581,16 @@ function sukaResHTML(win) {
   }
   return `<div class="sukares">${icon('crown')}<span><small>SUUUKA EDITION · BATTI IL GABBAH</small><b>${win ? 'Ti mancano ' + fmtS(elapsed - s.t) + ' s' : 'Arriva al rifugio sotto i ' + fmtS(s.t) + ' s'}</b><em>batti il Gabbah e vinci il maxi adesivo Sukaediscion</em></span></div>`;
 }
-// v201 · SPILLA VERY IGNORANT PERSON: a 100 voli dalla moto (cadute di sempre) si sblocca il timbro Giro Easy del Passaporto EDT
+// v201 · SPILLA VERY IGNORANT PERSON: a 100 voli dalla moto (cadute di sempre) si sblocca il codice per la spilla vera
 const VIP_FALLS = 100;
 function vipCode() { const s = 'VIP|' + (C.getNick() || profile.rider) + '|' + (P.trophies().vip || ''); let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'VIP-' + h.toString(36).toUpperCase().slice(-5); }
-function vipMsg() { return `SIIIII COSÌ SI FA! 🌕 Ho fatto ${VIP_FALLS} voli dalla moto a «Tranquilli, è un Giro Easy!» col pilota ${C.getNick() || profile.rider}. Codice timbro ${vipCode()}. Timbro Giro Easy del Passaporto EDT: voglio la spilla Very Ignorant Person! 😂`; }
+function vipMsg() { return `SIIIII COSÌ SI FA! 🌕 Ho fatto ${VIP_FALLS} voli dalla moto a «Tranquilli, è un Giro Easy!» col pilota ${C.getNick() || profile.rider}. Codice ${vipCode()}: voglio la spilla Very Ignorant Person! 😂`; }
 function vipResHTML(res) {
   if (tut) return '';
   const got = P.trophies().vip, n = P.stats().hits || 0;
-  if ((res.trophiesNew || []).some(t => t.id === 'vip')) return `<div class="vipres win"><img src="./img/spilla-vip.webp" alt="Spilla Very Ignorant Person"><span><small>PASSAPORTO EDT · TIMBRO GIRO EASY</small><b>SIIIII COSÌ SI FA!</b><em>${VIP_FALLS} voli dalla moto: sei una Very Ignorant Person · codice <b>${vipCode()}</b></em><a class="primary sukawa" href="${waLink(vipMsg())}" target="_blank" rel="noopener">${icon('phone')} MANDALO AL GABBAH</a></span></div>`;
+  if ((res.trophiesNew || []).some(t => t.id === 'vip')) return `<div class="vipres win"><img src="./img/spilla-vip.webp" alt="Spilla Very Ignorant Person"><span><small>SPILLA VERY IGNORANT PERSON · 40 PEZZI</small><b>SIIIII COSÌ SI FA!</b><em>${VIP_FALLS} voli dalla moto: sei una Very Ignorant Person · codice <b>${vipCode()}</b></em><a class="primary sukawa" href="${waLink(vipMsg())}" target="_blank" rel="noopener">${icon('phone')} MANDALO AL GABBAH E RITIRA LA SPILLA</a></span></div>`;
   if (got || n < 10) return '';
-  return `<div class="vipres"><img src="./img/spilla-vip.webp" alt=""><span><small>SPILLA VERY IGNORANT PERSON · 40 PEZZI</small><b>Voli dalla moto: ${n}/${VIP_FALLS}</b><em>a ${VIP_FALLS} voli prendi il timbro Giro Easy del Passaporto EDT</em></span></div>`;
+  return `<div class="vipres"><img src="./img/spilla-vip.webp" alt=""><span><small>SPILLA VERY IGNORANT PERSON · 40 PEZZI</small><b>Voli dalla moto: ${n}/${VIP_FALLS}</b><em>a ${VIP_FALLS} voli vinci la spilla vera: il codice lo mandi al Gabbah</em></span></div>`;
 }
 function schoolResHTML(win, res) {
   if (!P.MODES[mode].school) return '';
@@ -4530,7 +4530,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 201;   // v201 · spilla Very Ignorant Person (100 voli) per il Passaporto EDT   // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
+const GAME_VERSION = 201;   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)

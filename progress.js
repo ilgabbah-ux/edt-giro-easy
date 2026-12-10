@@ -569,7 +569,7 @@ export const TROPHIES = [
   { id: 'drift', icon: '❄', name: 'Re del traverso', desc: '500 m di derapata in un giro di Ice Scrofy', ok: (st) => st.bestDrift >= 500 },
   { id: 'holeshot', icon: '🚀', name: 'Partenza a razzo', desc: '20 partenze a razzo', ok: (st) => st.holeshots >= 20 },
   { id: 'bar', icon: '🍻', name: 'Giro dei bar', desc: '25 soste al bar', ok: (st) => st.bars >= 25 },
-  { id: 'vip', icon: '🌕', name: 'Very Ignorant Person', desc: '100 voli dalla moto: vinci la spilla (edizione limitata 40 pezzi)', ok: (st) => st.hits >= 100 },   // v201 · timbro Giro Easy del Passaporto EDT
+  { id: 'vip', icon: '🌕', name: 'Very Ignorant Person', desc: '100 voli dalla moto: vinci la spilla (edizione limitata 40 pezzi)', ok: (st) => st.hits >= 100 },   // v201 · spilla vera per chi ci arriva
   { id: 'hits', icon: '💥', name: 'Colpa di Angelo', desc: 'Prendi 200 botte (succede)', ok: (st) => st.hits >= 200 },
   { id: 'weekly', icon: '🗓', name: 'Settimane piene', desc: 'Completa 12 missioni della settimana', ok: (st) => st.weekly >= 12 },
 ];
