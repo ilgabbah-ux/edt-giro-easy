@@ -1,7 +1,7 @@
 // EDT Giro Easy · v18 — logica di gioco, interfaccia e condivisione
 import { iceBend, ranchBend, trackShape, JUMP_DURATION, JUMP_HEIGHT, SUPER_JUMP, OBSTACLE_HEIGHT, GAME_LENGTH, SECTIONS, clearsObstacle, isPerfectJump, jumpHeight, routeAt, paceFor, makeRng, setLayout, randomLayout, layoutSegments, SECTION_NAMES } from './physics.js?v=b9c35116';
 import * as A from './audio.js?v=3afc3a91';
-import * as P from './progress.js?v=0e67c76c';
+import * as P from './progress.js?v=04ee80ae';
 import { createMud } from './mudfx.js?v=ae45cf9e';
 import { TRACK_INFO, DAILY_RULES } from './percorsi.js?v=a820358d';   // v89 · schede dei percorsi e regole del giorno in un file a parte
 import { icon, iconize, iconizeEl, hasEmoji } from './icons.js?v=fcc14503';
@@ -888,6 +888,7 @@ function finish(win, reason = '') {
   });
   run.km = Math.round(roadTime * 19.5) / 1000;   // v96 · per le statistiche
   const res = P.recordRun(run);
+  if ((res.trophiesNew || []).some(t => t.id === 'vip')) setTimeout(() => { voice('Sììì, così si fa!', true); }, 1800);   // v201 · spilla Very Ignorant Person
   if (win && !tut && !P.MODES[mode].school) { const sg = P.claimSeasonGift(); if (sg) { res.seasonGift = sg; res.wallet = P.profile.beers; } }   // v150 · regalo di stagione 11
   if (P.MODES[mode].school && win && !P.profile.schoolPrize) { P.profile.schoolPrize = 1; P.profile.beers = (P.profile.beers || 0) + 300; res.schoolPrize = 300; }   // v145 · 300 birre a chi finisce il giro di prova
   if (P.MODES[mode].school && win) { res.school = !P.profile.schoolDone; P.profile.schoolDone = 1; P.profile.tutorialDone = true; P.save(); }   // v140 · diploma: si apre la carriera
@@ -3400,6 +3401,7 @@ function renderChamp() {
 }
 // v150 · NOVITÀ: alla prima apertura dopo un aggiornamento, cosa è cambiato (anche le versioni saltate)
 const NEWS = {
+  201: [['🌕', 'Spilla Very Ignorant Person', 'a 100 voli dalla moto sblocchi il trofeo e il codice per la spilla vera (40 pezzi): mandalo al Gabbah, è il timbro Giro Easy del Passaporto EDT']],
   200: [['👍', 'Sterzo col pollice', 'nuovo modo di guidare: tieni il pollice sul GAS e scorri a destra e sinistra per sterzare. Lo accendi in Impostazioni › STERZO COL POLLICE SUL GAS']],
   187: [['🖤', 'Aprilia RX 50 di Maggie', 'il due tempi 50 di Maggie, in regalo per tutti: lento sul dritto, ma gira e impenna come nessuna. In gara Maggie corre con lei']],
   170: [['🔓', 'Moto sbloccata', 'quando sblocchi una moto bonus adesso te lo dice un riquadro, e puoi salirci subito']],
@@ -3578,6 +3580,17 @@ function sukaResHTML(win) {
     return `<div class="sukares win">${icon('crown')}<span><small>SUUUKA EDITION</small><b>HAI BATTUTO IL GABBAH!</b><em>${fmtS(elapsed)} s contro ${fmtS(s.t)} s · codice <b>${code}</b></em><a class="primary sukawa" href="${waLink(msg)}" target="_blank" rel="noopener">${icon('phone')} MANDALO AL GABBAH E RITIRA L’ADESIVO</a></span></div>`;
   }
   return `<div class="sukares">${icon('crown')}<span><small>SUUUKA EDITION · BATTI IL GABBAH</small><b>${win ? 'Ti mancano ' + fmtS(elapsed - s.t) + ' s' : 'Arriva al rifugio sotto i ' + fmtS(s.t) + ' s'}</b><em>batti il Gabbah e vinci il maxi adesivo Sukaediscion</em></span></div>`;
+}
+// v201 · SPILLA VERY IGNORANT PERSON: a 100 voli dalla moto (cadute di sempre) si sblocca il timbro Giro Easy del Passaporto EDT
+const VIP_FALLS = 100;
+function vipCode() { const s = 'VIP|' + (C.getNick() || profile.rider) + '|' + (P.trophies().vip || ''); let h = 7; for (const ch of s) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 'VIP-' + h.toString(36).toUpperCase().slice(-5); }
+function vipMsg() { return `SIIIII COSÌ SI FA! 🌕 Ho fatto ${VIP_FALLS} voli dalla moto a «Tranquilli, è un Giro Easy!» col pilota ${C.getNick() || profile.rider}. Codice timbro ${vipCode()}. Timbro Giro Easy del Passaporto EDT: voglio la spilla Very Ignorant Person! 😂`; }
+function vipResHTML(res) {
+  if (tut) return '';
+  const got = P.trophies().vip, n = P.stats().hits || 0;
+  if ((res.trophiesNew || []).some(t => t.id === 'vip')) return `<div class="vipres win"><img src="./img/spilla-vip.webp" alt="Spilla Very Ignorant Person"><span><small>PASSAPORTO EDT · TIMBRO GIRO EASY</small><b>SIIIII COSÌ SI FA!</b><em>${VIP_FALLS} voli dalla moto: sei una Very Ignorant Person · codice <b>${vipCode()}</b></em><a class="primary sukawa" href="${waLink(vipMsg())}" target="_blank" rel="noopener">${icon('phone')} MANDALO AL GABBAH</a></span></div>`;
+  if (got || n < 10) return '';
+  return `<div class="vipres"><img src="./img/spilla-vip.webp" alt=""><span><small>SPILLA VERY IGNORANT PERSON · 40 PEZZI</small><b>Voli dalla moto: ${n}/${VIP_FALLS}</b><em>a ${VIP_FALLS} voli prendi il timbro Giro Easy del Passaporto EDT</em></span></div>`;
 }
 function schoolResHTML(win, res) {
   if (!P.MODES[mode].school) return '';
@@ -3863,7 +3876,7 @@ function renderResult(win, res, reason = '', timeBonus = 0) {
       <div><b>${win ? elapsed.toFixed(1).replace('.', ',') + 's' : Math.floor(course / GAME_LENGTH * 100) + '%'}</b><small>${win ? 'TEMPO' : 'PERCORSO'}</small></div>
     </div>
     ${nextTrackHTML(win)}
-    ${resNudges([schoolResHTML(win, res), sukaResHTML(win), champResHTML(res.champ), starResHTML(res), edtNudgeHTML(), tomorrowHTML(), installNudgeHTML(win), shopNudgeHTML()])}
+    ${resNudges([vipResHTML(res), schoolResHTML(win, res), sukaResHTML(win), champResHTML(res.champ), starResHTML(res), edtNudgeHTML(), tomorrowHTML(), installNudgeHTML(win), shopNudgeHTML()])}
     ${res.weeklyDone?.length ? `<div class="donelist weeklydone">${res.weeklyDone.map(c => `<div><span>🗓 MISSIONE DELLA SETTIMANA: ${c.text}</span><b>+${c.beers} 🍺</b></div>`).join('')}</div>` : ''}
     ${res.completed.length ? `<div class="donelist">${res.completed.map(c => `<div><span>✔ ${c.text}</span><b>+${c.xp} XP</b></div>`).join('')}</div>` : ''}
     <div class="loot">
@@ -3993,7 +4006,7 @@ function showStats() {
     <ul class="statgrid">${rows.map(r => `<li><i>${r[0]}</i><span>${r[1]}</span><b>${r[2]}</b></li>`).join('')}</ul>
     ${best ? `<div class="wkhead">⏱ TEMPI MIGLIORI AL RIFUGIO</div><ul class="statbest">${best}</ul>` : ''}
     <div class="wkhead">🏅 BACHECA TROFEI · ${P.TROPHIES.filter(t => P.trophies()[t.id]).length}/${P.TROPHIES.length}</div>
-    <ul class="trophies">${P.TROPHIES.map(t => { const d = P.trophies()[t.id]; return `<li class="${d ? 'got' : ''}"><i>${t.icon}</i><b>${t.name}</b><small>${t.desc}</small></li>`; }).join('')}</ul>
+    <ul class="trophies">${P.TROPHIES.map(t => { const d = P.trophies()[t.id]; return `<li class="${d ? 'got' : ''}"><i>${t.icon}</i><b>${t.name}</b><small>${t.desc}${t.id === 'vip' ? (d ? ` · codice <b>${vipCode()}</b> · <a href="${waLink(vipMsg())}" target="_blank" rel="noopener">mandalo al Gabbah</a>` : ` · ${P.stats().hits || 0}/${VIP_FALLS}`) : ''}</small></li>`; }).join('')}</ul>
     <div class="wkhead">🏆 BOCCALI D’ORO · questa settimana ${P.goldWeekTotal()} · in tutto ${P.profile.goldTotal || 0}</div>
     ${st.runs ? '' : '<p>Si contano da questa versione in poi: fai un giro!</p>'}
     <button class="primary" type="button" id="statsok"><span>CHIUDI</span></button></div>`;
@@ -4517,7 +4530,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 200;   // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
+const GAME_VERSION = 201;   // v201 · spilla Very Ignorant Person (100 voli) per il Passaporto EDT   // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
