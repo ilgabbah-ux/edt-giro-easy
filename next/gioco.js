@@ -759,7 +759,7 @@ addEventListener('deviceorientation', e => {
   let d = upA - tiltA0; if (d > 180) d -= 360; if (d < -180) d += 360;
   const raw = -d, dead = 3, full = { s: 30, m: 23, h: 15 }[O.sens] || 23;   /* v188 · sterzo meno nervoso: zona morta 3 gradi (era 2), corsa piu' lunga (media 23, era 19) */
   const lin = Math.abs(raw) < dead ? 0 : clamp((raw - Math.sign(raw) * dead) / (full - dead), -1, 1);
-  tiltSteer += (Math.sign(lin) * Math.pow(Math.abs(lin), 1.4) - tiltSteer) * .26;   /* v188 · piu' fine vicino al centro e piu' morbido (prima 1.25 e .35) */
+  tiltSteer += (Math.sign(lin) * Math.pow(Math.abs(lin), 1.25) - tiltSteer) * .33;   /* v202 · un filo piu' pronto (era 1.4 e .26): il Gabbah lo trovava poco reattivo */   /* v188 · piu' fine vicino al centro e piu' morbido (prima 1.25 e .35) */
 });
 const askTilt = () => { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {}); };
 addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'a') keyL = 1; if (e.key === 'ArrowRight' || e.key === 'd') keyR = 1; if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 's') braking = true; if (e.key === 'ArrowUp' || e.key === 'w') { gasHeld = true; gasCmd = e.shiftKey ? .5 : 1; } if (e.key === 'r') restart(); });
@@ -961,6 +961,8 @@ function rivStep(dt) { if (!rivBuilt) return; for (const r of RIV) { if (r.remot
       const dv = clamp((dT - r.d) * (r.yld ? 2.6 : 1.6), -(r.yld ? .45 : .22) * r.v, (r.yld ? .45 : .22) * r.v); r.dv = (r.dv || 0) + (dv - (r.dv || 0)) * Math.min(1, dt * 4); r.d += r.dv * dt;
       r.lean += (clamp(tr.k[i] * r.v * r.v / G + r.dv * .12, -.75, .75) - r.lean) * Math.min(1, dt * 4);
       if (r.s >= tr.len - 14) { r.done = time; r.v = 0; }
+      /* v202 · le moto non si compenetrano piu' (dal video del 12/12): se sei affiancato a un avversario a meno di 90 cm, vi allargate tutti e due (lui di piu'), ogni fotogramma, anche dopo la spallata */
+      if (!r.done && !r.remote && state === 'play' && !(S.fall > 0) && S.air <= 0 && Math.abs(r.s - S.s) < 1.9) { const gap = r.d - S.d, ov = .9 - Math.abs(gap); if (ov > 0) { const sd = gap >= 0 ? 1 : -1, hwR = widthAt(tr, r.s) / 2 - .3; r.d = clamp(r.d + sd * ov * .7, -hwR - 1.5, hwR + 1.5); r.dv = (r.dv || 0) * .5; const pu = ov * .3; S.x -= Math.cos(tr.h[Math.min(tr.n - 1, S.i)]) * sd * pu; S.z -= Math.sin(tr.h[Math.min(tr.n - 1, S.i)]) * sd * pu; } }
       // se gli vai addosso: una spallata, perdi un po' di velocità
       if (!r.done && Math.abs(r.s - S.s) < 1.5 && Math.abs(r.d - S.d) < .7 && !(S.bumpCd > 0) && !(S.fall > 0)) { S.bumpCd = 1.2; const sd = S.d > r.d ? 1 : -1, dritto = Math.abs(r.d - S.d) < .3 && S.s < r.s;   /* la spallata non ti ferma piu: se lo prendi di fianco lo sposti tu e passi perdendo poco; solo se gli vai proprio dentro da dietro resti alla sua velocita */
         if (!ab('tank')) S.v = dritto ? Math.min(S.v, Math.max(r.v, 2)) : S.v * .96; r.d -= sd * .5; r.v *= .88; S.hit = Math.max(S.hit, dritto ? .4 : .2); thud(dritto ? .4 : .25); S.psi += sd * (dritto ? .08 : .04); } }
@@ -1091,7 +1093,7 @@ function step(dt) {
   steerIn += (clamp(cmd, -1, 1) - steerIn) * Math.min(1, dt * (key ? 7 : 14));
   const tight = KD.name === 'single track' || KD.name === 'macchia' || KD.name === 'mulattiera', leanMax = (ICE ? .66 : KD.name === 'single track' ? .96 : tight ? .88 : .82) - S.off * .2 + (BK.agile - 1) * .12,   // nello stretto la moto si butta giù di più e più in fretta: nel canale del sentiero c'è l'appoggio
    leanT = state === 'play' ? steerIn * leanMax * clamp(S.v / 6, .25, 1) : 0;
-  if (down) { S.lean += (S.fallSide * 1.45 - S.lean) * Math.min(1, dt * 8); S.leanV = 0; } else { S.leanV += ((leanT - S.lean) * (tight ? 95 : 62) * BK.agile - S.leanV * (tight ? 14.5 : 11.5)) * dt; S.lean += S.leanV * dt; }
+  if (down) { S.lean += (S.fallSide * 1.45 - S.lean) * Math.min(1, dt * 8); S.leanV = 0; } else { S.leanV += ((leanT - S.lean) * (tight ? 118 : 88) * BK.agile - S.leanV * (tight ? 16 : 13.7)) * dt;   /* v202 · la moto si butta in piega piu' in fretta (era 62/95): sterzo piu' pronto anche senza potenziamenti */ S.lean += S.leanV * dt; }
   // la piega fa girare: velocità di imbardata = g·tan(piega)/v, fino al limite di aderenza del fondo
   if (state === 'play') {
     if (S.wet > .03 && S.v > 4) { if (!S.inWater) { S.inWater = 1; S.mudW = tr.water.some(w => w.kind === 'pozza' && S.s > w.s0 - 1.5 && S.s < w.s1 + 1.5); (S.mudW ? splosh : splash)(Math.min(1, S.v / 18)); splat('water', Math.round(8 + S.v * 1.6)); } S.splA = (S.splA || 0) + S.v * S.wet * 14 * dt; while (S.splA >= 1) { S.splA--; splat('water', 1); } } else if (S.wet < .01) S.inWater = 0;   // l'acqua ti arriva in faccia: più forte entri, meno vedi
@@ -1146,6 +1148,7 @@ function step(dt) {
     if (Math.abs(S.slip) > .45 && state === 'play' && (S.vibT = (S.vibT || 0) - dt) <= 0) { S.vibT = .11; if (VIB) try { navigator.vibrate?.(7); } catch {} } }
   if (ICE && state === 'play' && !(S.fall > 0) && Math.abs(S.slip) > .12 && S.v > 5 && S.off < .3) S.driftM = (S.driftM || 0) + S.v * dt, S.drift = (S.drift || 0) + Math.abs(S.slip) * S.v * dt * 2.2 * (S.combo || 1) * (ab('drifter') ? 1.5 : 1) * (1 + (ST.drift || 0) + (BK.ice ? .3 : 0));   /* Ice Scrofy: la derapata fa punti, come nel gioco in uso */
   om += S.slip * (curvone ? .3 : ICE ? .58 - tightK * .3 : SURF ? 1.7 - .8 * SURF : 1.7) * clamp(S.v / 11, .3, 1);   // di traverso la moto chiude la curva: è così che si imposta
+  if (!ICE && S.air <= 0) om *= 1 + .3 * clamp((15 - S.v) / 9, 0, 1) * clamp(S.v / 3, 0, 1);   /* v202 · nel lento e nel medio (sotto i 54 all'ora) la moto gira fino al 30% in piu': nei sentieri stretti si chiude la curva anche con la moto base */
   S.psi += om * dt * (1 - clamp((S.wh || 0) / .5, 0, 1) * .75);   // su una ruota la moto gira poco
   const gas = thr, vTop = vTop0 * (S.soft ? .5 : 1);
   if (ICE && state === 'play') { const dr = Math.abs(S.slip) > .3 && S.v > 5 && S.off < .3 && !(S.fall > 0), hitB = S.wall > 0 || S.fall > 0;   /* COMBO e TURBO: più a lungo resti di traverso più sale il moltiplicatore; quando raddrizzi parte la spinta. Toccare il bordo azzera tutto */
@@ -1223,8 +1226,13 @@ function camUpdate(dt) {
   let obs = 0; for (const l of tr.logs || []) { const dl = l.s - S.s; if (dl > 3 && dl < 30) { obs = 1; break; } } if (GEV) for (const a of GEVS) if (a.st > 0 && !a.done && a.s - S.s > -2 && a.s - S.s < 45) obs = 1; if (/pietra|sass|rocc|tronc/i.test(kindAt(tr, Math.min(tr.len - 1, S.s + 14)).name || '')) obs = Math.max(obs, .6);
   { const k = Math.min(1, dt * 1.6); cam.dU = (cam.dU || 0) + ((clamp(drop * .3, 0, 3.4) + obs * .7 + clamp((rise - 1.5) * .16, 0, 1.9)) - (cam.dU || 0)) * k; cam.dD = (cam.dD || 0) + ((clamp(drop * .1, 0, 1.4) + obs * .8) - (cam.dD || 0)) * k; }
   const distT = ((portrait ? 6.2 : 5.2) * (1 - sp * (ICE ? .12 : .3)) + (ICE ? 1.6 : 0) - (S.brk ? .8 : 0) + (state === 'play' ? cam.dD : 0)) * kc;   /* in velocità la camera non scappa più indietro: resta addosso alla moto e scende, così il terreno corre */ cam.dist += (distT - cam.dist) * Math.min(1, dt * 2.2);
-  const tx = S.x - Math.sin(cam.h) * cam.dist, tz = S.z + Math.cos(cam.h) * cam.dist;
-  const pc = project(tr, tx, tz, S.i), ty = Math.max(groundY(tr, pc.s, pc.d) + 1.1, S.y + ((portrait ? 2.9 : 2.15) + (ICE ? 1.7 : 0) - sp * sp * (ICE ? .1 : .45) + (state === 'play' ? cam.dU : 0)) * kc - Math.min(0, S.pitch) * 1.1 + Math.max(0, S.pitch) * .9);   /* v183 · sui salitoni la camera sale invece di scendere dietro la moto, cosi' si vede la cima e dove si va */
+  const yW = S.y + ((portrait ? 2.9 : 2.15) + (ICE ? 1.7 : 0) - sp * sp * (ICE ? .1 : .45) + (state === 'play' ? cam.dU : 0)) * kc - Math.min(0, S.pitch) * 1.1 + Math.max(0, S.pitch) * .9;
+  /* v202 · LA CAMERA NON SI NASCONDE (dal video del Gabbah del 12/12): se tra la moto e la camera c'e' un tronco, la camera si avvicina e resta davanti al tronco invece di finirci dietro. Fuori dal sentiero, se dietro il terreno sale, la camera si avvicina invece di alzarsi e guardare la moto dall'alto: il pilota resta in mezzo allo schermo */
+  let kq = 1; { const sx = -Math.sin(cam.h), sz = Math.cos(cam.h), D = cam.dist, b0 = Math.floor(S.s / 8); for (let b = b0 - 2; b <= b0 + 1; b++) { const a = TREES[b]; if (!a) continue; for (let q = 0; q < a.length; q += 2) { const ax = a[q] - S.x, az = a[q + 1] - S.z, t = ax * sx + az * sz; if (t < .4 || t > D + 1) continue; const pd = Math.abs(ax * sz - az * sx); if (pd < .8) kq = Math.min(kq, Math.max(.3, (t - .9) / D)); } }
+    if (S.off > .05 || Math.abs(S.d) > widthAt(tr, S.s) / 2) for (let k = kq; k > .3; k -= .1) { const x = S.x + sx * D * k, z = S.z + sz * D * k, p9 = project(tr, x, z, S.i); if (groundY(tr, p9.s, p9.d) + 1.1 <= yW + .45) { kq = k; break; } kq = Math.max(.3, k - .1); } }
+  cam.kq = (cam.kq ?? 1) + (kq - (cam.kq ?? 1)) * Math.min(1, dt * (kq < (cam.kq ?? 1) ? 9 : 1.4));   /* si avvicina subito, si riallontana con calma */
+  const tx = S.x - Math.sin(cam.h) * cam.dist * cam.kq, tz = S.z + Math.cos(cam.h) * cam.dist * cam.kq;
+  const pc = project(tr, tx, tz, S.i), ty = Math.max(groundY(tr, pc.s, pc.d) + 1.1, yW);   /* v183 · sui salitoni la camera sale invece di scendere dietro la moto, cosi' si vede la cima e dove si va */
   if (!cam.init) { cam.x = tx; cam.y = ty; cam.z = tz; cam.init = true; cam.dist = distT; }
   cam.x = tx; cam.z = tz; cam.y += (ty - cam.y) * Math.min(1, dt * 5); if (POT && cliffK(S.s) > .35) { const pc = project(tr, cam.x, cam.z, S.i), hc = widthAt(tr, pc.s) / 2; if (pc.d < -(hc - .75)) { const pu = -(hc - .75) - pc.d; cam.x += Math.cos(pc.h) * pu; cam.z += Math.sin(pc.h) * pu; } }   /* la camera non entra mai nella parete di roccia */
   const sh = S.hit * .1 + S.off * .012 * sp + Math.max(0, sp - .55) * .05; camera.position.set(cam.x + (Math.random() - .5) * sh, cam.y + (Math.random() - .5) * sh, cam.z);
