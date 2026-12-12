@@ -69,6 +69,20 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
   #brake { width: 38vw; max-width: 170px; height: 104px; } #gasb { width: 38vw; max-width: 170px; height: 104px; } #whb { bottom: calc(132px + env(safe-area-inset-bottom)); width: 30vw; max-width: 130px; } body:has(#tip:not(.hidden)) #whb { display: none; }   /* v169 · tasti piu bassi e trasparenti: la strada davanti alla moto si vede */
   #panel { padding: 18px 14px; } #panel h1 { font-size: 34px; } #panel .btn { min-width: 0; } #panel #go { min-width: 260px; } #panel .row .btn { flex: 1 1 44%; font-size: 15px; padding: 0 8px; }
 }
+/* v208 · TABLET e PC: scritte e tasti in proporzione allo schermo grande (prima erano minuscoli) */
+@media (min-width: 760px) and (min-height: 600px) {
+  #spd { font-size: 64px; } #spd small { font-size: 20px; } #tim { font-size: 48px; padding: 7px 12px 8px; } #tim small { font-size: 18px; }
+  #bar { top: calc(96px + env(safe-area-inset-top)); height: 9px; } #tag { top: calc(116px + env(safe-area-inset-top)); font-size: 16px; }
+  #again, #opts { top: calc(140px + env(safe-area-inset-top)); height: 50px; font-size: 18px; }
+  #brake, #gasb { width: 210px; max-width: none; height: 170px; font-size: 32px; } .thumb #gasb { width: 320px; max-width: 34vw; }
+  #whb { bottom: calc(202px + env(safe-area-inset-bottom)); width: 160px; max-width: none; height: 52px; font-size: 19px; }
+  #tip { left: 250px; right: 250px; bottom: calc(18px + env(safe-area-inset-bottom)); font-size: 18px; } #tip b { font-size: 24px; }
+  #msg { font-size: clamp(48px, 7vw, 92px); } #msg.small { font-size: min(44px, 5vw); } #song { font-size: 16px; }
+}
+/* v208 · PC con tastiera: niente tasti da toccare sullo schermo, al loro posto una riga coi tasti della tastiera */
+#keys { display: none; position: fixed; z-index: 3; left: 50%; transform: translateX(-50%); bottom: calc(44px + env(safe-area-inset-bottom)); pointer-events: none; background: #000a; color: #fff; font: 700 16px/1 Barlow, sans-serif; letter-spacing: .04em; padding: 8px 14px; border-radius: 6px; white-space: nowrap; transition: opacity 1s; }
+#keys kbd { display: inline-block; min-width: 24px; padding: 3px 6px; margin: 0 3px; border: 2px solid #ffd400; border-radius: 4px; color: #ffd400; font: 700 16px/1 Arial, Helvetica, sans-serif; text-align: center; }
+.kbd #brake, .kbd #gasb, .kbd #whb { display: none !important; } .kbd #keys { display: block; } .kbd #keys.fade { opacity: .35; } .kbd #tip { left: 20%; right: 20%; bottom: calc(96px + env(safe-area-inset-bottom)); }
 /* MENU: stesso impianto del gioco in uso (scudetto, titolo, targhetta del pilota, scheda del percorso, tasto giallo, griglie di piloti e moto) */
 #panel{display:block!important;padding:0!important;background:#0c0f0c!important;text-align:left!important}#panel.hide{display:none!important}
 #mn{max-width:780px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) var(--R) calc(24px + env(safe-area-inset-bottom)) var(--L)}
@@ -149,7 +163,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 <div class="hud" id="spd">0<small>KM/H</small></div>
 <div class="hud" id="tim">0.0<small id="best"></small></div>
 <div class="hud" id="bar"><i></i></div>
-<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v196</div>
+<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v197</div>
 <div class="hud hidden" id="tip"></div>
 <div class="hud" id="msg"></div>
 <div id="fine" class="hide"><div class="fb"><small id="fTr"></small><h2 id="fPos"></h2><div id="fTime"></div><div id="fMed"></div><div id="fProf"></div><div class="fc"><ul id="fRows"></ul><ol id="fOrd"></ol></div><div class="frow"><button id="fAgain" type="button">RIPROVA</button><button id="fShare" type="button">SFIDA UN AMICO</button><button id="fMenu" type="button">MENU</button></div></div></div>
@@ -157,6 +171,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 <button class="btn" id="brake" type="button">FRENO</button>
 <button class="btn" id="gasb" type="button">GAS</button>
 <button class="btn" id="whb" type="button" aria-label="Impenna">IMPENNA</button>
+<div id="keys"><kbd>←</kbd><kbd>→</kbd> sterzo &nbsp; <kbd>↑</kbd> gas &nbsp; <kbd>↓</kbd> freno &nbsp; <kbd>E</kbd> impenna</div>
 <button class="btn dark" id="again" type="button" aria-label="Riparti" title="Riparti">↺</button>
 <button class="btn dark" id="opts" type="button" aria-label="Opzioni" title="Opzioni">☰</button>
 <div id="spfx"></div>
@@ -193,7 +208,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
  </div>
 </div>
 <script>/* si aggiorna da sola: se in rete c'è una versione più nuova di questa pagina, la ricarica saltando la memoria del telefono */
-(function () { var V = 196; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
-<script type="module" src="gioco.js?v=196"></script>
+(function () { var V = 197; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
+<script type="module" src="gioco.js?v=197"></script>
 </body>
 </html>

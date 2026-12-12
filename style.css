@@ -2331,3 +2331,12 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 .vipres small { font: 800 10px var(--ui); letter-spacing: 2px; color: #ffcf16; }
 .vipres b { font: italic 400 21px/1.05 var(--display); } .vipres em { font: 600 13px/1.3 var(--ui); font-style: normal; color: #e9dccb; } .vipres em b { font: 800 14px var(--ui); color: #ffcf16; }
 @keyframes vipspin { from { transform: rotateY(720deg) scale(.3); } to { transform: none; } }
+/* v208 · telefono in orizzontale: i tasti GARAGE · OFFICINA · CLASSIFICA · MISSIONI salgono subito sotto "Accendi la moto" (prima erano in fondo, dopo 3 schermate) e la descrizione del percorso si legge intera */
+@media (max-height: 500px) and (orientation: landscape), (orientation: landscape) and (pointer: coarse) and (max-height: 620px) {
+  .card:has(> .menuhead) > *, .card:has(> .menuhead)::before, .card:has(> .menuhead)::after { order: 2; } .card:has(> .menuhead) > .diffrow { order: 0; } .card:has(> .menuhead) > .quickrow { order: 1; margin-top: 6px; }
+  .card:has(> .menuhead) .trackhero .thtext > small { -webkit-line-clamp: 5; font-size: 12.5px; line-height: 1.25; }
+}
+/* v208 · tablet in verticale: il menu usa la larghezza dello schermo (prima una colonna stretta con due bande vuote ai lati) */
+@media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
+  .card { width: min(740px, 94%); } .card p, .card small { font-size: 106%; }
+}

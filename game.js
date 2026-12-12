@@ -3167,6 +3167,7 @@ document.addEventListener('click', e => {
 });
 
 let capT = 0, diagStamps = null; const gameEl = $('game');
+let menuT = 0, gameVis = true; try { new IntersectionObserver(es => { gameVis = es[0].isIntersecting; }).observe(gameEl); } catch {}   // v208 · dietro al menu la scena gira a 20 fotogrammi al secondo (prima a pieno ritmo: scaldava e scaricava il telefono) e quasi ferma quando hai scrollato giu' fino ai piloti
 function frame(t) {
   if (state === 'next') { last = t; requestAnimationFrame(frame); return; }   // v2 · mentre si corre nella guida nuova il gioco vecchio sta fermo
   // v110.1 · tablet lenti: 30 fotogrammi al secondo fissi (uno ogni due aggiornamenti dello schermo) invece di un ritmo che balla
@@ -3179,6 +3180,7 @@ function frame(t) {
   pollPad();
   if (replay) { replayStep(dt); mudFx.update(dt); requestAnimationFrame(frame); return; }
   if (clip) { clipStep(dt); mudFx.update(dt); requestAnimationFrame(frame); return; }
+  if ((state === 'ready' || state === 'ended') && !diagStamps && !perfOn) { if (t - menuT < (gameVis ? 48 : 500)) { last = t - dt * 1000; requestAnimationFrame(frame); return; } menuT = t; }
   const pa = performance.now();
   update(dt);
   mudFx.update(dt);
@@ -4530,7 +4532,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 207;   // v207 · guida nuova (next 196): i rami sul sentiero rifatti, legno vero e foglie verdi   // v206 · guida nuova (next 195): alberi vicini che si sfumano morbidi invece dei puntini che sfarfallavano   // v205 · guida nuova (next 194): gli avversari non escono dal sentiero per farti passare e non ti stringono quando sei affiancato   // v204 · guida nuova (next 193): grafica (colore da cinema, ombre anche sui telefoni lenti, ombre sotto avversari e alberi, polvere degli avversari, bordi scuriti) e braccia del pilota e degli avversari non piu' da mantide   // v203 · guida nuova (next 192): sterzo ancora piu pronto, torna il tasto IMPENNA sopra il FRENO   // v202 · guida nuova (next 191): camera che non finisce dietro i tronchi, moto che non si compenetrano, sterzo piu pronto   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
+const GAME_VERSION = 208;   // v208 · telefono in verticale, tablet e PC: inquadratura piu' larga in verticale, tasti e scritte in proporzione su tablet e PC, da PC con la tastiera niente tasti a schermo, fantasma con lo scheletro, menu piu' largo sul tablet, in orizzontale Garage/Officina/Classifica/Missioni sotto Accendi, scena dietro al menu piu' leggera, prato a chiazze (next 197)   // v207 · guida nuova (next 196): i rami sul sentiero rifatti, legno vero e foglie verdi   // v206 · guida nuova (next 195): alberi vicini che si sfumano morbidi invece dei puntini che sfarfallavano   // v205 · guida nuova (next 194): gli avversari non escono dal sentiero per farti passare e non ti stringono quando sei affiancato   // v204 · guida nuova (next 193): grafica (colore da cinema, ombre anche sui telefoni lenti, ombre sotto avversari e alberi, polvere degli avversari, bordi scuriti) e braccia del pilota e degli avversari non piu' da mantide   // v203 · guida nuova (next 192): sterzo ancora piu pronto, torna il tasto IMPENNA sopra il FRENO   // v202 · guida nuova (next 191): camera che non finisce dietro i tronchi, moto che non si compenetrano, sterzo piu pronto   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
