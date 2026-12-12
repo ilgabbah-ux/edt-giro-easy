@@ -4530,7 +4530,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 203;   // v203 · guida nuova (next 192): sterzo ancora piu pronto, torna il tasto IMPENNA sopra il FRENO   // v202 · guida nuova (next 191): camera che non finisce dietro i tronchi, moto che non si compenetrano, sterzo piu pronto   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
+const GAME_VERSION = 204;   // v204 · guida nuova (next 193): braccia del pilota e degli avversari sistemate (non piu' da mantide), mani sul manubrio   // v203 · guida nuova (next 192): sterzo ancora piu pronto, torna il tasto IMPENNA sopra il FRENO   // v202 · guida nuova (next 191): camera che non finisce dietro i tronchi, moto che non si compenetrano, sterzo piu pronto   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)

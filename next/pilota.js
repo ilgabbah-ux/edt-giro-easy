@@ -47,16 +47,16 @@ export function makeRider(geo, mat) {
   const B = rig.bones, R = rig.rest, tg = new T.Vector3(), pw = new T.Vector3(), neck = new T.Vector3(), e = new T.Euler();
   // p: fwd (busto avanti<0 / indietro>0), side (busto di lato, nel verso opposto alla piega = pilota dritto), stand 0..1, dab (-1 gamba sinistra fuori … +1 destra), gas, brake, vib
   function pose(p) {
-    const st = p.stand;
-    pivot.position.set(p.side * -.16, st * .2, -st * .1 + p.fwd * .1); pivot.rotation.set(p.fwd - st * .22, 0, p.side);
-    B.spine.quaternion.setFromEuler(e.set(p.fwd * .4 - st * .06, 0, p.side * .5)); B.chest.quaternion.setFromEuler(e.set(-.32 + st * .1, 0, 0)); B.chest.scale.set(.86, 1.1, .84); B.spine.scale.set(.92, 1.04, .9);
-    B.neck.quaternion.setFromEuler(e.set(-p.fwd * .6 + .12 + st * .2, 0, -p.side * .6));
+    const st = p.stand; const fw = (p.fwd || 0) - .12;   /* v204 · busto un filo piu' avanti, da enduro all'attacco */
+    pivot.position.set(p.side * -.16, st * .2, -st * .1 + fw * .1); pivot.rotation.set(fw - st * .22, 0, p.side);
+    B.spine.quaternion.setFromEuler(e.set(fw * .4 - st * .06, 0, p.side * .5)); B.chest.quaternion.setFromEuler(e.set(-.32 + st * .1, 0, 0)); B.chest.scale.set(.86, 1.1, .84); B.spine.scale.set(.92, 1.04, .9);
+    B.neck.quaternion.setFromEuler(e.set(-fw * .6 + .12 + st * .2, 0, -p.side * .6));
     root.updateMatrixWorld(true);
     for (const [n, sd] of [['R', 1], ['L', -1]]) {
       const outer = Math.max(0, -sd * p.dab), vib = 0;
       tg.copy(RV('wrist' + n)); tg.x += sd * (p.hx || 0); tg.y += p.hy || 0; tg.z += p.hz || 0; root.localToWorld(tg);   /* le mani vanno al manubrio della moto scelta */
-      pw.copy(RV('elbow' + n)); pw.x += sd * (.5 + outer * .25); pw.y += .1 + .18 * st + outer * .3 + vib * .5; pw.z += .1; rig.mesh.localToWorld(pw);   // gomiti alti e in fuori; in curva quello esterno sale
-      ik2(B['uarm' + n], B['farm' + n], R['hand' + n], tg, pw);
+      pw.copy(RV('elbow' + n)); pw.x += sd * (.5 + outer * .25); pw.y += .18 + .18 * st + outer * .3 + vib * .5; pw.z += .1; rig.mesh.localToWorld(pw);   // gomiti alti e in fuori; in curva quello esterno sale. v204: piu' alti (prima stavano sotto le mani: braccia da mantide)
+      B['uarm' + n].scale.setScalar(1.12); ik2(B['uarm' + n], B['farm' + n], R['hand' + n], tg, pw);   /* v204 · braccia un po' piu' lunghe e piene: prima erano corte e sottili e le mani non arrivavano bene al manubrio */
       B['hand' + n].rotation.set((sd > 0 ? p.gas * .4 : 0) - p.brake * .2, 0, 0);
       const out = Math.max(0, sd * p.dab);   // gamba interna fuori: avanti e di lato, piede vicino a terra, pronto ad appoggiare
       tg.copy(RV('ankle' + n)); if (out > 0) { tg.x += sd * .46 * out; tg.y += -.04 * out; tg.z += -.66 * out; } root.localToWorld(tg);
