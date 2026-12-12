@@ -17,6 +17,7 @@
 html, body { margin: 0; height: 100%; background: #101410; overflow: hidden; font-family: Barlow, 'Arial Narrow', sans-serif; color: #fff; }
 canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #lens { z-index: 1; pointer-events: none; }
+#vign { position: fixed; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse 80% 75% at 50% 55%, transparent 58%, rgba(8,6,0,.32) 100%); }   /* v204 · bordi dello schermo appena scuriti: l'occhio va sulla moto */
 .hud { position: fixed; z-index: 2; pointer-events: none; text-shadow: 0 2px 0 #000c, 0 0 5px #000c, 0 0 2px #000; }
 #spd { left: 14px; top: calc(12px + env(safe-area-inset-top)); font: 44px/1 Anton, Impact, sans-serif; color: #ffd400; } #spd small { font: 700 15px Barlow; color: #fff; margin-left: 4px; }
 #tim { right: 14px; top: calc(12px + env(safe-area-inset-top)); font: 34px/1 Anton, Impact, sans-serif; text-align: right; } #tim small { display: block; font: 700 14px Barlow; color: #ffd400; margin-top: 3px; }
@@ -143,6 +144,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 </head>
 <body>
 <canvas id="c"></canvas>
+<div id="vign" aria-hidden="true"></div>
 <canvas id="lens"></canvas>
 <div class="hud" id="spd">0<small>KM/H</small></div>
 <div class="hud" id="tim">0.0<small id="best"></small></div>
