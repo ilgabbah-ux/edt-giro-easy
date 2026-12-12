@@ -536,6 +536,13 @@ STYLES[23] = { ...STYLES[0], file: 'musica/orto-bio.mp3', name: 'Orto Bio · Il 
 STYLES[24] = { ...STYLES[0], file: 'musica/gas-a-martello.mp3', name: 'Gas a martello (Gusta Ranch Reloaded) · Il GaBbAH' };
 export const CHAMP_STYLE = 19;
 for (let i = 0; i < STYLES.length; i++) if (!STYLES[i].file) STYLES[i] = { ...STYLES[i], file: 'musica/giro-easy.mp3', name: 'Giro Easy · Il GaBbAH' };
+// v209 · RADIO EDT: 3 canzoni nuove scelte dal Gabbah tra quelle della Radio EDT (da 25 in poi, subito libere)
+export const RADIO_NEW0 = STYLES.length;
+for (const [f, n] of [
+  ["christmas-madness-2.m4a", "Christmas Madness 2"],
+  ["christmas-madness-2-irish.m4a", "Christmas Madness Irish"],
+  ["the-saviour.m4a", "The Saviour"],
+]) STYLES.push({ ...STYLES[0], file: 'musica/' + f, name: n + ' · Il GaBbAH' });
 // v57 · brani registrati (MP3): caricati una volta sola; la canzone riparte da dove si era fermata al giro prima.
 const songBuf = {}, songPos = {}, songLoad = {};
 // v106.2 · il caricamento in corso è una promessa condivisa: prima, se la canzone stava ancora scaricando

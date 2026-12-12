@@ -7,7 +7,7 @@ import { SPOSO, SPOSO_EXTRA, CEF, CEF_EXTRA, NOTTE, NOTTE_EXTRA, POTTER, POTTER_
 import { startSound, soundUpdate, thud as thudS, setSound, whip, whistle, splash, splosh, say, preloadVoice, setBike, speaking, sleepSound } from './suono.js?v=24';
 import { MOTO, motoById } from './moto.js?v=7';
 import { PILOTI, pilotaById } from './piloti.js?v=2';
-import { CANZONI, titolo, suona, volume, abbassa, ferma, musicaOn, inOnda } from './musica.js?v=2';
+import { CANZONI, nuova, natale, titolo, suona, volume, abbassa, ferma, musicaOn, inOnda } from './musica.js?v=3';
 import { makeRider } from './pilota.js?v=6';
 import { PARTS, statLabel } from './officina.js?v=1';
 
@@ -1344,7 +1344,7 @@ const PISTE = [{ id: 's', ps: 'SCUOLA · 1,3 km', name: 'SCUOLA DI ENDURO', txt:
 const BIMG = { fakedomi: 'fakedomi', enduro: 'edt250', hard300: 'hard300', trial: 'trial', pitbike: 'pitbike', adventure: 'boanal', dakar: 'dakar', bestia: 'bestia', vintage: 'vintage', electric: 'electric', shadow: 'shadow', analk: 'analk', purcello: 'purcello', domiangelo: 'domiangelo', ktmmiti: 'ktmmiti', xr600: 'xr600', dr350: 'dr350', harleyjohn: 'harleyjohn', vstronz: 'vstronz', rx50: 'rx50' };
 /* MUSICA: tutte le canzoni del Gabbah. Di base ogni percorso ha la sua; si può scegliere una canzone fissa o farle girare a caso. Nel menu va Giro Easy dal ritornello, piano */
 const SUA = { s: 'brindisi-easy', g: 'giro-easy', i: 'salita-infame', x: 'suka-suka', l: 'leventino-2026', r: 'gusta-ranch', v: 'leventino-2026', f: 'mirco-e-gabbah-fest-v2', c: 'christmas-madness', n: 'same-blood', e: 'kick-up-the-dust', d: 'ethereal-hammer', a: 'supereroi-contro-le-gev', p: 'angelo-potter', o: 'orto-bio' }   /* Desertone, Anti-GEV e Angelo Potter: le stesse canzoni che hanno nel gioco in uso */; let musSel = opt('musica', 'sua'), musOn = opt('mus', '1') === '1'; musicaOn(musOn);
-const canzoneGara = () => musSel === 'sua' ? SUA[PID] : musSel === 'caso' ? CANZONI[Math.floor(Math.random() * CANZONI.length)][0] : musSel;
+const canzoneGara = () => musSel === 'sua' ? SUA[PID] : musSel === 'caso' ? (L => L[Math.floor(Math.random() * L.length)][0])(CANZONI.filter(c => new Date().getMonth() === 11 || !natale(c[0]))) : musSel;   /* v209 · a caso: le canzoni di Natale solo a dicembre */
 const NOW = { pilota: PL.id, moto: BK.id, pista: PID, meteo: METEO, ora: ORA }, SEL = { ...NOW }, dirty = () => SEL.pilota !== NOW.pilota || SEL.moto !== NOW.moto || SEL.pista !== NOW.pista || SEL.meteo !== NOW.meteo || SEL.ora !== NOW.ora || (SEL.pilota === 'mio' && mioDirty) || upDirty; let mioDirty = false, upDirty = false;
 function menuDraw() { const p = pById(SEL.pilota), m = motoById(SEL.moto), t = PISTE.find(x => x.id === SEL.pista);
   $('cNum').textContent = String(p.num).padStart(2, '0'); $('cFoto').src = p.id === 'mio' ? '../edt-logo-small.jpg' : 'piloti/' + p.id + '.webp?v=1'; $('cName').textContent = p.name; $('cRole').textContent = (p.ruolo || '') + (ABIL[p.id] ? ' · ' + ABIL[p.id][1] : ''); $('cMoto').textContent = m.name;
@@ -1376,7 +1376,7 @@ function menuDraw() { const p = pById(SEL.pilota), m = motoById(SEL.moto), t = P
   const step = d => { const i = PISTE.findIndex(x => x.id === SEL.pista); pick('pista', PISTE[(i + d + PISTE.length) % PISTE.length].id); }; $('tPrev').onclick = () => step(-1); $('tNext').onclick = () => step(1);
   $('chip').onclick = e => $(e.target.closest('.bk') ? 'sMoto' : 'sPil').scrollIntoView({ behavior: 'smooth', block: 'start' });
   const musDraw = () => { for (const e of document.querySelectorAll('#gMus .song')) e.classList.toggle('on', e.dataset.id === musSel); $('oMus').textContent = 'MUSICA: ' + (musOn ? 'SÌ' : 'NO'); };
-  $('gMus').innerHTML = `<button class="song" type="button" data-id="sua"><i>★</i><b>LA CANZONE DEL PERCORSO</b><span>ogni pista ha la sua</span></button><button class="song" type="button" data-id="caso"><i>⤮</i><b>A CASO</b><span>una diversa a ogni partenza</span></button>` + CANZONI.map(([f, n], k) => `<button class="song" type="button" data-id="${f}"><i>${String(k + 1).padStart(2, '0')}</i><b>${n}</b><span>Il GaBbAH</span></button>`).join('');
+  $('gMus').innerHTML = `<button class="song" type="button" data-id="sua"><i>★</i><b>LA CANZONE DEL PERCORSO</b><span>ogni pista ha la sua</span></button><button class="song" type="button" data-id="caso"><i>⤮</i><b>A CASO</b><span>una diversa a ogni partenza</span></button>` + CANZONI.map(([f, n], k) => `<button class="song" type="button" data-id="${f}"><i>${String(k + 1).padStart(2, '0')}</i><b>${n}</b><span>Il GaBbAH${nuova(f) ? ' · <em>NUOVA</em>' : ''}</span></button>`).join('');
   $('gMus').onclick = e => { const c = e.target.closest('.song'); if (!c) return; musSel = c.dataset.id; setOpt('musica', musSel); if (!musOn) { musOn = true; setOpt('mus', '1'); musicaOn(true); } musDraw(); if (musSel !== 'sua' && musSel !== 'caso') suona(musSel, .4, 30); else suona('giro-easy', .28, 37.5); };
   $('oMus').onclick = () => { musOn = !musOn; setOpt('mus', musOn ? '1' : '0'); musicaOn(musOn); if (musOn) suona('giro-easy', .28, 37.5); musDraw(); }; musDraw();
   $('panel').addEventListener('click', () => { if (musOn && !inOnda() && state !== 'play' && state !== 'count') suona('giro-easy', .28, 37.5); });   /* la musica del menu parte al primo tocco: prima il telefono non lo permette */

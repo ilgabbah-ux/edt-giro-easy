@@ -1,6 +1,6 @@
 // EDT Giro Easy · v18 — logica di gioco, interfaccia e condivisione
 import { iceBend, ranchBend, trackShape, JUMP_DURATION, JUMP_HEIGHT, SUPER_JUMP, OBSTACLE_HEIGHT, GAME_LENGTH, SECTIONS, clearsObstacle, isPerfectJump, jumpHeight, routeAt, paceFor, makeRng, setLayout, randomLayout, layoutSegments, SECTION_NAMES } from './physics.js?v=b9c35116';
-import * as A from './audio.js?v=3afc3a91';
+import * as A from './audio.js?v=9213e7c2';
 import * as P from './progress.js?v=ad1e8758';
 import { createMud } from './mudfx.js?v=ae45cf9e';
 import { TRACK_INFO, DAILY_RULES } from './percorsi.js?v=a820358d';   // v89 · schede dei percorsi e regole del giorno in un file a parte
@@ -3403,6 +3403,7 @@ function renderChamp() {
 }
 // v150 · NOVITÀ: alla prima apertura dopo un aggiornamento, cosa è cambiato (anche le versioni saltate)
 const NEWS = {
+  209: [['📻', 'Canzoni nuove in radio', 'nella Radio EDT del menu ci sono Christmas Madness 2, Christmas Madness Irish e The Saviour del GaBbAH']],
   201: [['🌕', 'Spilla Very Ignorant Person', 'a 100 voli dalla moto sblocchi il trofeo e il codice per la spilla vera (40 pezzi): mandalo al Gabbah su WhatsApp e la spilla è tua']],
   200: [['👍', 'Sterzo col pollice', 'nuovo modo di guidare: tieni il pollice sul GAS e scorri a destra e sinistra per sterzare. Lo accendi in Impostazioni › STERZO COL POLLICE SUL GAS']],
   187: [['🖤', 'Aprilia RX 50 di Maggie', 'il due tempi 50 di Maggie, in regalo per tutti: lento sul dritto, ma gira e impenna come nessuna. In gara Maggie corre con lei']],
@@ -3632,6 +3633,7 @@ function radioList() {
   const seen = new Set(), out = [];
   for (const x of P.RADIO_EXTRA) out.push({ id: x.id, open: x.ok(), how: x.how, extra: true });   // prima le canzoni nuove da sbloccare
   for (const i of [...Array(19).keys(), 22, 21]) { const f = A.STYLES[i]?.file; if (!f || seen.has(f)) continue; seen.add(f); out.push({ id: i, open: true }); }
+  for (let i = A.RADIO_NEW0; i < A.STYLES.length; i++) out.push({ id: i, open: true, nuova: true });   // v209 · canzoni nuove della Radio EDT, in fondo e subito libere
   return out;
 }
 function renderRadio() {
@@ -3641,7 +3643,7 @@ function renderRadio() {
     <p>Scegli la canzone dei tuoi giri: tocca per sentirla. Le canzoni nuove del GaBbAH si sbloccano giocando.</p>
     <div class="radiolist">
       <button type="button" class="radiorow auto ${cur == null ? 'on' : ''}" data-radio="auto">${icon('shuffle')}<span><b>LA CANZONE DEL PERCORSO</b><small>ogni tracciato la sua (consigliato)</small></span></button>
-      ${L.map(s => { const [t, a] = songName(s.id).split(' · '); return `<button type="button" class="radiorow ${s.open ? '' : 'locked'} ${cur === s.id ? 'on' : ''} ${s.extra ? 'extra' : ''}" data-radio="${s.id}">${icon(s.open ? (cur === s.id ? 'check' : 'play') : 'lock')}<span><b>${t}</b><small>${s.open ? (s.extra ? 'sbloccata · ' : '') + (a || '') : s.how}</small></span>${s.extra && s.open ? '<i class="rnew">NUOVA</i>' : ''}</button>`; }).join('')}
+      ${L.map(s => { const [t, a] = songName(s.id).split(' · '); return `<button type="button" class="radiorow ${s.open ? '' : 'locked'} ${cur === s.id ? 'on' : ''} ${s.extra ? 'extra' : ''}" data-radio="${s.id}">${icon(s.open ? (cur === s.id ? 'check' : 'play') : 'lock')}<span><b>${t}</b><small>${s.open ? (s.extra ? 'sbloccata · ' : '') + (a || '') : s.how}</small></span>${(s.extra || s.nuova) && s.open ? '<i class="rnew">NUOVA</i>' : ''}</button>`; }).join('')}
     </div>
     <button class="primary" id="radiook" type="button"><span>FATTO</span></button>`;
   iconizeEl($('card'));
@@ -4532,7 +4534,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 208;   // v208 · telefono in verticale, tablet e PC: inquadratura piu' larga in verticale, tasti e scritte in proporzione su tablet e PC, da PC con la tastiera niente tasti a schermo, fantasma con lo scheletro, menu piu' largo sul tablet, in orizzontale Garage/Officina/Classifica/Missioni sotto Accendi, scena dietro al menu piu' leggera, prato a chiazze (next 197)   // v207 · guida nuova (next 196): i rami sul sentiero rifatti, legno vero e foglie verdi   // v206 · guida nuova (next 195): alberi vicini che si sfumano morbidi invece dei puntini che sfarfallavano   // v205 · guida nuova (next 194): gli avversari non escono dal sentiero per farti passare e non ti stringono quando sei affiancato   // v204 · guida nuova (next 193): grafica (colore da cinema, ombre anche sui telefoni lenti, ombre sotto avversari e alberi, polvere degli avversari, bordi scuriti) e braccia del pilota e degli avversari non piu' da mantide   // v203 · guida nuova (next 192): sterzo ancora piu pronto, torna il tasto IMPENNA sopra il FRENO   // v202 · guida nuova (next 191): camera che non finisce dietro i tronchi, moto che non si compenetrano, sterzo piu pronto   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
+const GAME_VERSION = 209;   // v209 · Radio EDT: 3 canzoni nuove del GaBbAH (Christmas Madness 2, Christmas Madness Irish, The Saviour) (next 198)   // v208 · telefono in verticale, tablet e PC: inquadratura piu' larga in verticale, tasti e scritte in proporzione su tablet e PC, da PC con la tastiera niente tasti a schermo, fantasma con lo scheletro, menu piu' largo sul tablet, in orizzontale Garage/Officina/Classifica/Missioni sotto Accendi, scena dietro al menu piu' leggera, prato a chiazze (next 197)   // v207 · guida nuova (next 196): i rami sul sentiero rifatti, legno vero e foglie verdi   // v206 · guida nuova (next 195): alberi vicini che si sfumano morbidi invece dei puntini che sfarfallavano   // v205 · guida nuova (next 194): gli avversari non escono dal sentiero per farti passare e non ti stringono quando sei affiancato   // v204 · guida nuova (next 193): grafica (colore da cinema, ombre anche sui telefoni lenti, ombre sotto avversari e alberi, polvere degli avversari, bordi scuriti) e braccia del pilota e degli avversari non piu' da mantide   // v203 · guida nuova (next 192): sterzo ancora piu pronto, torna il tasto IMPENNA sopra il FRENO   // v202 · guida nuova (next 191): camera che non finisce dietro i tronchi, moto che non si compenetrano, sterzo piu pronto   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)

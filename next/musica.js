@@ -1,4 +1,5 @@
-// Le canzoni del gioco: solo Il GaBbAH, le stesse 25 del gioco in uso (stanno in ../musica, non sono copiate)
+// Le canzoni del gioco: solo Il GaBbAH (stanno in ../musica). Le prime 25 sono quelle storiche (.mp3);
+// v209 · poi 3 scelte dal Gabbah tra quelle della Radio EDT (.m4a, copiate da radio-edt/lib)
 export const CANZONI = [
   ['giro-easy', 'Giro Easy'], ['salita-infame', 'Salita Infame'], ['brindisi-easy', 'Brindisi Easy'], ['bosco-veloce', 'Bosco Veloce'], ['vai-ciccio', 'Vai Ciccio'],
   ['lenduro-non-e-reato', 'L’enduro non è reato'], ['enduro-is-not-a-crime', 'Enduro is not a crime'], ['suka-suka', 'Suka Suka'], ['supereroi-contro-le-gev', 'Supereroi contro le GEV'],
@@ -7,12 +8,20 @@ export const CANZONI = [
   ['re-dell-ignoranza', 'Il Re dell’Ignoranza'], ['bosco-dell-ignoranza', 'Il Bosco dell’Ignoranza'], ['gusta-ranch', 'Gusta Ranch'], ['gas-a-martello', 'Gas a martello (Gusta Ranch Reloaded)'],
   ['mirco-e-gabbah-fest-v2', 'Mirco e Gabbah Fest Edition'], ['leventino-2026', 'Leventino 2026'], ['orto-bio', 'Orto Bio'], ['christmas-madness', 'Christmas Madness'],
 ];
+export const NUOVE = [
+  ["christmas-madness-2.m4a", "Christmas Madness 2"],
+  ["christmas-madness-2-irish.m4a", "Christmas Madness Irish"],
+  ["the-saviour.m4a", "The Saviour"],
+];
+CANZONI.push(...NUOVE);
+export const nuova = f => NUOVE.some(c => c[0] === f);
+export const natale = f => f.startsWith('christmas-madness');
 export const titolo = f => (CANZONI.find(c => c[0] === f) || ['', ''])[1];
 let a = null, cur = '', base = .5, duck = 1, on = true;
 const vol = () => { if (a) a.volume = Math.max(0, Math.min(1, base * duck)); };
 // suona una canzone (in streaming, senza caricarla tutta in memoria). from = da che secondo parte se è una canzone diversa da quella che sta già andando
 export function suona(file, v = .5, from = 0) { base = v; if (!on || !file) return; if (!a) { a = new Audio(); a.loop = true; a.preload = 'auto'; }
-  if (cur !== file) { cur = file; a.src = '../musica/' + file + '.mp3'; if (from > 0) a.addEventListener('loadedmetadata', () => { try { if (a.duration > from + 20) a.currentTime = from; } catch {} }, { once: true }); }
+  if (cur !== file) { cur = file; a.src = '../musica/' + file + (file.includes('.') ? '' : '.mp3'); if (from > 0) a.addEventListener('loadedmetadata', () => { try { if (a.duration > from + 20) a.currentTime = from; } catch {} }, { once: true }); }
   vol(); a.play().catch(() => {}); }
 export function volume(v) { base = v; vol(); }
 export function abbassa(d) { if (d !== duck) { duck = d; vol(); } }   /* quando parla un pilota la musica va sotto */
