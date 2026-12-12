@@ -759,7 +759,7 @@ addEventListener('deviceorientation', e => {
   let d = upA - tiltA0; if (d > 180) d -= 360; if (d < -180) d += 360;
   const raw = -d, dead = 3, full = { s: 30, m: 23, h: 15 }[O.sens] || 23;   /* v188 · sterzo meno nervoso: zona morta 3 gradi (era 2), corsa piu' lunga (media 23, era 19) */
   const lin = Math.abs(raw) < dead ? 0 : clamp((raw - Math.sign(raw) * dead) / (full - dead), -1, 1);
-  tiltSteer += (Math.sign(lin) * Math.pow(Math.abs(lin), 1.25) - tiltSteer) * .33;   /* v202 · un filo piu' pronto (era 1.4 e .26): il Gabbah lo trovava poco reattivo */   /* v188 · piu' fine vicino al centro e piu' morbido (prima 1.25 e .35) */
+  tiltSteer += (Math.sign(lin) * Math.pow(Math.abs(lin), 1.12) - tiltSteer) * .42;   /* v203 · piu' pronto (v202 1.25/.33, v188 1.4/.26): il Gabbah lo trovava poco reattivo */   /* v188 · piu' fine vicino al centro e piu' morbido (prima 1.25 e .35) */
 });
 const askTilt = () => { if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission === 'function') DeviceOrientationEvent.requestPermission().catch(() => {}); };
 addEventListener('keydown', e => { if (e.key === 'ArrowLeft' || e.key === 'a') keyL = 1; if (e.key === 'ArrowRight' || e.key === 'd') keyR = 1; if (e.key === 'ArrowDown' || e.key === ' ' || e.key === 's') braking = true; if (e.key === 'ArrowUp' || e.key === 'w') { gasHeld = true; gasCmd = e.shiftKey ? .5 : 1; } if (e.key === 'r') restart(); });
@@ -776,6 +776,7 @@ hold($('brake'), v => braking = v);
 /* v174 · IMPENNA (dal v176 solo col dito in su sul GAS, il tasto è stato tolto): alza la ruota davanti come il colpo di gas (stesse regole: non in volo, non già impennato, non da fermo). La tieni su col gas.
    Prima l'impennata si faceva solo col colpo di gas (tieni, molla, ripremi) e chi non aveva fatto la scuola non la trovava */
 const impenna = () => { if (state !== 'play' || S.fall > 0 || S.air > 0 || (S.wh || 0) > .05 || S.v < 2.5) return false; S.whV = 2.35 * (.7 + .3 * BK.wh) * (S.v > 19 ? 1.15 : 1); return true; };
+{ const el = $('whb'); if (el) { el.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); el.classList.add('on'); impenna(); }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, () => el.classList.remove('on')); } }   /* v203 · il tasto IMPENNA e' tornato: sopra il FRENO, col pollice sinistro (il GAS resta premuto e tiene su la ruota). Resta anche il dito in su sul GAS */
 /* v175 · GAS: dito in giù (o di lato) = meno gas; dito in SU = impennata senza mollare il gas (richiesta dei giocatori: «tiro su il gas e impenno»).
    Per rifarla riporta il dito giù e ritira su */
 /* v200 · STERZO COL POLLICE (scelto dal Gabbah il 7/12): con sm=p il pollice destro resta sul GAS e scivolando a destra/sinistra sterza
@@ -784,7 +785,7 @@ const impenna = () => { if (state !== 'play' || S.fall > 0 || S.air > 0 || (S.wh
 const SM = (() => { const q = EMB ? QP.get('sm') : null; if (q) return q; try { return localStorage.getItem('edt-steer') === 'p' ? 'p' : 't'; } catch { return 't'; } })();
 let thumbSteer = 0;
 { const el = $('gasb'); let x0 = 0, y0 = 0, up = 0; const set = e => { const dx = e.clientX - x0, dy = e.clientY - y0;
-    if (SM === 'p') { const a = Math.abs(dx); thumbSteer = a < 8 ? 0 : Math.sign(dx) * clamp((a - 8) / 75, 0, 1);
+    if (SM === 'p') { const a = Math.abs(dx); thumbSteer = a < 8 ? 0 : Math.sign(dx) * clamp((a - 8) / 62, 0, 1);   /* v203 · corsa 62 px (era 75): basta spostare meno il pollice */
       if (dy < -45) { gasCmd = 1; if (!up) { up = 1; impenna(); } return; } if (dy > -15) up = 0; gasCmd = clamp(1 - Math.max(0, dy - 14) / 110, 0, 1); return; }
     if (dy < -40) { gasCmd = 1; if (!up) { up = 1; impenna(); } return; } if (dy > -15) up = 0; const r = Math.max(0, Math.hypot(dx, Math.max(0, dy)) - 14) / 150, k = clamp(1 - r, 0, 1); gasCmd = .15 + .85 * Math.pow(k, 1.25); };
   el.addEventListener('pointerdown', e => { e.preventDefault(); el.setPointerCapture(e.pointerId); gasHeld = true; x0 = e.clientX; y0 = e.clientY; up = 0; gasCmd = 1; thumbSteer = 0; }); el.addEventListener('pointermove', e => { if (gasHeld) set(e); });
@@ -942,7 +943,7 @@ function duelStep(r, dt) {   /* la sua moto va dove dice il suo telefono: tra un
   if (r.du.end && r.du.end.w) { r.done = +r.du.end.tm || time; r.s = Math.max(r.s, FIN() - 14); } }
 /* v174 · TRONCO IN ARRIVO: le prime volte (6 tronchi per telefono) quando un tronco è a 35–55 m compare la scritta e il tasto IMPENNA lampeggia */
 let trAvv = (() => { try { return +localStorage.getItem('edt-v2-tronchi') || 0; } catch { return 0; } })(); const trVisti = new Set();
-function tronchiAvviso() { if (state !== 'play' || trAvv >= 6 || SCHOOL || POT) return; for (const lg of tr.logs || []) { const d = lg.s - S.s; if (d > 35 && d < 55 && !trVisti.has(lg)) { trVisti.add(lg); if (lg.lane && laneSide(tr, lg.s, S.d) <= 0) continue; trAvv++; try { localStorage.setItem('edt-v2-tronchi', trAvv); } catch {} flash('TRONCO! DITO IN SU SUL GAS', 1.5); $('gasb').classList.add('hint'); setTimeout(() => $('gasb').classList.remove('hint'), 2600); break; } } }
+function tronchiAvviso() { if (state !== 'play' || trAvv >= 6 || SCHOOL || POT) return; for (const lg of tr.logs || []) { const d = lg.s - S.s; if (d > 35 && d < 55 && !trVisti.has(lg)) { trVisti.add(lg); if (lg.lane && laneSide(tr, lg.s, S.d) <= 0) continue; trAvv++; try { localStorage.setItem('edt-v2-tronchi', trAvv); } catch {} flash('TRONCO! IMPENNA', 1.5); for (const id of ['gasb', 'whb']) { $(id).classList.add('hint'); setTimeout(() => $(id).classList.remove('hint'), 2600); } break; } } }
 function duelSend() { if (!DUEL || state !== 'play') return; const n = performance.now(); if (n - DU.last < 90) return; DU.last = n; parent.postMessage({ t: 'edt-duel-me', s: +S.s.toFixed(2), d: +S.d.toFixed(2), v: +S.v.toFixed(2), l: +S.lean.toFixed(2) }, location.origin); }
 function rivStep(dt) { if (!rivBuilt) return; for (const r of RIV) { if (r.remote) duelStep(r, dt); else if (state === 'play' && !r.done) { const i = Math.min(tr.n - 1, Math.round(r.s / DS)); let km = 0; for (let q = 0; q <= 14; q += 2) km = Math.max(km, Math.abs(tr.k[Math.min(tr.n - 1, i + q)]));
       const vt = Math.min(24 * (KSPD[tr.kind[i]] || 1), km > .004 ? Math.sqrt(KLAT / km) : 99) * r.skill * RK_SK * ((RK || DF < 2) && !DUEL && !FEST && r.s > S.s && (r.s - S.s > RK_LEAD || (RK && RK < 3 && S.s > FIN() * (RK === 1 ? .8 : .9)) || (DF === 0 && S.s > FIN() * .85)) ? clamp(S.v * .88 / (22 * r.skill), .25, 1) : 1) * (RANCH && !FEST && !DES ? 1.16 : 1) * (forkAt(tr, r.s) && r.lane < 0 ? .6 : 1) * (r.yld ? .74 : 1); r.v += clamp(vt - r.v, -7 * dt, (ICE ? 6 : 4.2) * dt); r.s += r.v * dt;
@@ -1093,7 +1094,7 @@ function step(dt) {
   steerIn += (clamp(cmd, -1, 1) - steerIn) * Math.min(1, dt * (key ? 7 : 14));
   const tight = KD.name === 'single track' || KD.name === 'macchia' || KD.name === 'mulattiera', leanMax = (ICE ? .66 : KD.name === 'single track' ? .96 : tight ? .88 : .82) - S.off * .2 + (BK.agile - 1) * .12,   // nello stretto la moto si butta giù di più e più in fretta: nel canale del sentiero c'è l'appoggio
    leanT = state === 'play' ? steerIn * leanMax * clamp(S.v / 6, .25, 1) : 0;
-  if (down) { S.lean += (S.fallSide * 1.45 - S.lean) * Math.min(1, dt * 8); S.leanV = 0; } else { S.leanV += ((leanT - S.lean) * (tight ? 118 : 88) * BK.agile - S.leanV * (tight ? 16 : 13.7)) * dt;   /* v202 · la moto si butta in piega piu' in fretta (era 62/95): sterzo piu' pronto anche senza potenziamenti */ S.lean += S.leanV * dt; }
+  if (down) { S.lean += (S.fallSide * 1.45 - S.lean) * Math.min(1, dt * 8); S.leanV = 0; } else { S.leanV += ((leanT - S.lean) * (tight ? 145 : 112) * BK.agile - S.leanV * (tight ? 17.6 : 15.4)) * dt;   /* v203 · ancora piu' pronta (v202 88/118, prima 62/95): il Gabbah la voleva piu' reattiva anche senza potenziamenti */ S.lean += S.leanV * dt; }
   // la piega fa girare: velocità di imbardata = g·tan(piega)/v, fino al limite di aderenza del fondo
   if (state === 'play') {
     if (S.wet > .03 && S.v > 4) { if (!S.inWater) { S.inWater = 1; S.mudW = tr.water.some(w => w.kind === 'pozza' && S.s > w.s0 - 1.5 && S.s < w.s1 + 1.5); (S.mudW ? splosh : splash)(Math.min(1, S.v / 18)); splat('water', Math.round(8 + S.v * 1.6)); } S.splA = (S.splA || 0) + S.v * S.wet * 14 * dt; while (S.splA >= 1) { S.splA--; splat('water', 1); } } else if (S.wet < .01) S.inWater = 0;   // l'acqua ti arriva in faccia: più forte entri, meno vedi
@@ -1148,7 +1149,7 @@ function step(dt) {
     if (Math.abs(S.slip) > .45 && state === 'play' && (S.vibT = (S.vibT || 0) - dt) <= 0) { S.vibT = .11; if (VIB) try { navigator.vibrate?.(7); } catch {} } }
   if (ICE && state === 'play' && !(S.fall > 0) && Math.abs(S.slip) > .12 && S.v > 5 && S.off < .3) S.driftM = (S.driftM || 0) + S.v * dt, S.drift = (S.drift || 0) + Math.abs(S.slip) * S.v * dt * 2.2 * (S.combo || 1) * (ab('drifter') ? 1.5 : 1) * (1 + (ST.drift || 0) + (BK.ice ? .3 : 0));   /* Ice Scrofy: la derapata fa punti, come nel gioco in uso */
   om += S.slip * (curvone ? .3 : ICE ? .58 - tightK * .3 : SURF ? 1.7 - .8 * SURF : 1.7) * clamp(S.v / 11, .3, 1);   // di traverso la moto chiude la curva: è così che si imposta
-  if (!ICE && S.air <= 0) om *= 1 + .3 * clamp((15 - S.v) / 9, 0, 1) * clamp(S.v / 3, 0, 1);   /* v202 · nel lento e nel medio (sotto i 54 all'ora) la moto gira fino al 30% in piu': nei sentieri stretti si chiude la curva anche con la moto base */
+  if (!ICE && S.air <= 0) om *= 1 + .42 * clamp((16 - S.v) / 9, 0, 1) * clamp(S.v / 3, 0, 1);   /* v203 · fino al 42% (v202 30%) · v202 · nel lento e nel medio (sotto i 54 all'ora) la moto gira fino al 30% in piu': nei sentieri stretti si chiude la curva anche con la moto base */
   S.psi += om * dt * (1 - clamp((S.wh || 0) / .5, 0, 1) * .75);   // su una ruota la moto gira poco
   const gas = thr, vTop = vTop0 * (S.soft ? .5 : 1);
   if (ICE && state === 'play') { const dr = Math.abs(S.slip) > .3 && S.v > 5 && S.off < .3 && !(S.fall > 0), hitB = S.wall > 0 || S.fall > 0;   /* COMBO e TURBO: più a lungo resti di traverso più sale il moltiplicatore; quando raddrizzi parte la spinta. Toccare il bordo azzera tutto */
