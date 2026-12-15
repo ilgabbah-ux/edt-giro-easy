@@ -8,7 +8,7 @@ import { startSound, soundUpdate, thud as thudS, setSound, whip, whistle, splash
 import { MOTO, motoById } from './moto.js?v=7';
 import { PILOTI, pilotaById } from './piloti.js?v=2';
 import { CANZONI, nuova, natale, titolo, suona, volume, abbassa, ferma, musicaOn, inOnda } from './musica.js?v=3';
-import { makeRider } from './pilota.js?v=6';
+import { makeRider } from './pilota.js?v=7';
 import { PARTS, statLabel } from './officina.js?v=1';
 
 const $ = id => document.getElementById(id);
