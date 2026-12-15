@@ -1,5 +1,6 @@
 // Giro Easy · pista vera in 3D (versione parallela) · geometria della pista, senza grafica: la usano sia la fisica sia il disegno
 // Percorso da enduro: tratti larghi e veloci, salita, pietraia, discesa, guado, fango con le pozze, mulattiera a tornanti, single track nel bosco.
+/* v211 · I TRONCHI NON STANNO PIU' DIETRO LE CURVE: dagli screen record del Gabbah del 15/12 si arrivava sul tronco appena usciti da una curva, senza vederlo. Ora ogni tronco ha davanti almeno 35-40 metri dritti (curva sotto i 17 gradi), dove si vede da lontano */
 export const DS = 2;           // passo dei punti della linea di mezzeria (m)
 export const FS = .25;         // passo del profilo del fondo (m)
 // tipi di tratto: larghezza del sentiero, terreno ai lati, aderenza, attrito, quanto è sconnesso, immagine del fondo
@@ -37,7 +38,7 @@ export const GIRO_EASY = [
   [60, 0, -2, 'v'], [90, -75, -1, 'v'], [110, 0, 0, 'v'],
 ];
 // BIVI del Giro Easy: il sentiero si allarga e in mezzo c'è una fila di sassi. A sinistra la CONIGLIERA (molle, lenta, zero rischi), a destra la EASY (tronchi e sassi, ma veloce e con le birre)
-export const GIRO_EXTRA = { forks: [[262, 412, 15, 9], [1822, 1962, 8, 18]], logs: [1370, 1420, 1540, 1590] };   // da, a, quanto si allontana la conigliera (a sinistra), quanto la Easy (a destra)
+export const GIRO_EXTRA = { forks: [[262, 412, 15, 9], [1822, 1962, 8, 18]], logs: [1346, 1370, 1606] };   // da, a, quanto si allontana la conigliera (a sinistra), quanto la Easy (a destra)
 // TAPPA 2 · SALITA INFAME: dal fondovalle su per il muro coi gradoni, pietraia in salita, i tornanti della mulattiera, la cresta in single track, poi giù a rotta di collo fino al guado e alla volata
 export const SALITA_INFAME = [   // si sale quasi sempre: 1,2 km di salita vera, col muro al 40%
   [70, 0, 3, 'v'], [80, -70, 7, 'v'], [70, 0, 10, 'v'], [60, 55, 12, 'v'],
@@ -52,7 +53,7 @@ export const SALITA_INFAME = [   // si sale quasi sempre: 1,2 km di salita vera,
   [40, 0, -8, 'd'], [30, 22, -12, 'd'], [35, 0, -9, 'd'],
   [70, 0, -2, 'v'], [90, -70, -1, 'v'], [120, 0, 0, 'v'],
 ];
-export const SALITA_EXTRA = { forks: [[100, 240, 10, 15], [2010, 2150, 19, 8]], logs: [985, 1030, 1110, 1150] };
+export const SALITA_EXTRA = { forks: [[100, 240, 10, 15], [2010, 2150, 19, 8]], logs: [985, 1012, 1172, 1198] };
 // LEVENTINO · Sostegno (Biella). Ricavato dalla traccia vera del Leventino 2025 (77 km, GPX di Wikiloc) ristretta a 2,7 km: stesso ordine e stesse proporzioni di salite e pianura.
 // Partenza dal paese, giù al torrente, prima salita sulle Terre Rosse (612 m veri) con la mulattiera degli Alpini, giù, le risaie del fondovalle con gli argini a gomito, la collina di mezzo, altre risaie, la seconda salita (624 m veri) e l'arrivo.
 export const LEVENTINO = [[60,0,2,'v'],[45,60,3,'v'],[50,-70,-9,'d'],[45,0,-10,'b'],[36,40,-11,'b'],[22,0,0,'g'],
@@ -87,18 +88,18 @@ export const SCUOLA_EXTRA = { plain: true, logs: [860, 905], steps: [968, 976, 9
   // Una cosa per volta, dalle basi. Nelle prime tre stazioni la moto sta in strada da sola (auto): prima si impara gas e freno, poi lo sterzo.
   // goal: go = prendere velocità, stop = fermarsi col freno, half = gas a metà, lean = piegare da una parte e dall'altra (si passano appena fatti); gli altri si giudicano a fine stazione. hl = tasto da far lampeggiare
   stations: [
-    { s0: 0, s1: 90, goal: 'go', auto: 1, hl: 'gasb', t: 'PARTI', x: 'Tieni premuto il tasto giallo GAS, in basso a destra. La moto parte e per ora sta in strada da sola.', no: 'TIENI PREMUTO IL GAS' },
-    { s0: 90, s1: 230, goal: 'stop', auto: 1, hl: 'brake', t: 'FRENA', x: 'Molla il gas e tieni premuto il tasto rosso FRENO, in basso a sinistra, finché la moto è ferma.', no: 'TIENI PREMUTO IL FRENO' },
-    { s0: 230, s1: 330, goal: 'half', auto: 1, hl: 'gasb', t: 'DOSA IL GAS', x: 'Riparti col GAS. Poi, senza staccare il pollice, fallo scorrere via dal punto di appoggio: il gas cala (lo leggi sul tasto). Torna indietro: riapre. Tienilo a metà per un secondo.', no: 'POLLICE SUL GAS E FALLO SCORRERE' },
-    { s0: 330, s1: 430, goal: 'lean', t: 'STERZA', x: 'Adesso guidi tu. Inclina il telefono come un manubrio: prima a destra, poi a sinistra. (Senza sensore: tocca il lato destro o sinistro dello schermo.)', no: 'INCLINA A DESTRA E A SINISTRA' },
-    { s0: 430, s1: 592, goal: 'on', t: 'SLALOM', x: 'Segui le curve inclinando il telefono. Resta sul sentiero.', no: 'RESTA SUL SENTIERO' },
-    { s0: 592, s1: 665, goal: 'spin', t: 'FANGO', x: 'Nel fango apri poco: a tutto gas la ruota pattina e non vai avanti. Fai scorrere il pollice finché leggi 40–50%.', no: 'MENO GAS NEL FANGO' },
-    { s0: 665, s1: 760, goal: 'slide', hl: 'brake', t: 'CURVA STRETTA', x: 'Arriva una curva stretta a destra: frena prima, poi inclina. Frenando in curva la moto va di traverso e chiude.', no: 'FRENA PRIMA, POI STERZA' },
-    { s0: 760, s1: 840, goal: 'wh', hl: 'gasb', t: 'IMPENNATA', x: 'Tieni il GAS e fai scorrere il pollice in SU: la ruota davanti si alza. Per rifarla riporta giù il dito e tira di nuovo su.', no: 'TIENI IL GAS E TIRA SU IL POLLICE' },
-    { s0: 840, s1: 920, goal: 'pass', t: 'TRONCHI', x: 'Due tronchi. Arriva piano (sotto i 60) e appena prima tira su il pollice sul GAS: impenni e lo scavalchi. Con la ruota a terra e forte, cadi.', no: 'POLLICE IN SU SUL GAS PRIMA DEL TRONCO' },
-    { s0: 920, s1: 1050, goal: 'pass', t: 'SALITA', x: 'Gas pieno e non mollare. Sui gradoni di pietra alza la ruota davanti.', no: 'GAS PIENO, NON MOLLARE' },
+    { s0: 0, s1: 90, goal: 'go', auto: 1, hl: 'gasb', t: 'PARTI', kx: 'Tieni premuto il tasto ↑ (freccia su). La moto parte e per ora sta in strada da sola.', kno: 'TIENI PREMUTO ↑', x: 'Tieni premuto il tasto giallo GAS, in basso a destra. La moto parte e per ora sta in strada da sola.', no: 'TIENI PREMUTO IL GAS' },
+    { s0: 90, s1: 230, goal: 'stop', auto: 1, hl: 'brake', t: 'FRENA', kx: 'Molla ↑ e tieni premuto ↓ (freccia giù) finché la moto è ferma.', kno: 'TIENI PREMUTO ↓', x: 'Molla il gas e tieni premuto il tasto rosso FRENO, in basso a sinistra, finché la moto è ferma.', no: 'TIENI PREMUTO IL FRENO' },
+    { s0: 230, s1: 330, goal: 'half', auto: 1, hl: 'gasb', t: 'DOSA IL GAS', kx: 'Riparti con ↑. Poi tieni premuto MAIUSC insieme a ↑: il gas va a metà (lo leggi sul tasto). Tienilo così per un secondo.', kno: 'MAIUSC + ↑ PER IL GAS A METÀ', x: 'Riparti col GAS. Poi, senza staccare il pollice, fallo scorrere via dal punto di appoggio: il gas cala (lo leggi sul tasto). Torna indietro: riapre. Tienilo a metà per un secondo.', no: 'POLLICE SUL GAS E FALLO SCORRERE' },
+    { s0: 330, s1: 430, goal: 'lean', t: 'STERZA', kx: 'Adesso guidi tu. Sterza con ← e →: prima a destra, poi a sinistra.', kno: 'STERZA CON ← E →', x: 'Adesso guidi tu. Inclina il telefono come un manubrio: prima a destra, poi a sinistra. (Senza sensore: tocca il lato destro o sinistro dello schermo.)', no: 'INCLINA A DESTRA E A SINISTRA' },
+    { s0: 430, s1: 592, goal: 'on', t: 'SLALOM', kx: 'Segui le curve con ← e →. Resta sul sentiero.', x: 'Segui le curve inclinando il telefono. Resta sul sentiero.', no: 'RESTA SUL SENTIERO' },
+    { s0: 592, s1: 665, goal: 'spin', t: 'FANGO', kx: 'Nel fango apri poco: a tutto gas la ruota pattina e non vai avanti. Tieni MAIUSC insieme a ↑ per il gas a metà.', kno: 'MAIUSC + ↑ NEL FANGO', x: 'Nel fango apri poco: a tutto gas la ruota pattina e non vai avanti. Fai scorrere il pollice finché leggi 40–50%.', no: 'MENO GAS NEL FANGO' },
+    { s0: 665, s1: 760, goal: 'slide', hl: 'brake', t: 'CURVA STRETTA', kx: 'Arriva una curva stretta a destra: frena prima con ↓, poi sterza con →. Frenando in curva la moto va di traverso e chiude.', x: 'Arriva una curva stretta a destra: frena prima, poi inclina. Frenando in curva la moto va di traverso e chiude.', no: 'FRENA PRIMA, POI STERZA' },
+    { s0: 760, s1: 840, goal: 'wh', hl: 'gasb', t: 'IMPENNATA', kx: 'Tieni ↑ e premi E: la ruota davanti si alza. Per rifarla premi di nuovo E.', kno: 'TIENI ↑ E PREMI E', x: 'Tieni il GAS e fai scorrere il pollice in SU: la ruota davanti si alza. Per rifarla riporta giù il dito e tira di nuovo su.', no: 'TIENI IL GAS E TIRA SU IL POLLICE' },
+    { s0: 840, s1: 920, goal: 'pass', t: 'TRONCHI', kx: 'Due tronchi. Arriva piano (sotto i 60) e appena prima premi E: impenni e lo scavalchi. Con la ruota a terra e forte, cadi.', kno: 'PREMI E PRIMA DEL TRONCO', x: 'Due tronchi. Arriva piano (sotto i 60) e appena prima tira su il pollice sul GAS: impenni e lo scavalchi. Con la ruota a terra e forte, cadi.', no: 'POLLICE IN SU SUL GAS PRIMA DEL TRONCO' },
+    { s0: 920, s1: 1050, goal: 'pass', t: 'SALITA', kx: 'Tieni ↑ e non mollare. Sui gradoni di pietra premi E per alzare la ruota davanti.', x: 'Gas pieno e non mollare. Sui gradoni di pietra alza la ruota davanti.', no: 'GAS PIENO, NON MOLLARE' },
     { s0: 1050, s1: 1160, goal: 'pass', t: 'SASSI E RAMI', x: 'Vai piano. Sassi grossi e alberi si schivano; i rami in faccia ti tolgono la vista.', no: 'PIANO: SCHIVA I SASSI GROSSI' },
-    { s0: 1160, s1: 1266, goal: 'pass', hl: 'brake', t: 'SINGLE TRACK', x: 'Stretto tra gli alberi: frena prima della curva, piega tutto, gas in uscita.', no: 'FRENA PRIMA DELLA CURVA' },
+    { s0: 1160, s1: 1266, goal: 'pass', hl: 'brake', t: 'SINGLE TRACK', kx: 'Stretto tra gli alberi: frena con ↓ prima della curva, sterza tutto, ↑ in uscita.', x: 'Stretto tra gli alberi: frena prima della curva, piega tutto, gas in uscita.', no: 'FRENA PRIMA DELLA CURVA' },
   ] };
 // ICE SCROFY (Pragelato): il circuito vero, ricalcato dalla foto dal drone e dal tracciato azzurro del video del Gabbah.
 // Punti in metri (x verso destra della foto, z verso il basso), nel verso di marcia: giù per il Rettilineo del Fulmine, Curvone Derapage, su per il Rettilineo della Furia,
@@ -127,7 +128,7 @@ export const ANTIGEV = [
   [50, -35, 2, 'p'], [80, 0, 0, 'v'], [60, 40, -1, 'v'], [40, 0, 0, 'b'], [40, -20, 0, 'b'],
   [90, 0, 0, 'v'], [70, -60, 1, 'v'], [120, 0, 0, 'v'],
 ];
-export const ANTIGEV_EXTRA = { logs: [330, 372, 1338, 1376] };
+export const ANTIGEV_EXTRA = { logs: [330, 432, 1338, 1438] };
 // CEF ADVENTURE: da Piacenza a Rapallo. Ricavato dalla traccia vera (CEF ADVENTURE 19 ANDATA NEW.gpx, 183 km, dai 438 m della Val Nure ai 1405 m del crinale fino al mare): stessa pianta in piccolo, stesso profilo in scala, tornanti addolciti perche' i rami non si tocchino. Non e' un anello: si parte in collina e si arriva sulla spiaggia, dove si dorme in tenda
 export const CEF = [
   [60, 0, 6, 'v'], [66, -44, 20, 's'], [48, 0, 14, 'v'], [59, 55, 8, 'v'], [44, 33, -6, 't'], [17, 0, -16, 'd'],
@@ -142,7 +143,7 @@ export const CEF = [
   [30, -20, 8, 't'], [33, -30, -1, 't'], [24, 16, 5, 't'], [27, -18, -10, 't'], [102, 0, -16, 'd'], [61, 70, -12, 'v'],
   [47, -40, -16, 'd'], [71, 0, -16, 'd'], [99, 66, -4, 'v'], [177, 0, -9, 'd'], [36, -28, -6, 'k'], [95, 0, -4, 'k'],
 ];
-export const CEF_EXTRA = { logs: [384, 874, 1180] };
+export const CEF_EXTRA = { logs: [384, 890, 1180] };
 // ADDIO AL CELIBATO DI SERGIONE: tre chilometri veri dalla traccia GPS del giro (30/4-3/5/2026), il tratto del torrente coi laghetti e poi il salitone nel bosco. Curve e pendenze ricalcate dalla traccia (pendenze oltre il 20% tagliate al 20)
 export const SPOSO = [
   [40, 0, 2, 'v'], [40, 278, 6, 'v'], [40, 0, 6, 'v'], [40, 0, 5, 't'], [40, 213, 0, 'g'], [40, 0, 0, 'g'],
@@ -159,7 +160,7 @@ export const SPOSO = [
   [40, 0, -10, 'd'], [40, 39, -8, 'd'], [40, 78, -6, 'd'], [40, 65, -7, 'd'], [40, -225, -4, 'd'], [40, -25, 0, 'v'],
   [40, -41, 8, 'v'], [40, 75, 13, 'v'], [38, -137, 7, 'v'],
 ];
-export const SPOSO_EXTRA = { logs: [520, 930, 2380] };
+export const SPOSO_EXTRA = { logs: [520, 946, 2380] };
 // NOTTURNA CON LE FRONTALI: un serpentone tutto nel bosco, fatto apposta. Dalla radura col falo' si sale in mulattiera fino alla cresta sotto la luna, si scende al guado e al fango, poi macchia stretta, pietraia e le esse finali fino al falo' d'arrivo
 export const NOTTE = [
   [60, 0, 0, 'v'], [50, 35, 1, 't'], [40, -22, 2, 't'], [40, 22, 2, 't'], [50, 0, 6, 's'],
@@ -171,7 +172,7 @@ export const NOTTE = [
   [40, 0, 0, 't'], [30, 16, 0, 't'], [30, -16, 0, 't'], [30, 16, 0, 't'], [80, 0, 0, 'v'],
   [60, 50, 0, 'v'], [100, 0, 0, 'v'],
 ];
-export const NOTTE_EXTRA = { logs: [648, 1172, 1414] };
+export const NOTTE_EXTRA = { logs: [700, 1178, 1426] };
 // ANGELO POTTER: la mulattiera del dirupo. Una lunga traversata a mezza costa: la parete sempre a sinistra, il vuoto sempre a destra. Niente tornanti sovrapposti: la montagna e' una sola e si legge bene. A meta' il punto di Angelo
 export const POTTER = [
   [50, 0, 2, 'm'], [60, 0, 14, 'e'], [35, -30, 20, 'e'], [45, 0, -7, 'e'], [40, 28, -11, 'e'],
@@ -179,7 +180,7 @@ export const POTTER = [
   [40, 0, 3, 'a'], [30, -22, 20, 'e'], [55, 0, 13, 'e'], [42, 26, -9, 'e'], [50, 0, 7, 'z'],
   [30, 22, 22, 'e'], [45, 0, 18, 'e'], [36, -24, -6, 'e'], [50, 0, 10, 'e'], [60, 0, 2, 'm'],
 ];   /* saliscendi veri: strappi al 20-22%, discese fino all'11%, il punto di Angelo in fondo a una discesa */
-export const POTTER_EXTRA = { logs: [166, 340, 541, 796] };   /* quattro tronchi di traverso sui rettilinei: si saltano d'impennata */
+export const POTTER_EXTRA = { logs: [176, 350, 547, 808] };   /* quattro tronchi di traverso sui rettilinei: si saltano d'impennata */
 export const POTTER_CLIFF = (() => { const out = []; let c = 0, side = 1; for (const [l, r, g, k] of POTTER) { if (k === 'e' || k === 'a' || k === 'z') out.push([c, c + l, side]); c += l; if (r && Math.abs(r) <= 9) side = -side; } return out; })();   /* da che parte e' il vuoto, pezzo per pezzo: a ogni tornante cambia lato */
 export const GUSTA_PTS_R = [GUSTA_PTS[0], ...GUSTA_PTS.slice(1).reverse()];
 export const GUSTA_ELEV_R = [[0, 0], [348, 2], [568, 6], [688, 26], [773, 26], [968, 0], [988, 0]];
