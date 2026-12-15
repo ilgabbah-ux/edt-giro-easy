@@ -4,7 +4,8 @@ const RJ = { root: [0, .12, -.02], spine: [0, .25, -.06], chest: [0, .38, -.12],
 for (const [sd, n] of [[1, 'R'], [-1, 'L']]) Object.assign(RJ, { ['hip' + n]: [sd * .1, .06, -.04], ['knee' + n]: [sd * .18, -.27, -.31], ['ankle' + n]: [sd * .2, -.62, -.22], ['toe' + n]: [sd * .2, -.7, -.36],
   ['shoulder' + n]: [sd * .17, .45, -.16], ['elbow' + n]: [sd * .33, .31, -.36], ['wrist' + n]: [sd * .41, .25, -.52], ['hand' + n]: [sd * .43, .24, -.59] });
 const RV = k => new T.Vector3(...RJ[k]);
-const ARM = RV('elbowR').distanceTo(RV('shoulderR')) + RV('handR').distanceTo(RV('elbowR'));   /* lunghezza del braccio, spalla-gomito-mano */
+const GX = .02, GY = -.07, GZ = -.1;   /* v211 · il polso piu' avanti e piu' basso: prima stava 20 cm dietro e sopra la manopola, le mani sembravano sospese davanti al manubrio */
+const ARM = RV('elbowR').distanceTo(RV('shoulderR')) + RV('wristR').distanceTo(RV('elbowR'));   /* lunghezza del braccio, spalla-gomito-polso: il polso e' il punto che va sulla manopola */
 const _ikA = new T.Vector3(), _ikB = new T.Vector3(), _ikC = new T.Vector3(), _ikE = new T.Vector3(), _ikd = new T.Vector3(), _ikpl = new T.Vector3(), _ikqa = new T.Quaternion(), _ikws = new T.Vector3(), _el = new T.Vector3();
 function aimBone(bone, childRest, targetW) {
   bone.updateWorldMatrix(true, false); bone.getWorldPosition(_ikC); bone.parent.getWorldQuaternion(_ikqa).invert();
@@ -54,11 +55,14 @@ export function makeRider(geo, mat) {
     B.neck.quaternion.setFromEuler(e.set(-fw * .6 + .12 + st * .2, 0, -p.side * .6));
     root.updateMatrixWorld(true);
     /* v211 · BRACCIA DA MANTIDE (il Gabbah, 15/12, ancora): con il busto in avanti le spalle finivano quasi sopra le manopole, il braccio si piegava tutto e il gomito saliva sopra la spalla. Ora se la spalla e' troppo vicina al manubrio il busto arretra quanto serve: braccia quasi distese, gomiti in fuori */
-    { tg.copy(RV('wrist' + 'R')); tg.x += p.hx || 0; tg.y += p.hy || 0; tg.z += p.hz || 0; root.localToWorld(tg); B.uarmR.getWorldPosition(pw); rig.mesh.getWorldScale(neck); const sc = neck.x, want = ARM * 1.04 * sc * .9, d = pw.distanceTo(tg);
-      if (d < want) { pivot.position.z += Math.min(.3, (want - d) * 1.15 / Math.max(sc, .01)); pivot.position.y += Math.min(.06, (want - d) * .3 / Math.max(sc, .01)); root.updateMatrixWorld(true); } }
+    { B.uarmR.scale.setScalar(1.04); B.uarmL.scale.setScalar(1.04); root.updateMatrixWorld(true); B.uarmR.getWorldScale(neck); const sc = neck.x / 1.04, reach = ARM * neck.x, lo = reach * .8, hi = reach * .97, S0 = [], TG = [];
+      for (const [n, sd] of [['R', 1], ['L', -1]]) { const t = new T.Vector3().copy(RV('wrist' + n)); t.x += sd * ((p.hx || 0) + GX); t.y += (p.hy || 0) + GY; t.z += (p.hz || 0) + GZ; root.localToWorld(t); TG.push(t); S0.push(B['uarm' + n].getWorldPosition(new T.Vector3())); }
+      const zw = new T.Vector3(0, 0, 1).transformDirection(root.matrixWorld).multiplyScalar(sc); let best = 0, bv = 1e9;
+      for (let k = -4; k <= 12; k++) { const sh = k * .025; let v = 0; for (let q = 0; q < 2; q++) { const d = pw.copy(S0[q]).addScaledVector(zw, sh).distanceTo(TG[q]); v += Math.max(0, lo - d) + Math.max(0, d - hi) * 3; } if (v < bv - 1e-4 || (Math.abs(v - bv) <= 1e-4 && Math.abs(sh) < Math.abs(best))) { bv = v; best = sh; } }
+      if (best) { pivot.position.z += best; root.updateMatrixWorld(true); } }
     for (const [n, sd] of [['R', 1], ['L', -1]]) {
       const outer = Math.max(0, -sd * p.dab), vib = 0;
-      tg.copy(RV('wrist' + n)); tg.x += sd * (p.hx || 0); tg.y += p.hy || 0; tg.z += p.hz || 0; root.localToWorld(tg);   /* le mani vanno al manubrio della moto scelta */
+      tg.copy(RV('wrist' + n)); tg.x += sd * ((p.hx || 0) + GX); tg.y += (p.hy || 0) + GY; tg.z += (p.hz || 0) + GZ; root.localToWorld(tg);   /* le mani vanno al manubrio della moto scelta */
       pw.copy(RV('elbow' + n)); pw.x += sd * (.6 + outer * .2); pw.y += .04 + .1 * st + outer * .2 + vib * .5; pw.z += .3; rig.mesh.localToWorld(pw);   // gomiti alti e in fuori; in curva quello esterno sale. v204: piu' alti (prima stavano sotto le mani: braccia da mantide)
       B['uarm' + n].scale.setScalar(1.04); ik2(B['uarm' + n], B['farm' + n], R['hand' + n], tg, pw);   /* v204 · braccia un po' piu' lunghe e piene: prima erano corte e sottili e le mani non arrivavano bene al manubrio */
       B['hand' + n].rotation.set((sd > 0 ? p.gas * .4 : 0) - p.brake * .2, 0, 0);
