@@ -1,5 +1,6 @@
 // Giro Easy · pista vera in 3D (versione parallela) · geometria della pista, senza grafica: la usano sia la fisica sia il disegno
 // Percorso da enduro: tratti larghi e veloci, salita, pietraia, discesa, guado, fango con le pozze, mulattiera a tornanti, single track nel bosco.
+/* v211 · I TRONCHI NON STANNO PIU' DIETRO LE CURVE: dagli screen record del Gabbah del 15/12 si arrivava sul tronco appena usciti da una curva, senza vederlo. Ora ogni tronco ha davanti almeno 35-40 metri dritti (curva sotto i 17 gradi), dove si vede da lontano */
 export const DS = 2;           // passo dei punti della linea di mezzeria (m)
 export const FS = .25;         // passo del profilo del fondo (m)
 // tipi di tratto: larghezza del sentiero, terreno ai lati, aderenza, attrito, quanto è sconnesso, immagine del fondo
@@ -37,7 +38,7 @@ export const GIRO_EASY = [
   [60, 0, -2, 'v'], [90, -75, -1, 'v'], [110, 0, 0, 'v'],
 ];
 // BIVI del Giro Easy: il sentiero si allarga e in mezzo c'è una fila di sassi. A sinistra la CONIGLIERA (molle, lenta, zero rischi), a destra la EASY (tronchi e sassi, ma veloce e con le birre)
-export const GIRO_EXTRA = { forks: [[262, 412, 15, 9], [1822, 1962, 8, 18]], logs: [1370, 1420, 1540, 1590] };   // da, a, quanto si allontana la conigliera (a sinistra), quanto la Easy (a destra)
+export const GIRO_EXTRA = { forks: [[262, 412, 15, 9], [1822, 1962, 8, 18]], logs: [1350, 1376, 1618, 1644] };   // da, a, quanto si allontana la conigliera (a sinistra), quanto la Easy (a destra)
 // TAPPA 2 · SALITA INFAME: dal fondovalle su per il muro coi gradoni, pietraia in salita, i tornanti della mulattiera, la cresta in single track, poi giù a rotta di collo fino al guado e alla volata
 export const SALITA_INFAME = [   // si sale quasi sempre: 1,2 km di salita vera, col muro al 40%
   [70, 0, 3, 'v'], [80, -70, 7, 'v'], [70, 0, 10, 'v'], [60, 55, 12, 'v'],
@@ -52,7 +53,7 @@ export const SALITA_INFAME = [   // si sale quasi sempre: 1,2 km di salita vera,
   [40, 0, -8, 'd'], [30, 22, -12, 'd'], [35, 0, -9, 'd'],
   [70, 0, -2, 'v'], [90, -70, -1, 'v'], [120, 0, 0, 'v'],
 ];
-export const SALITA_EXTRA = { forks: [[100, 240, 10, 15], [2010, 2150, 19, 8]], logs: [985, 1030, 1110, 1150] };
+export const SALITA_EXTRA = { forks: [[100, 240, 10, 15], [2010, 2150, 19, 8]], logs: [985, 1012, 1172, 1198] };
 // LEVENTINO · Sostegno (Biella). Ricavato dalla traccia vera del Leventino 2025 (77 km, GPX di Wikiloc) ristretta a 2,7 km: stesso ordine e stesse proporzioni di salite e pianura.
 // Partenza dal paese, giù al torrente, prima salita sulle Terre Rosse (612 m veri) con la mulattiera degli Alpini, giù, le risaie del fondovalle con gli argini a gomito, la collina di mezzo, altre risaie, la seconda salita (624 m veri) e l'arrivo.
 export const LEVENTINO = [[60,0,2,'v'],[45,60,3,'v'],[50,-70,-9,'d'],[45,0,-10,'b'],[36,40,-11,'b'],[22,0,0,'g'],
@@ -127,7 +128,7 @@ export const ANTIGEV = [
   [50, -35, 2, 'p'], [80, 0, 0, 'v'], [60, 40, -1, 'v'], [40, 0, 0, 'b'], [40, -20, 0, 'b'],
   [90, 0, 0, 'v'], [70, -60, 1, 'v'], [120, 0, 0, 'v'],
 ];
-export const ANTIGEV_EXTRA = { logs: [330, 372, 1338, 1376] };
+export const ANTIGEV_EXTRA = { logs: [330, 432, 1338, 1438] };
 // CEF ADVENTURE: da Piacenza a Rapallo. Ricavato dalla traccia vera (CEF ADVENTURE 19 ANDATA NEW.gpx, 183 km, dai 438 m della Val Nure ai 1405 m del crinale fino al mare): stessa pianta in piccolo, stesso profilo in scala, tornanti addolciti perche' i rami non si tocchino. Non e' un anello: si parte in collina e si arriva sulla spiaggia, dove si dorme in tenda
 export const CEF = [
   [60, 0, 6, 'v'], [66, -44, 20, 's'], [48, 0, 14, 'v'], [59, 55, 8, 'v'], [44, 33, -6, 't'], [17, 0, -16, 'd'],
@@ -142,7 +143,7 @@ export const CEF = [
   [30, -20, 8, 't'], [33, -30, -1, 't'], [24, 16, 5, 't'], [27, -18, -10, 't'], [102, 0, -16, 'd'], [61, 70, -12, 'v'],
   [47, -40, -16, 'd'], [71, 0, -16, 'd'], [99, 66, -4, 'v'], [177, 0, -9, 'd'], [36, -28, -6, 'k'], [95, 0, -4, 'k'],
 ];
-export const CEF_EXTRA = { logs: [384, 874, 1180] };
+export const CEF_EXTRA = { logs: [384, 890, 1180] };
 // ADDIO AL CELIBATO DI SERGIONE: tre chilometri veri dalla traccia GPS del giro (30/4-3/5/2026), il tratto del torrente coi laghetti e poi il salitone nel bosco. Curve e pendenze ricalcate dalla traccia (pendenze oltre il 20% tagliate al 20)
 export const SPOSO = [
   [40, 0, 2, 'v'], [40, 278, 6, 'v'], [40, 0, 6, 'v'], [40, 0, 5, 't'], [40, 213, 0, 'g'], [40, 0, 0, 'g'],
@@ -159,7 +160,7 @@ export const SPOSO = [
   [40, 0, -10, 'd'], [40, 39, -8, 'd'], [40, 78, -6, 'd'], [40, 65, -7, 'd'], [40, -225, -4, 'd'], [40, -25, 0, 'v'],
   [40, -41, 8, 'v'], [40, 75, 13, 'v'], [38, -137, 7, 'v'],
 ];
-export const SPOSO_EXTRA = { logs: [520, 930, 2380] };
+export const SPOSO_EXTRA = { logs: [520, 946, 2380] };
 // NOTTURNA CON LE FRONTALI: un serpentone tutto nel bosco, fatto apposta. Dalla radura col falo' si sale in mulattiera fino alla cresta sotto la luna, si scende al guado e al fango, poi macchia stretta, pietraia e le esse finali fino al falo' d'arrivo
 export const NOTTE = [
   [60, 0, 0, 'v'], [50, 35, 1, 't'], [40, -22, 2, 't'], [40, 22, 2, 't'], [50, 0, 6, 's'],
@@ -171,7 +172,7 @@ export const NOTTE = [
   [40, 0, 0, 't'], [30, 16, 0, 't'], [30, -16, 0, 't'], [30, 16, 0, 't'], [80, 0, 0, 'v'],
   [60, 50, 0, 'v'], [100, 0, 0, 'v'],
 ];
-export const NOTTE_EXTRA = { logs: [648, 1172, 1414] };
+export const NOTTE_EXTRA = { logs: [700, 1178, 1426] };
 // ANGELO POTTER: la mulattiera del dirupo. Una lunga traversata a mezza costa: la parete sempre a sinistra, il vuoto sempre a destra. Niente tornanti sovrapposti: la montagna e' una sola e si legge bene. A meta' il punto di Angelo
 export const POTTER = [
   [50, 0, 2, 'm'], [60, 0, 14, 'e'], [35, -30, 20, 'e'], [45, 0, -7, 'e'], [40, 28, -11, 'e'],
@@ -179,7 +180,7 @@ export const POTTER = [
   [40, 0, 3, 'a'], [30, -22, 20, 'e'], [55, 0, 13, 'e'], [42, 26, -9, 'e'], [50, 0, 7, 'z'],
   [30, 22, 22, 'e'], [45, 0, 18, 'e'], [36, -24, -6, 'e'], [50, 0, 10, 'e'], [60, 0, 2, 'm'],
 ];   /* saliscendi veri: strappi al 20-22%, discese fino all'11%, il punto di Angelo in fondo a una discesa */
-export const POTTER_EXTRA = { logs: [166, 340, 541, 796] };   /* quattro tronchi di traverso sui rettilinei: si saltano d'impennata */
+export const POTTER_EXTRA = { logs: [176, 350, 547, 808] };   /* quattro tronchi di traverso sui rettilinei: si saltano d'impennata */
 export const POTTER_CLIFF = (() => { const out = []; let c = 0, side = 1; for (const [l, r, g, k] of POTTER) { if (k === 'e' || k === 'a' || k === 'z') out.push([c, c + l, side]); c += l; if (r && Math.abs(r) <= 9) side = -side; } return out; })();   /* da che parte e' il vuoto, pezzo per pezzo: a ogni tornante cambia lato */
 export const GUSTA_PTS_R = [GUSTA_PTS[0], ...GUSTA_PTS.slice(1).reverse()];
 export const GUSTA_ELEV_R = [[0, 0], [348, 2], [568, 6], [688, 26], [773, 26], [968, 0], [988, 0]];
