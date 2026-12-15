@@ -705,7 +705,7 @@ function start() {
   if (!fsOK && isIOS && !standalone && !iosHinted && !inApp && P.profile.tutorialDone) { iosHinted = true; setTimeout(() => toast('SCHERMO INTERO: CONDIVIDI → AGGIUNGI A HOME'), 4200); }
   A.setLiteAudio?.(!!world?.isUltra?.());   // v110 · tablet lenti: audio più leggero
   A.unlock(); A.stopVoice(); A.preloadExtras(); if (riderVoice()) A.preloadRider(riderVoice());
-  A.preloadRivals(Object.values(RIDER_VOICE)); A.preloadSong(mode === 17 ? songOf(17) : mode);   // v209 · a Christmas Madness precarica la canzone di Natale di questo giro
+  A.preloadRivals(Object.values(RIDER_VOICE)); A.preloadSong(mode === 17 || mode === 21 ? songOf(mode) : mode);   // v209 · a Christmas Madness precarica la canzone di Natale di questo giro
   resetRun(); perfRun = null;
   state = 'countdown'; countdown = 3.2; countStep = 4; holePre = holeDone = false;
   { const tc = $('tipcard'), nb = (P.profile.totals?.runs || 0) < 3 && !C.isEdt();   // v108.8 · nei primi giri di chi arriva da fuori: i comandi a colpo d'occhio mentre parte il via
@@ -3404,7 +3404,7 @@ function renderChamp() {
 }
 // v150 · NOVITÀ: alla prima apertura dopo un aggiornamento, cosa è cambiato (anche le versioni saltate)
 const NEWS = {
-  209: [['📻', 'Canzoni nuove in radio', 'a Christmas Madness ogni giro suona una delle tre canzoni di Natale; nella Radio EDT del menu ci sono anche Christmas Madness 2, Christmas Madness Irish e The Saviour']],
+  209: [['📻', 'Canzoni nuove in radio', 'a Christmas Madness ogni giro suona una delle tre canzoni di Natale, il Leventino Vietnam ha The Saviour; nella Radio EDT del menu ci sono anche Christmas Madness 2, Christmas Madness Irish e The Saviour']],
   201: [['🌕', 'Spilla Very Ignorant Person', 'a 100 voli dalla moto sblocchi il trofeo e il codice per la spilla vera (40 pezzi): mandalo al Gabbah su WhatsApp e la spilla è tua']],
   200: [['👍', 'Sterzo col pollice', 'nuovo modo di guidare: tieni il pollice sul GAS e scorri a destra e sinistra per sterzare. Lo accendi in Impostazioni › STERZO COL POLLICE SUL GAS']],
   187: [['🖤', 'Aprilia RX 50 di Maggie', 'il due tempi 50 di Maggie, in regalo per tutti: lento sul dritto, ma gira e impenna come nessuna. In gara Maggie corre con lei']],
@@ -3630,7 +3630,7 @@ function starResHTML(res) {
 const songName = i => (A.STYLES[i] || A.STYLES[0]).name;
 let xmasK = 0; try { xmasK = Number(localStorage.getItem('edt-xmas-k')) || 0; } catch {}
 const XMAS_SONGS = [17, A.RADIO_NEW0, A.RADIO_NEW0 + 1];   // v209 · Christmas Madness: a ogni giro una delle tre di Natale (Christmas Madness, 2, Irish)
-const songOf = m => m === 17 ? XMAS_SONGS[xmasK % 3] : P.MODES[m]?.song ?? m;   // v132 · i percorsi nuovi suonano una canzone fuori sequenza
+const songOf = m => m === 17 ? XMAS_SONGS[xmasK % 3] : m === 21 ? A.RADIO_NEW0 + 2 : P.MODES[m]?.song ?? m;   // v209 · Leventino Vietnam: The Saviour   // v132 · i percorsi nuovi suonano una canzone fuori sequenza
 const radioPick = () => { const r = profile.radio; return r != null && A.STYLES[r]?.file && P.radioOpen(r) ? r : null; };
 function radioList() {
   const seen = new Set(), out = [];
@@ -4537,7 +4537,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 209;   // v209 · Radio EDT: 3 canzoni nuove del GaBbAH (Christmas Madness 2, Christmas Madness Irish, The Saviour); a Christmas Madness ogni giro una delle tre di Natale (next 198)   // v208 · telefono in verticale, tablet e PC: inquadratura piu' larga in verticale, tasti e scritte in proporzione su tablet e PC, da PC con la tastiera niente tasti a schermo, fantasma con lo scheletro, menu piu' largo sul tablet, in orizzontale Garage/Officina/Classifica/Missioni sotto Accendi, scena dietro al menu piu' leggera, prato a chiazze (next 197)   // v207 · guida nuova (next 196): i rami sul sentiero rifatti, legno vero e foglie verdi   // v206 · guida nuova (next 195): alberi vicini che si sfumano morbidi invece dei puntini che sfarfallavano   // v205 · guida nuova (next 194): gli avversari non escono dal sentiero per farti passare e non ti stringono quando sei affiancato   // v204 · guida nuova (next 193): grafica (colore da cinema, ombre anche sui telefoni lenti, ombre sotto avversari e alberi, polvere degli avversari, bordi scuriti) e braccia del pilota e degli avversari non piu' da mantide   // v203 · guida nuova (next 192): sterzo ancora piu pronto, torna il tasto IMPENNA sopra il FRENO   // v202 · guida nuova (next 191): camera che non finisce dietro i tronchi, moto che non si compenetrano, sterzo piu pronto   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
+const GAME_VERSION = 209;   // v209 · Radio EDT: 3 canzoni nuove del GaBbAH (Christmas Madness 2, Christmas Madness Irish, The Saviour); a Christmas Madness ogni giro una delle tre di Natale, al Leventino Vietnam The Saviour (next 198)   // v208 · telefono in verticale, tablet e PC: inquadratura piu' larga in verticale, tasti e scritte in proporzione su tablet e PC, da PC con la tastiera niente tasti a schermo, fantasma con lo scheletro, menu piu' largo sul tablet, in orizzontale Garage/Officina/Classifica/Missioni sotto Accendi, scena dietro al menu piu' leggera, prato a chiazze (next 197)   // v207 · guida nuova (next 196): i rami sul sentiero rifatti, legno vero e foglie verdi   // v206 · guida nuova (next 195): alberi vicini che si sfumano morbidi invece dei puntini che sfarfallavano   // v205 · guida nuova (next 194): gli avversari non escono dal sentiero per farti passare e non ti stringono quando sei affiancato   // v204 · guida nuova (next 193): grafica (colore da cinema, ombre anche sui telefoni lenti, ombre sotto avversari e alberi, polvere degli avversari, bordi scuriti) e braccia del pilota e degli avversari non piu' da mantide   // v203 · guida nuova (next 192): sterzo ancora piu pronto, torna il tasto IMPENNA sopra il FRENO   // v202 · guida nuova (next 191): camera che non finisce dietro i tronchi, moto che non si compenetrano, sterzo piu pronto   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
