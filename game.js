@@ -648,7 +648,7 @@ function boost() {
 function setDisabled(v) {
   document.querySelectorAll('[data-rider],[data-livery]').forEach(b => b.disabled = v);
 }
-function resetRun() {
+function resetRun() { v2Momenti = [];
   window.__v2Dopo = false;
   gas = false; wet = 0; routePhase = -1; lane = px = 1; jump = jumpBuffer = elapsed = score = spawn = invincible = 0; lives = 3; objects = [];
   combo = comboTime = charge = turbo = magnet = wave = 0; prevSafe = 1; lastBigLog = -9; lastCheer = -10; roadTime = 0;
@@ -3872,6 +3872,7 @@ function renderResult(win, res, reason = '', timeBonus = 0) {
     <div class="eyebrow">${rank} · ${md.id === 3 ? 'SFIDA DEL ' + P.todayLabel() : md.name.toUpperCase()}</div>
     <div class="resulthead">${avatarHTML(profile.rider, 'big')}<h1>${leap ? (win ? `${leapBest.toFixed(1).replace('.', ',')} METRI<br><em>IN PIEDI!</em>` : 'SALTO<br><em>NULLO.</em>') : gev ? (win ? 'SEMINATE<br><em>LE GEV!</em>' : reason === 'time' ? 'TI HANNO<br><em>RAGGIUNTO.</em>' : 'MULTA!<br><em>VERBALE EDT.</em>') : ice && win && run.position === 1 ? 'RE DEL<br><em>GHIACCIO!</em>' : win ? 'COSÌ<br><em>SI FA!</em>' : reason === 'time' ? 'FUORI TEMPO<br><em>MASSIMO.</em>' : fresh ? 'PER UN<br><em>PELO!</em>' : 'COLPA<br><em>DI ANGELO.</em>'}</h1></div>
     <div class="scoreticket ${res.isRecord ? 'record' : ''}"><b id="finalscore">0</b><span>PUNTI EDT</span>${res.isRecord ? '<i class="stamp">NUOVO RECORD!</i>' : ''}</div>
+    ${momentiHTML()}
     ${gev && !win ? gevVerbale() : ''}<p class="resulttext">${gev && win ? '<b>Niente verbali, più boccali!</b> ' : ''}${whoRan()} ${gev && !win ? `è stato fermato dalle GEV al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso.` : win ? `è arrivato al rifugio in <b>${elapsed.toFixed(1).replace('.', ',')} s</b>${timeBonus ? ` · bonus tempo +${timeBonus.toLocaleString('it-IT')}` : ''}.` : reason === 'time' ? `si è fermato al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso. Al rifugio hanno già chiuso la cucina.` : fresh ? 'ci ha provato fino all’ultimo: al prossimo giro va meglio, gli ostacoli ormai li conosci.' : 'ci ha creduto fino all’ultimo. “Dopo migliora”, dicevano.'}
       ${ice ? iceTable(win) : ''}${run.position && !ice ? `<br>🏁 <b>${run.position}° su ${rivals.length + 1}</b> nel gruppo${run.position === 1 && win ? ' · primo al rifugio +500' : ''}${run.shortcuts ? ' · ' + run.shortcuts + (fresh ? (run.shortcuts > 1 ? ' scorciatoie' : ' scorciatoia') : (run.shortcuts > 1 ? ' tagli' : ' taglio') + ' di Angelo') : ''}` : ''}      ${res.position ? `<br><b>${res.position}° su questo telefono</b>` : ''}${!leap && !ice ? (run.hits ? `<br>💥 <b>${run.hits} ${run.hits > 1 ? 'cadute' : 'caduta'}</b>${run.fallLine ? ' · «' + run.fallLine + '»' : ''}` : win ? '<br>💥 <b>Zero cadute</b>: giro pulito, roba rara.' : '') : ''}${earsPermanent ? '<br>🐰 Finito con le orecchie da coniglio (più di 3 errori).' : ''}${run.ghostRecord ? '<br>👻 Miglior tempo al rifugio: ' + run.finishTime.toFixed(1).replace('.', ',') + ' s — il tuo fantasma ti aspetta al prossimo giro.' : ''}${!res.isRecord && res.previousBest ? ` · record: ${res.previousBest.toLocaleString('it-IT')}` : ''}</p>
     ${win && !champRun && run.position > 1 && v2Gap ? `<button class="primary big retrybig gapretry" id="resagain" type="button"><span>RIPROVA SUBITO<small>ti mancano ${v2Gap.t.toFixed(1).replace('.', ',')} s per battere ${v2Gap.n.charAt(0) + v2Gap.n.slice(1).toLowerCase()}</small></span>${icon('chevrons')}</button>` : ''}${C.enabled() && score > 0 && !C.getNick() ? '<div class="groupres gtop" id="groupres"></div>' : ''}${ghostChallengeHTML(score, true)}
@@ -5255,6 +5256,16 @@ function v2Photo(u) { const c = $('canvas'), g = $('game'); if (!c || !g) return
 function v2Order(c0, ord) { const free = c0.rivals.slice(), mp = {}; for (const n of ord) if (n !== '__me') { const k = free.findIndex(x => x.toUpperCase() === n); if (k >= 0) mp[n] = free.splice(k, 1)[0]; } for (const n of ord) if (n !== '__me' && !mp[n] && free.length) mp[n] = free.shift(); const out = ord.map(n => n === '__me' ? n : mp[n]).filter(Boolean); for (const n of free) out.push(n); if (!out.includes('__me')) out.push('__me'); return out; }   // v2 · campionato: l'ordine d'arrivo vero della pista 3D
 const NEXT_BIKE = { edt250: 'enduro', gp125: 'hard300', trial: 'trial', ts300: 'hard300', mulo450: 'enduro', vintage: 'vintage', boanal: 'adventure', electric: 'electric', dakar: 'dakar', factory: 'dakar', pitbike: 'pitbike', bestia: 'bestia', fakedomi: 'fakedomi', hard300: 'hard300', shadow: 'shadow', analk: 'analk', purcello: 'purcello', domiangelo: 'domiangelo', ktmmiti: 'ktmmiti', xr600: 'xr600', dr350: 'dr350', harleyjohn: 'harleyjohn', vstronz: 'vstronz', rx50: 'rx50' };
 let nextRes = null, nextFrame = null, nextCfg = '';
+// v214 · I MOMENTI DEL GIRO: le foto del salto piu' lungo e della caduta piu' veloce scattate nella pista 3D, nei risultati con il tasto per mandarle nel gruppo
+let v2Momenti = [];
+function momentiHTML() { if (!v2Momenti.length) return ''; return `<div class="momenti"><div class="momhead">📸 I MOMENTI DEL GIRO</div><div class="momgrid">${v2Momenti.map((m, i) => `<figure><img src="${m.img}" alt="${m.t}"><button class="primary momshare" type="button" data-mom="${i}"><span>📲 MANDALA NEL GRUPPO</span></button></figure>`).join('')}</div></div>`; }
+document.addEventListener('click', async e => { const b = e.target.closest?.('.momshare'); if (!b) return; const m = v2Momenti[+b.dataset.mom]; if (!m) return; A.sfx?.click?.();
+  const text = (m.k === 'caduta' ? '💥 ' + m.t + ' su Giro Easy… tranquilli, è un giro easy! ' : '🚀 ' + m.t + ' su Giro Easy! Fai di meglio: ') + publicGameURL;
+  let file = null; try { const bl = await (await fetch(m.img)).blob(); file = new File([bl], 'giro-easy-' + m.k + '.jpg', { type: 'image/jpeg' }); } catch {}
+  for (const data of file ? [{ files: [file], text }, { files: [file] }] : []) { if (!navigator.share || !navigator.canShare?.(data)) continue; try { await navigator.share(data); return; } catch (er) { if (er?.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = m.img; a.download = 'giro-easy-' + m.k + '.jpg'; document.body.appendChild(a); a.click(); a.remove();
+  toast('💾 FOTO SALVATA: SCEGLI IL GRUPPO E ALLEGALA DALLA GALLERIA', 'green');
+  setTimeout(() => { const w = document.createElement('a'); w.href = waLink(text); w.target = '_blank'; w.rel = 'noopener'; document.body.appendChild(w); w.click(); w.remove(); }, 1200); });
 let v2Gap = null;   // v171 · quanto manca per battere chi ti e' arrivato davanti
 // v181 · SCHERMO BLOCCATO IN GARA: si guida inclinando il telefono, e con la rotazione automatica lo schermo girava da verticale a orizzontale.
 // Al via si blocca nella posizione in cui tieni il telefono e si sblocca all'arrivo. Funziona su Android (app e browser a schermo intero);
@@ -5304,7 +5315,7 @@ function startNext() {
   nextFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b0c0b';
   nextFrame.src = 'next/index.html?' + q; host.appendChild(nextFrame); nextFrame.focus();
 }
-function endNext(d) { unlockScreen();
+function endNext(d) { unlockScreen(); v2Momenti = Array.isArray(d.momenti) ? d.momenti.filter(m => m && typeof m.img === 'string' && m.img.startsWith('data:image/jpeg')).slice(0, 3) : [];
   const win = d.t === 'edt-next-run' && !d.fermato;   // Anti-GEV: fermato dalle guardie = giro perso, con verbale e multa
   nextRes = { pos: win ? d.pos | 0 : 0, ord: Array.isArray(d.ord) && d.ord.length > 1 ? d.ord : null };
   v2Gap = win && d.gapN && +d.gapT > 0 ? { n: String(d.gapN), t: +d.gapT } : null; if (win && (d.pos | 0) === 1) { try { localStorage.setItem('edt-v2-primi', String((Number(localStorage.getItem('edt-v2-primi')) || 0) + 1)); } catch {} }   // v171
