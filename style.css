@@ -2373,3 +2373,45 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 .momgrid img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; display: block; border: 2px solid #ffffff22; }
 .momgrid .momshare { width: 100%; margin: 0; min-height: 42px; font-size: 12px; padding: 6px 4px; }
 .momgrid video { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; display: block; border: 2px solid #ffffff22; background: #000; }
+
+/* ---------- v216 · menu in 3D: vetrina con la moto sul podio davanti alla foto del percorso, tasti a rilievo ---------- */
+.trackhero.stage3d { display: flex; flex-direction: column; min-height: 0; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #0c0d0b; box-shadow: 0 0 0 1px #ffffff1c, 0 16px 30px #000a; }
+.trackhero.stage3d::after { display: none; }
+.trackhero.stage3d .thbg { position: absolute; inset: 0; background: #1b1c19 center 35% / cover no-repeat; }
+.trackhero.stage3d .thbg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0000 0, #0000 34%, #0c0d0bb0 58%, #0c0d0bf2 78%); }
+.trackhero.stage3d .thstage { position: relative; z-index: 1; height: clamp(170px, 30vh, 260px); }
+.trackhero.stage3d .stagecv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
+.trackhero.stage3d .stagecv:active { cursor: grabbing; }
+.trackhero.stage3d .thbike { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 2; display: grid; text-align: center; gap: 1px; padding: 5px 16px 6px; border: 0; border-top: 3px solid var(--y); border-radius: 8px; background: #000b; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #fff; box-shadow: 0 6px 0 #000, 0 10px 16px #0009; white-space: nowrap; }
+.trackhero.stage3d .thbike small { font: 700 10px var(--ui); letter-spacing: 2px; color: var(--muted); }
+.trackhero.stage3d .thbike b { font: 19px/1.05 var(--display); letter-spacing: .5px; text-transform: uppercase; }
+.trackhero.stage3d .thbike:active { transform: translateX(-50%) translateY(4px); box-shadow: 0 2px 0 #000; }
+.trackhero.stage3d .thtext { position: relative; z-index: 1; padding: 6px 16px 14px; }
+.trackhero.stage3d.hasart .thtext, .trackhero.stage3d .thtext { padding-right: 16px; }
+.trackhero.stage3d > .thtext > b { text-shadow: 0 1px 0 #c9a400, 0 2px 0 #9c7c00, 0 3px 0 #6f5700, 0 6px 10px #000c; }
+.trackhero.stage3d .thnav { top: calc(clamp(170px, 30vh, 260px) / 2); width: 42px; height: 46px; border: 0; border-radius: 12px; background: linear-gradient(#2b2c28, #151614); box-shadow: inset 0 1px 0 #ffffff33, 0 5px 0 #000, 0 10px 14px #0009; font-size: 28px; }
+.trackhero.stage3d .thnav.prev { left: 8px; } .trackhero.stage3d .thnav.next { right: 8px; }
+.trackhero.stage3d .thnav:active { transform: translateY(calc(-50% + 4px)); box-shadow: inset 0 1px 0 #ffffff33, 0 1px 0 #000; }
+/* pilota e livello come targhette di metallo */
+.card:has(> .menuhead) .pilotchip { border: 0; border-radius: 14px; background: linear-gradient(160deg, #3a3c36, #151614 60%, #262722); box-shadow: inset 0 1px 0 #ffffff30, inset 0 -2px 0 #0008, 0 6px 0 #000, 0 12px 20px #0009; clip-path: none; }
+.card:has(> .menuhead) .lvlbox { border-radius: 14px; background: linear-gradient(160deg, #3a3c36, #151614 60%, #262722); box-shadow: inset 0 1px 0 #ffffff30, 0 6px 0 #000, 0 12px 20px #0009; clip-path: none; border: 0; }
+.card:has(> .menuhead) .title .t2 { text-shadow: 0 1px 0 #c9a400, 0 2px 0 #b38f00, 0 3px 0 #866a00, 0 4px 0 #6f5700, 0 8px 12px #000c; }
+/* tasti a rilievo: si abbassano quando li premi */
+.card:has(> .menuhead) #start { clip-path: none; border-radius: 16px; min-height: 72px; background: linear-gradient(#ffe76a, var(--y) 55%, #f0c000); box-shadow: inset 0 2px 0 #fffb, inset 0 -3px 0 #c99d00, 0 8px 0 #a57d00, 0 8px 0 1px #0006, 0 16px 24px #000b; margin-bottom: 8px; position: relative; overflow: hidden; transition: transform .08s, box-shadow .08s; }
+.card:has(> .menuhead) #start::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--hazard); opacity: .9; }
+.card:has(> .menuhead) #start:active { transform: translateY(7px); box-shadow: inset 0 2px 0 #fffb, inset 0 -3px 0 #c99d00, 0 1px 0 #a57d00, 0 5px 10px #000b; filter: none; }
+.card:has(> .menuhead) .duelhero { clip-path: none; border-radius: 14px; margin: 10px 0 12px; background: linear-gradient(#ff5a3c, #d8261c); box-shadow: inset 0 2px 0 #ffffff66, 0 7px 0 #7d1709, 0 14px 20px #000a; animation: none; transition: transform .08s, box-shadow .08s; }
+.card:has(> .menuhead) .duelhero.sera { animation: duelpulse 2.4s ease-in-out infinite; }
+.card:has(> .menuhead) .duelhero:active { transform: translateY(6px); box-shadow: inset 0 2px 0 #ffffff66, 0 1px 0 #7d1709; }
+.card:has(> .menuhead) .qbtn { border: 0; border-radius: 12px; clip-path: none; background: linear-gradient(#2e2f2a, #171815); box-shadow: inset 0 1px 0 #ffffff2a, 0 6px 0 #050505, 0 10px 14px #0008; transition: transform .08s, box-shadow .08s; }
+.card:has(> .menuhead) .qbtn:active, .card:has(> .menuhead) .qbtn.on { transform: translateY(5px); box-shadow: inset 0 1px 0 #ffffff2a, 0 1px 0 #050505; }
+.card:has(> .menuhead) .quickrow { gap: 8px; margin: 14px 0 16px; }
+.card:has(> .menuhead) .diffrow { gap: 8px; margin: 12px 0 14px; }
+.card:has(> .menuhead) .diffb { min-height: 40px; border: 0; border-radius: 11px; background: linear-gradient(#34352f, #1b1c19); color: #e9e2d2; box-shadow: inset 0 1px 0 #ffffff2a, 0 5px 0 #070707, 0 9px 12px #0008; transition: transform .08s, box-shadow .08s; }
+.card:has(> .menuhead) .diffb.on { background: linear-gradient(#ffe76a, var(--y)); color: #111; box-shadow: inset 0 1px 0 #fff8, 0 5px 0 #a57d00, 0 9px 12px #0008; }
+.card:has(> .menuhead) .diffb:active { transform: translateY(4px); box-shadow: inset 0 1px 0 #ffffff2a, 0 1px 0 #070707; }
+/* percorsi come carte in prospettiva */
+.card:has(> .menuhead) .modes { perspective: 800px; padding-block: 8px 12px; }
+.card:has(> .menuhead) .mode { border-radius: 12px; border: 0; box-shadow: inset 0 0 0 1px #ffffff1f, 0 6px 0 #050505, 0 10px 16px #0009; transform: rotateY(-8deg); transition: transform .2s; }
+.card:has(> .menuhead) .mode.active { transform: translateZ(18px); box-shadow: 0 0 0 3px var(--y), 0 8px 0 #050505, 0 14px 22px #000b; }
+@media (prefers-reduced-motion: reduce) { .card:has(> .menuhead) .mode { transform: none; } }
