@@ -44,6 +44,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #spd, #brake, #opts { left: var(--L); } #tim, #gasb, #again { right: var(--R); }
 /* v176 · niente tasto IMPENNA (tolto su richiesta del Gabbah): si impenna col dito in su sul GAS. Il GAS lampeggia quando arriva un tronco */
 #gasb.hint { animation: pulse .5s infinite; }
+@keyframes pulseg { 0%, 100% { box-shadow: 0 4px 0 #0009, 0 0 0 0 #fff; filter: brightness(1.25); } 50% { box-shadow: 0 4px 0 #0009, 0 0 0 9px #ffffffcc; filter: brightness(1.7); } } #gasb.pulse:not(.on) { animation: pulseg .8s infinite; background: linear-gradient(to top, #ffd400 var(--g, 0%), #b39600 var(--g, 0%)); }   /* v214 · nel primo giro il GAS lampeggia acceso, non sembra spento */
 /* v203 · torna il tasto IMPENNA (chiesto dal Gabbah il 12/12): piccolo e velato, sopra il FRENO. Lo premi col pollice sinistro e il destro resta sul GAS, che tiene su la ruota */
 #whb { left: var(--L); bottom: calc(150px + env(safe-area-inset-bottom)); width: 112px; height: 40px; padding: 0; font-size: 15px; color: #fff; background: #0008; border: 2px solid #ffd40088; box-shadow: 0 3px 0 #0006; text-shadow: 0 1px 2px #000; }
 #whb:active, #whb.on { background: #ffd400cc; color: #111; text-shadow: none; } #whb.hint { animation: pulse .5s infinite; }
