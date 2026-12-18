@@ -43,13 +43,13 @@ addEventListener('unhandledrejection', function (e) { var r = e && e.reason; __e
 <link rel="preload" href="anton.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css?v=f120551e">
 <!-- v109.3 · il telefono scarica subito tutti i pezzi del gioco in parallelo, invece che uno dopo l'altro -->
-<link rel="modulepreload" href="game.js?v=8a878745">
+<link rel="modulepreload" href="game.js?v=f3becdc2">
 <link rel="modulepreload" href="physics.js?v=b9c35116">
 <link rel="modulepreload" href="audio.js?v=9213e7c2">
-<link rel="modulepreload" href="progress.js?v=bb0edf09">
+<link rel="modulepreload" href="progress.js?v=5efa0ed4">
 <link rel="modulepreload" href="icons.js?v=fcc14503">
 <link rel="modulepreload" href="classifica.js?v=4b437f32">
-<link rel="modulepreload" href="percorsi.js?v=a820358d">
+<link rel="modulepreload" href="percorsi.js?v=11764199">
 <link rel="modulepreload" href="mudfx.js?v=ae45cf9e">
 <link rel="modulepreload" href="sfida.js?v=9efb1ce7">
 </head>
@@ -188,7 +188,7 @@ addEventListener('unhandledrejection', function (e) { var r = e && e.reason; __e
           <details class="howgroup" open><summary><i>🎮</i>Comandi<em>5</em></summary><div class="how"><div><i>📱</i><span><b>Telefono</b>: tieni premuto <b>GAS</b> (a destra) per andare: il tocco è tutto gas, scorri il dito in giù per dosarlo. <b>FRENO</b> a sinistra: frenando forte la moto si mette di traverso e chiude la curva.</span></div><div><i>🔄</i><span><b>Sterzo</b>: <b>inclina il telefono</b> come un manubrio. Preferisci il dito? Nelle impostazioni accendi «sterzo col pollice sul gas» (scivoli il pollice a destra e sinistra sul GAS) oppure spegni «sterzo inclinando» e tocca lo schermo a sinistra o a destra.</span></div><div><i>🤠</i><span><b>IMPENNA</b>: il tasto piccolo sopra il FRENO. Serve per passare i tronchi di traverso senza cadere.</span></div><div><i>⌨</i><span><b>Tastiera</b>: ← → (o A D) sterza · ↑ (o W) gas, con SHIFT mezzo gas · ↓, S o SPAZIO freno · E impenna.</span></div><div><i>🎮</i><span><b>Joypad</b> (PC, Android, iPad): stick o croce per sterzare, RT o A gas, LT o B freno, X o Y impenna.</span></div></div></details>
           <details class="howgroup"><summary><i>🍺</i>Birre, punti e officina<em>4</em></summary><div class="how"><div><i>🍺</i><span><b>Birre</b> lungo il sentiero: passaci sopra e finiscono in cassa. Indicano anche la linea buona.</span></div><div><i>🏍</i><span><b>Compagni di giro</b>: tre piloti EDT corrono con te. Stagli in scia per andare più forte, superali e arriva primo al rifugio. Se ti passano… «Suuuka!»</span></div><div><i>🔧</i><span><b>Officina</b>: con le birre compri moto, accessori e otto potenziamenti (motore, sospensioni, gomme, casco, equilibrio…). Ogni pilota EDT ha anche la sua dote speciale.</span></div><div><i>⏱</i><span><b>Tempo massimo</b>: arriva al rifugio prima che scada. Prima arrivi, più punti e più stelle.</span></div></div></details>
           <details class="howgroup"><summary><i>🪨</i>Sentiero e pericoli<em>4</em></summary><div class="how"><div><i>🪵</i><span><b>Tronchi di traverso</b>: impenna o rallenta, se li prendi in pieno cadi e arriva Erika: «Giacu mi ammazza!». I paletti gialli e neri avvisano che ne arriva uno.</span></div><div><i>🌲</i><span><b>Fuori dal sentiero</b> ci sono alberi, cespugli e sassi: se ci finisci dentro cadi o ti pianti. Le frecce gialle avvisano delle curve.</span></div><div><i>💧</i><span><b>Guadi e pozze</b>: rallentano e il fango schizza sullo schermo. A volte arrivano pioggia o nebbia e la moto scivola di più.</span></div><div><i>🐰</i><span><b>Bivi</b>: a destra la EASY, a sinistra la CONIGLIERA. Chi va dai conigli si becca le orecchie da coniglio per un po'.</span></div></div></details>
-          <details class="howgroup"><summary><i>🏁</i>Percorsi speciali<em>4</em></summary><div class="how"><div><i>❄</i><span><b>Ice Scrofy</b>: ghiaccio con le gomme chiodate. Tieni il gas in curva per derapare: più stai di traverso più sale la combo, e vince chi fa più punti di derapata.</span></div><div><i>🚓</i><span><b>Anti-GEV</b>: le guardie cambiano posto a ogni giro. Trova il varco e seminale, se ti fermano è multa.</span></div><div><i>⛰</i><span><b>Angelo Potter</b>: la mulattiera del dirupo. Non è una gara di velocità: se esci dal lato del vuoto voli giù e prendi una cicatrice. Sei cicatrici e ti porta via l'elicottero.</span></div><div><i>👰</i><span><b>Addio al celibato</b>: non perdere la sposa! Sui salti grossi e quando cadi vola via: torna a prenderla.</span></div></div></details>
+          <details class="howgroup"><summary><i>🏁</i>Percorsi speciali<em>4</em></summary><div class="how"><div><i>❄</i><span><b>Ice Scrofy</b>: ghiaccio con le gomme chiodate. Tieni il gas in curva per derapare: più stai di traverso più sale la combo, e vince chi fa più punti di derapata.</span></div><div><i>🚓</i><span><b>Anti-GEV</b>: le guardie cambiano posto a ogni giro. Trova il varco e seminale: se ti fermano perdi tempo, e dopo tre fermi ogni volta è una multa da 10 secondi.</span></div><div><i>⛰</i><span><b>Angelo Potter</b>: la mulattiera del dirupo. Non è una gara di velocità: se esci dal lato del vuoto voli giù e prendi una cicatrice. Sei cicatrici e ti porta via l'elicottero.</span></div><div><i>👰</i><span><b>Addio al celibato</b>: non perdere la sposa! Sui salti grossi e quando cadi vola via: torna a prenderla.</span></div></div></details>
         <div class="quote">“Tranquilli,<br>è un giro easy.”<small>ULTIME PAROLE FAMOSE — EDT</small></div>
         <div class="aboutedt"><b>Chi è l'Enduro Drinking Team?</b><span>Un gruppo di amici del Piemonte che dal 2017 gira in enduro tra vigne, boschi e mulattiere. "Tranquilli, è un giro easy" è quello che si dice alla partenza… prima di ogni salitone. I piloti del gioco sono loro, con le loro facce, le loro voci e i loro soprannomi.</span><span class="edtsocial"><a href="https://www.instagram.com/endurodrinking/" target="_blank" rel="noopener">INSTAGRAM</a><a href="https://www.facebook.com/452506725203139" target="_blank" rel="noopener">FACEBOOK</a><a href="https://www.tiktok.com/@endurodrinking" target="_blank" rel="noopener">TIKTOK</a></span></div>
       </section>
@@ -200,6 +200,6 @@ addEventListener('unhandledrejection', function (e) { var r = e && e.reason; __e
     <span>Arriva al rifugio prima del tempo massimo.</span>
   </footer>
 </div>
-<script type="module" src="game.js?v=8a878745"></script>
+<script type="module" src="game.js?v=f3becdc2"></script>
 </body>
 </html>

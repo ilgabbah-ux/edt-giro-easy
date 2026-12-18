@@ -38,7 +38,7 @@ export const MODES = [
   { id: 12, short: 'MONTAFIGA', name: 'MontaFiga', desc: 'Uno slalom continuo tra gli alberi. Sterza, sterza, sterza.', difficulty: 1, sky: 1, limit: 55, unlock: 4, slalom: true,
     layout: [{ t: 0, len: 6, name: 'BOSCO FITTO' }, { t: 0, len: 10, name: 'SLALOM DEI FAGGI' }, { t: 0, len: 6, down: 1, name: 'PICCHIATA TRA GLI ABETI' }, { t: 0, len: 10, name: 'LA SELVA' }, { t: 2, len: 6, climb: .6, name: 'STRAPPO NEL BOSCO' }, { t: 0, len: 10, down: 1, name: 'SLALOM FINALE' }] },
   // v57 · ANTI-GEV: scappa dalle Guardie Ecologiche Volontarie. Dalla jeep ti lanciano ostacoli in pista; finiti i tentativi arriva la multa.
-  { id: 13, short: 'ANTI-GEV', name: 'Anti-GEV', desc: 'Scappa dalle GEV: dalla jeep ti lanciano di tutto in pista. Finisci i tentativi e arriva la multa.', difficulty: 1, sky: 2, limit: 57, unlock: 2, gev: true, dense: -.15,
+  { id: 13, short: 'ANTI-GEV', name: 'Anti-GEV', desc: 'Scappa dalle GEV: dalla jeep ti lanciano di tutto in pista. Dopo tre fermi ogni guardia che ti prende è una multa da 10 secondi.', difficulty: 1, sky: 2, limit: 57, unlock: 2, gev: true, dense: -.15,
     obs: { 0: ['log', 'rock', 'stump', 'root'], 1: ['puddle', 'rock', 'puddle'], 2: ['step', 'rock', 'step'], 3: ['rock', 'step', 'root'] },
     layout: [{ t: 0, len: 5, name: 'FUGA DAL BAR' }, { t: 0, len: 8, name: 'LA FORESTALE' }, { t: 1, len: 7, down: 1, name: 'IL GRETO DEL FIUME' }, { t: 2, len: 8, name: 'LA SBARRA' }, { t: 0, len: 7, name: 'IL BOSCO DEGLI OPOSSUM' }, { t: 3, len: 9, climb: 1, name: 'LA CRESTA DEL CONIGLIO MANNARO' }, { t: 0, len: 6, down: 1, name: 'SEMINATE! VERSO IL RIFUGIO' }] },
   // v59 · Gusta Ranch: si parte dalla cascina sulle colline. Solo fango, pozzanghere e alberi da schivare.
