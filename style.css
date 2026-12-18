@@ -2374,24 +2374,25 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 .momgrid .momshare { width: 100%; margin: 0; min-height: 42px; font-size: 12px; padding: 6px 4px; }
 .momgrid video { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; display: block; border: 2px solid #ffffff22; background: #000; }
 
-/* ---------- v216 · menu in 3D: vetrina con la moto sul podio davanti alla foto del percorso, tasti a rilievo ---------- */
-.trackhero.stage3d { display: flex; flex-direction: column; min-height: 0; padding: 0; border: 0; border-radius: 16px; overflow: hidden; background: #0c0d0b; box-shadow: 0 0 0 1px #ffffff1c, 0 16px 30px #000a; }
-.trackhero.stage3d::after { display: none; }
-.trackhero.stage3d .thbg { position: absolute; inset: 0; background: #1b1c19 center 35% / cover no-repeat; }
-.trackhero.stage3d .thbg::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, #0000 0, #0000 34%, #0c0d0bb0 58%, #0c0d0bf2 78%); }
-.trackhero.stage3d .thstage { position: relative; z-index: 1; height: clamp(170px, 30vh, 260px); }
-.trackhero.stage3d .stagecv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
-.trackhero.stage3d .stagecv:active { cursor: grabbing; }
-.trackhero.stage3d .thbike { position: absolute; left: 50%; bottom: 6px; transform: translateX(-50%); z-index: 2; display: grid; text-align: center; gap: 1px; padding: 5px 16px 6px; border: 0; border-top: 3px solid var(--y); border-radius: 8px; background: #000b; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); color: #fff; box-shadow: 0 6px 0 #000, 0 10px 16px #0009; white-space: nowrap; }
-.trackhero.stage3d .thbike small { font: 700 10px var(--ui); letter-spacing: 2px; color: var(--muted); }
-.trackhero.stage3d .thbike b { font: 19px/1.05 var(--display); letter-spacing: .5px; text-transform: uppercase; }
-.trackhero.stage3d .thbike:active { transform: translateX(-50%) translateY(4px); box-shadow: 0 2px 0 #000; }
-.trackhero.stage3d .thtext { position: relative; z-index: 1; padding: 6px 16px 14px; }
-.trackhero.stage3d.hasart .thtext, .trackhero.stage3d .thtext { padding-right: 16px; }
-.trackhero.stage3d > .thtext > b { text-shadow: 0 1px 0 #c9a400, 0 2px 0 #9c7c00, 0 3px 0 #6f5700, 0 6px 10px #000c; }
-.trackhero.stage3d .thnav { top: calc(clamp(170px, 30vh, 260px) / 2); width: 42px; height: 46px; border: 0; border-radius: 12px; background: linear-gradient(#2b2c28, #151614); box-shadow: inset 0 1px 0 #ffffff33, 0 5px 0 #000, 0 10px 14px #0009; font-size: 28px; }
-.trackhero.stage3d .thnav.prev { left: 8px; } .trackhero.stage3d .thnav.next { right: 8px; }
-.trackhero.stage3d .thnav:active { transform: translateY(calc(-50% + 4px)); box-shadow: inset 0 1px 0 #ffffff33, 0 1px 0 #000; }
+/* ---------- v216 · menu a rilievo: tasti e pannelli in 3D, ogni tracciato con la sua immagine ---------- */
+.bikerow { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(150px, 58%); align-items: center; min-height: 104px; margin: 10px 0 12px; border-radius: 14px; overflow: hidden; cursor: pointer; background: radial-gradient(ellipse 60% 90% at 72% 100%, #ffd40026, #0000 70%), linear-gradient(160deg, #2f312c, #121311 60%, #1f201c); box-shadow: inset 0 1px 0 #ffffff26, 0 6px 0 #000, 0 12px 20px #0009; }
+.bikerow .brtext { display: grid; gap: 2px; padding: 10px 0 10px 16px; min-width: 0; }
+.bikerow .brtext small { font: 800 10px var(--ui); letter-spacing: 2px; color: var(--y); }
+.bikerow .brtext b { font: 22px/1.05 var(--display); text-transform: uppercase; color: #fff; overflow-wrap: anywhere; }
+.bikerow .brtext em { font: 600 11px var(--ui); color: var(--muted); font-style: normal; }
+.bikerow .thstage { position: relative; align-self: stretch; min-height: 104px; }
+.bikerow .stagecv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; cursor: grab; }
+.bikerow:not(.live) .brtext em { visibility: hidden; }
+.bikerow:active { transform: translateY(3px); box-shadow: inset 0 1px 0 #ffffff26, 0 3px 0 #000, 0 8px 14px #0009; }
+@media (min-width: 760px) { .bikerow, .bikerow .thstage { min-height: 130px; } }
+@media (max-height: 500px) and (orientation: landscape), (orientation: landscape) and (pointer: coarse) and (max-height: 620px) {
+  .card:has(> .menuhead) > .bikerow { grid-column: 1; grid-row: 3; margin: 2px 0 8px; }
+  .card:has(> .menuhead) > #start { grid-row: 4; }
+  .card:has(> .menuhead) > .trackhero { grid-row: 1 / span 4; }
+  .bikerow, .bikerow .thstage { min-height: 78px; } .bikerow .brtext b { font-size: 18px; } .bikerow .brtext em { display: none; }
+}
+.card:has(> .menuhead) .trackhero { box-shadow: 0 0 0 1px #ffffff1c, 0 7px 0 #000, 0 14px 26px #000a; }
+.card:has(> .menuhead) .trackhero > .thtext > b { text-shadow: 0 1px 0 #c9a400, 0 2px 0 #9c7c00, 0 3px 0 #6f5700, 0 6px 10px #000c; }
 /* pilota e livello come targhette di metallo */
 .card:has(> .menuhead) .pilotchip { border: 0; border-radius: 14px; background: linear-gradient(160deg, #3a3c36, #151614 60%, #262722); box-shadow: inset 0 1px 0 #ffffff30, inset 0 -2px 0 #0008, 0 6px 0 #000, 0 12px 20px #0009; clip-path: none; }
 .card:has(> .menuhead) .lvlbox { border-radius: 14px; background: linear-gradient(160deg, #3a3c36, #151614 60%, #262722); box-shadow: inset 0 1px 0 #ffffff30, 0 6px 0 #000, 0 12px 20px #0009; clip-path: none; border: 0; }

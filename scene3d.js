@@ -2041,9 +2041,9 @@ export function createWorld(canvas) {
         const w = cv.clientWidth, h = cv.clientHeight;
         if (w && h && (cv.width !== Math.round(w * r2.getPixelRatio()) || cv.height !== Math.round(h * r2.getPixelRatio()))) { r2.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
         // la moto (circa 2,3 m col podio) occupa ~70% del lato corto del canvas
-        const vfov = cam.fov * Math.PI / 180, need = cam.aspect < 1.25 ? fit * 1.5 / cam.aspect : fit * 1.18;
+        const vfov = cam.fov * Math.PI / 180, need = cam.aspect < 1.25 ? fit * 1.3 / cam.aspect : fit * .98;
         const d = Math.max(2.4, need / (2 * Math.tan(vfov / 2)) + fit * .3);
-        cam.position.set(Math.sin(.62) * d, d * .26, Math.cos(.62) * d); cam.lookAt(0, fit * .27, 0);
+        cam.position.set(Math.sin(.62) * d, d * .26, Math.cos(.62) * d); cam.lookAt(0, fit * .3, 0);
         spinV *= .93; ang += spinV + dt * .22;
         holder.rotation.y = 2.17 + ang;
         r2.render(sc, cam);
