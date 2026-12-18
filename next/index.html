@@ -64,10 +64,10 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 }
 /* VERTICALE: tasti grandi in basso, spiegazione sopra i tasti a tutta larghezza, scritte più strette */
 @media (orientation: portrait) {
-  #tip { left: 10px; right: 10px; bottom: calc(132px + env(safe-area-inset-bottom)); font-size: 15px; }
+  #tip { left: 10px; right: 10px; bottom: calc(180px + env(safe-area-inset-bottom)); font-size: 15px; }   /* v219 · sopra il tasto IMPENNA, che nella scuola ora serve */
   #tag { font-size: 10px; letter-spacing: .04em; }
   #msg { top: 19%; } #msg.small { font-size: min(30px, 7.4vw); top: 27%; left: 6%; right: 6%; }
-  #brake { width: 38vw; max-width: 170px; height: 104px; } #gasb { width: 38vw; max-width: 170px; height: 104px; } #whb { bottom: calc(132px + env(safe-area-inset-bottom)); width: 30vw; max-width: 130px; } body:has(#tip:not(.hidden)) #whb { display: none; }   /* v169 · tasti piu bassi e trasparenti: la strada davanti alla moto si vede */
+  #brake { width: 38vw; max-width: 170px; height: 104px; } #gasb { width: 38vw; max-width: 170px; height: 104px; } #whb { bottom: calc(132px + env(safe-area-inset-bottom)); width: 30vw; max-width: 130px; }   /* v169 · tasti piu bassi e trasparenti: la strada davanti alla moto si vede */
   #panel { padding: 18px 14px; } #panel h1 { font-size: 34px; } #panel .btn { min-width: 0; } #panel #go { min-width: 260px; } #panel .row .btn { flex: 1 1 44%; font-size: 15px; padding: 0 8px; }
 }
 /* v208 · TABLET e PC: scritte e tasti in proporzione allo schermo grande (prima erano minuscoli) */
