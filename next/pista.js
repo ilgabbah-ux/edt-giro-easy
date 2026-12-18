@@ -57,7 +57,7 @@ export const SALITA_EXTRA = { forks: [[100, 240, 10, 15], [2010, 2150, 19, 8]], 
 // LEVENTINO · Sostegno (Biella). Ricavato dalla traccia vera del Leventino 2025 (77 km, GPX di Wikiloc) ristretta a 2,7 km: stesso ordine e stesse proporzioni di salite e pianura.
 // Partenza dal paese, giù al torrente, prima salita sulle Terre Rosse (612 m veri) con la mulattiera degli Alpini, giù, le risaie del fondovalle con gli argini a gomito, la collina di mezzo, altre risaie, la seconda salita (624 m veri) e l'arrivo.
 export const LEVENTINO = [[60,0,2,'v'],[45,60,3,'v'],[50,-70,-9,'d'],[45,0,-10,'b'],[36,40,-11,'b'],[22,0,0,'g'],
-  [40,0,14,'s'],[28,18,22,'s'],[45,0,28,'s'],[26,0,18,'m'],[27,-17,20,'m'],[26,0,20,'m'],[27,17,14,'m'],
+  [40,14,14,'s'],[28,0,22,'s'],[45,0,28,'s'],[26,0,18,'m'],[27,-17,20,'m'],[26,0,20,'m'],[27,17,14,'m'],
   [30,0,2,'t'],[24,-16,0,'t'],[24,15,-1,'t'],[26,0,-1,'t'],
   [35,0,-20,'d'],[28,22,-25,'d'],[40,0,-27,'d'],[28,-20,-20,'d'],[20,0,-8,'d'],
   [50,0,-3,'v'],[60,90,-4,'v'],[45,0,-3,'p'],[36,45,-5,'p'],[40,0,-12,'d'],[36,-30,-9,'d'],[30,0,-3,'v'],

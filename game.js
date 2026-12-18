@@ -648,7 +648,9 @@ function boost() {
 function setDisabled(v) {
   document.querySelectorAll('[data-rider],[data-livery]').forEach(b => b.disabled = v);
 }
-function resetRun() {
+let v2Momenti = [];   /* v214 · foto/video dei momenti della gara 3D (dichiarate qui: il menu le usa prima di arrivare in fondo al file) */
+function vidOn() { try { return localStorage.getItem('edt-vid') === '1'; } catch { return false; } }
+function resetRun() { v2Momenti = [];
   window.__v2Dopo = false;
   gas = false; wet = 0; routePhase = -1; lane = px = 1; jump = jumpBuffer = elapsed = score = spawn = invincible = 0; lives = 3; objects = [];
   combo = comboTime = charge = turbo = magnet = wave = 0; prevSafe = 1; lastBigLog = -9; lastCheer = -10; roadTime = 0;
@@ -3168,7 +3170,8 @@ document.addEventListener('click', e => {
 });
 
 let capT = 0, diagStamps = null; const gameEl = $('game');
-let menuT = 0, gameVis = true; try { new IntersectionObserver(es => { gameVis = es[0].isIntersecting; }).observe(gameEl); } catch {}   // v208 · dietro al menu la scena gira a 20 fotogrammi al secondo (prima a pieno ritmo: scaldava e scaricava il telefono) e quasi ferma quando hai scrollato giu' fino ai piloti
+let menuT = 0, gameVis = true; const ovEl = $('overlay');   // v214 · col menu aperto sopra, la scena dietro (velata) gira a 8 fotogrammi al secondo: il telefono scalda e consuma meno
+ try { new IntersectionObserver(es => { gameVis = es[0].isIntersecting; }).observe(gameEl); } catch {}   // v208 · dietro al menu la scena gira a 20 fotogrammi al secondo (prima a pieno ritmo: scaldava e scaricava il telefono) e quasi ferma quando hai scrollato giu' fino ai piloti
 function frame(t) {
   if (state === 'next') { last = t; requestAnimationFrame(frame); return; }   // v2 · mentre si corre nella guida nuova il gioco vecchio sta fermo
   // v110.1 · tablet lenti: 30 fotogrammi al secondo fissi (uno ogni due aggiornamenti dello schermo) invece di un ritmo che balla
@@ -3181,7 +3184,7 @@ function frame(t) {
   pollPad();
   if (replay) { replayStep(dt); mudFx.update(dt); requestAnimationFrame(frame); return; }
   if (clip) { clipStep(dt); mudFx.update(dt); requestAnimationFrame(frame); return; }
-  if ((state === 'ready' || state === 'ended') && !diagStamps && !perfOn) { if (t - menuT < (gameVis ? 48 : 500)) { last = t - dt * 1000; requestAnimationFrame(frame); return; } menuT = t; }
+  if ((state === 'ready' || state === 'ended') && !diagStamps && !perfOn) { if (t - menuT < (!gameVis ? 500 : ovEl.classList.contains('hidden') ? 48 : 125)) { last = t - dt * 1000; requestAnimationFrame(frame); return; } menuT = t; }
   const pa = performance.now();
   update(dt);
   mudFx.update(dt);
@@ -3303,9 +3306,10 @@ function starterHTML() {
   const s = P.starter(); if (!s || s.seen) return '';
   const done = P.STARTER.filter(m => s.d[m.id]).length;
   if (s.claimed) return '';
-  return `<div class="starter"><div class="sthead"><small>MISSIONI DEL PILOTA NUOVO</small><b>${done}/${P.STARTER.length}</b></div>
+  const nx = P.STARTER.find(m => !s.d[m.id]);   // v214 · menu piu' corto: si vede solo la prossima missione, la lista si apre toccando
+  return `<details class="starter"><summary class="sthead"><small>MISSIONI DEL PILOTA NUOVO</small><b>${done}/${P.STARTER.length}</b>${nx ? `<span class="stnext">${icon(nx.icon)} ${nx.name} <i>›</i></span>` : ''}</summary>
     <ul>${P.STARTER.map(m => `<li class="${s.d[m.id] ? 'ok' : ''}">${icon(s.d[m.id] ? 'check' : m.icon)}<span>${m.name}</span></li>`).join('')}</ul>
-    <p class="stprize">${icon('shirt')} In premio: la maglia <b>Debuttante EDT</b></p></div>`;
+    <p class="stprize">${icon('shirt')} In premio: la maglia <b>Debuttante EDT</b></p></details>`;
 }
 function starterTick(id) {
   const r = P.markStarter(id); if (!r) return;
@@ -3404,6 +3408,11 @@ function renderChamp() {
 }
 // v150 · NOVITÀ: alla prima apertura dopo un aggiornamento, cosa è cambiato (anche le versioni saltate)
 const NEWS = {
+  214: [['🏁', 'Posizione grande in gara', 'in alto vedi subito se sei 1°, 2°… e sotto chi hai davanti e quanti secondi ti mancano'],
+    ['📸', 'Le foto del giro', 'a fine gara trovi la foto del tuo salto più lungo e della caduta più veloce, pronte da mandare nel gruppo (e se vuoi anche il video: lo accendi in Impostazioni)'],
+    ['🌲', 'Piantato nel bosco?', 'dopo 3 secondi fermo fuori dal sentiero tocca RIENTRA: torni in pista con 2 secondi in più'],
+    ['🚀', 'Salti più veri', 'i dossi non ti sparano più in cielo: si vola lungo, non alto'],
+    ['🎮', 'Joypad', 'da computer si guida anche col joypad: stick per sterzare, RT gas, LT freno, X impenna']],
   209: [['📻', 'Canzoni nuove in radio', 'a Christmas Madness ogni giro suona una delle tre canzoni di Natale, il Leventino Vietnam ha The Saviour; nella Radio EDT del menu ci sono anche Christmas Madness 2, Christmas Madness Irish e The Saviour']],
   201: [['🌕', 'Spilla Very Ignorant Person', 'a 100 voli dalla moto sblocchi il trofeo e il codice per la spilla vera (40 pezzi): mandalo al Gabbah su WhatsApp e la spilla è tua']],
   200: [['👍', 'Sterzo col pollice', 'nuovo modo di guidare: tieni il pollice sul GAS e scorri a destra e sinistra per sterzare. Lo accendi in Impostazioni › STERZO COL POLLICE SUL GAS']],
@@ -3519,8 +3528,8 @@ const giftChipHTML = () => P.seasonGiftOpen() ? `<div class="goalchip giftchip">
 // v146 · risultati più corti: al massimo 2 avvisi in vista, gli altri chiusi in «ALTRE NOVITÀ»
 function resNudges(list) {
   const l = list.filter(h => h && h.trim());
-  if (l.length <= 2) return l.join('');
-  return l.slice(0, 2).join('') + `<details class="resmore"><summary>${icon('chevrons')} ALTRE NOVITÀ (${l.length - 2})</summary>${l.slice(2).join('')}</details>`;
+  if (l.length <= 1) return l.join('');   /* v214 · risultati piu' corti: un consiglio aperto, il resto chiuso */
+  return l[0] + `<details class="resmore"><summary>${icon('chevrons')} ALTRE NOVITÀ (${l.length - 1})</summary>${l.slice(1).join('')}</details>`;
 }
 // v146 · dopo l'arrivo: «PROSSIMO PERCORSO» per far girare i giocatori su tutti i tracciati
 function nextTrack() {
@@ -3715,6 +3724,12 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
     <button class="primary big startbtn" id="start"><span class="st"><span>ACCENDI LA MOTO</span><small>${P.pendingBoosts().length ? '🎁 ' + P.pendingBoosts().map(k => P.PRIZES.find(x => x.id === k)?.name).join(' · ') : 'musica: ' + songName(radioPick() ?? songOf(mode))}</small></span>${icon('chevrons')}</button>
     <button class="duelhero${seraNow() && !(duel && SF.inRoom()) ? ' sera' : ''}" id="duelbtn" type="button"><span class="dhi">⚔️</span><span class="dht"><b>${seraNow() && !(duel && SF.inRoom()) ? 'SFIDA DELLA SERA' : 'SFIDA DAL VIVO'}</b><small>${duel && SF.inRoom() ? 'SIETE IN ' + SF.players().length + ' · TORNA ALLA SFIDA' : seraNow() ? 'SI CORRE ORA · fino alle 21:30 tocca e trovi gli altri piloti' : 'contro gli amici o chi è online · ogni sera alle 21 la sfida della sera'}</small></span>${icon('chevrons')}</button>
     ${twaCardHTML()}
+    <div class="quickrow">
+      <button class="qbtn" id="opengarage" type="button"><span class="qi">🎨</span><b>GARAGE</b><small>livree e moto</small></button>
+      <button class="qbtn" id="openshop" type="button"><span class="qi">🔧</span><b>OFFICINA</b><small>${P.profile.beers} 🍺</small></button>
+      ${C.enabled() ? '<button class="qbtn" id="opengroup" type="button"><span class="qi">🏆</span><b>CLASSIFICA</b><small id="grouplead">' + (C.isEdt() ? 'del gruppo' : 'di tutti') + '</small></button>' : ''}
+      <button class="qbtn" id="openmissions" type="button" aria-expanded="false"><span class="qi">🏁</span><b>MISSIONI</b><small>${missions.length} attive · 🗓 ${P.weeklyMissions().filter(m => m.done).length}/3</small></button>
+    </div>
     <div class="mhead tracks">${icon('flag')} ALTRI PERCORSI <button class="linkbtn alltracks" id="alltracks" type="button">📋 TUTTI I TRACCIATI ›</button></div>
     <div class="modes" role="radiogroup" aria-label="Percorso">
       ${P.SHOWN().map(m => { const open = P.isUnlocked(m, info.level), ta = trackArt(m); return `<button type="button" role="radio" class="mode sky${m.sky ?? 0} ${m.id === mode ? 'active' : ''} ${m.id === 3 ? 'daily' : ''} ${m.ice ? 'icy' : ''} ${open ? '' : 'locked'}" data-mode="${m.id}" aria-checked="${m.id === mode}" ${open ? '' : 'aria-disabled="true"'}>
@@ -3726,12 +3741,6 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
     ${xmasChipHTML()}
     ${starterHTML()}
     ${schoolChipHTML()}
-    <div class="quickrow">
-      <button class="qbtn" id="opengarage" type="button"><span class="qi">🎨</span><b>GARAGE</b><small>livree e moto</small></button>
-      <button class="qbtn" id="openshop" type="button"><span class="qi">🔧</span><b>OFFICINA</b><small>${P.profile.beers} 🍺</small></button>
-      ${C.enabled() ? '<button class="qbtn" id="opengroup" type="button"><span class="qi">🏆</span><b>CLASSIFICA</b><small id="grouplead">' + (C.isEdt() ? 'del gruppo' : 'di tutti') + '</small></button>' : ''}
-      <button class="qbtn" id="openmissions" type="button" aria-expanded="false"><span class="qi">🏁</span><b>MISSIONI</b><small>${missions.length} attive · 🗓 ${P.weeklyMissions().filter(m => m.done).length}/3</small></button>
-    </div>
     <div class="missions" id="missionbox" hidden><ul>${missionsHTML()}</ul><button class="linkbtn statsbtn" type="button" id="openstats">⏱ STATISTICHE E TROFEI ›</button><div class="wkhead">🗓 MISSIONI DELLA SETTIMANA · uguali per tutti, cambiano il lunedì</div><ul class="weekly">${P.weeklyMissions().map(m => `<li class="${m.done ? 'done' : ''}"><span class="mtext">${m.done ? '✔ ' : ''}${m.text}</span><span class="mxp">+${m.beers} 🍺</span></li>`).join('')}</ul></div>
     <details class="extrabox" id="extrabox"${extraOpen() ? ' open' : ''}><summary>${icon('swords')} SFIDE, CAMPIONATO ED EXTRA<span class="exsub">campionato · rivale · stelle · radio</span></summary>
     ${C.enabled() ? '<div class="potw" id="potw" hidden></div><button class="rivalbar" id="rivalbar" type="button" hidden></button>' : ''}
@@ -3739,10 +3748,10 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
     ${C.enabled() ? `<p class="playercount" id="playercount">${playerCountHTML(C.cached())}</p>` : ''}
     </details>
     <details class="menufoot setbox"><summary>${icon('gear')} IMPOSTAZIONI</summary>
-      <button class="mini" id="schoolmenu" type="button">${icon('book')} GIRO DI PROVA</button><button class="mini" id="rulesmenu" type="button">📖 REGOLE</button><button class="mini ${world?.isLite?.() ? 'on' : ''}" id="litemenu" type="button">⚙ GRAFICA LEGGERA: ${world?.isLite?.() ? 'SÌ' : 'NO'}</button><button class="mini" id="cloudmenu" type="button">☁ PROGRESSI ONLINE</button><button class="mini" id="bugmenu" type="button">🐞 SEGNALA UN PROBLEMA</button><button class="mini" id="testvoci" type="button">🔊 PROVA VOCI</button><button class="mini" id="musicmenu" type="button">${A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'}</button>${touchDevice ? `<button class="mini ${tiltOn ? 'on' : ''}" id="tiltmenu" type="button">📱 STERZO INCLINANDO: ${tiltOn ? 'SÌ' : 'NO'}</button><button class="mini" id="sensmenu" type="button">${sensLabel()}</button><button class="mini ${thumbOn() ? 'on' : ''}" id="thumbmenu" type="button">👍 STERZO COL POLLICE SUL GAS: ${thumbOn() ? 'SÌ' : 'NO'}</button>` : ''}${touchDevice && navigator.vibrate ? `<button class="mini ${hapticOn ? 'on' : ''}" id="vibramenu" type="button">📳 VIBRAZIONE: ${hapticOn ? 'SÌ' : 'NO'}</button>` : ''}
+      <button class="mini" id="schoolmenu" type="button">${icon('book')} GIRO DI PROVA</button><button class="mini" id="rulesmenu" type="button">📖 REGOLE</button><button class="mini ${world?.isLite?.() ? 'on' : ''}" id="litemenu" type="button">⚙ GRAFICA LEGGERA: ${world?.isLite?.() ? 'SÌ' : 'NO'}</button><button class="mini" id="cloudmenu" type="button">☁ PROGRESSI ONLINE</button><button class="mini" id="bugmenu" type="button">🐞 SEGNALA UN PROBLEMA</button><button class="mini" id="testvoci" type="button">🔊 PROVA VOCI</button><button class="mini" id="musicmenu" type="button">${A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'}</button>${touchDevice ? `<button class="mini ${tiltOn ? 'on' : ''}" id="tiltmenu" type="button">📱 STERZO INCLINANDO: ${tiltOn ? 'SÌ' : 'NO'}</button><button class="mini" id="sensmenu" type="button">${sensLabel()}</button><button class="mini ${thumbOn() ? 'on' : ''}" id="thumbmenu" type="button">👍 STERZO COL POLLICE SUL GAS: ${thumbOn() ? 'SÌ' : 'NO'}</button>` : ''}${touchDevice && navigator.vibrate ? `<button class="mini ${hapticOn ? 'on' : ''}" id="vibramenu" type="button">📳 VIBRAZIONE: ${hapticOn ? 'SÌ' : 'NO'}</button><button class="mini ${vidOn() ? 'on' : ''}" id="vidmenu" type="button">🎬 VIDEO DEI MOMENTI: ${vidOn() ? 'SÌ' : 'NO'}</button>` : ''}
       ${inFull() ? '<button class="mini" id="homebtn" type="button">🏠 ESCI DA SCHERMO INTERO</button>' : ''}${N.state() !== 'no' && C.enabled() ? `<button class="mini ${N.state() === 'on' ? 'on' : ''}" id="pushmenu" type="button">${N.state() === 'on' ? '🔔 NOTIFICHE: SÌ' : '🔕 NOTIFICHE: NO'}</button>` : ''}<a class="mini" href="privacy.html" target="_blank" rel="noopener">🔒 PRIVACY</a>
     </details>
-    ${(P.profile.totals?.runs || 0) < 3 ? `<p class="tip"><span class="desktophint">🖱 Mouse: muovi per sterzare · clic salta · destro gas · rotellina turbo — oppure ← → sterzo · SPAZIO salta · V (o W) gas · B turbo · S impenna</span><span class="mobilehint">${tiltOn ? '📱 Inclina il telefono per sterzare · tocca SALTA sui tronchi' : '👆 Tieni il dito a sinistra/destra o trascinalo per sterzare · tocca al centro per saltare'}</span></p>` : ''}`;
+    ${(P.profile.totals?.runs || 0) < 3 ? `<p class="tip"><span class="desktophint">⌨ ↑ gas · ← → sterzo · ↓ freno · E impenna — o col joypad</span><span class="mobilehint">${tiltOn ? '📱 Tieni GAS e inclina il telefono per sterzare · IMPENNA sui tronchi' : '👆 Tieni GAS e tocca lo schermo a sinistra o a destra per sterzare · IMPENNA sui tronchi'}</span></p>` : ''}`;
   if ($('openstats')) $('openstats').onclick = () => { A.sfx.click(); showStats(); };
   $('openmissions').onclick = () => { const box = $('missionbox'), open = box.hidden; box.hidden = !open; $('openmissions').setAttribute('aria-expanded', String(open)); $('openmissions').classList.toggle('on', open); A.sfx.click(); };
   requestAnimationFrame(() => { const act = document.querySelector('.modes .mode.active'); if (act) act.parentElement.scrollLeft = act.offsetLeft - act.parentElement.clientWidth / 2 + act.offsetWidth / 2; });
@@ -3773,6 +3782,7 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
   $('openshop').onclick = () => renderShop(renderReady);
   $('opengarage').onclick = () => { A.sfx.click(); showHub('garage'); const sec = document.querySelector('[data-hub="garage"]'); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   $('alltracks').onclick = () => { A.sfx.click(); renderTracks(renderReady); };
+  if ($('vidmenu')) $('vidmenu').onclick = () => { A.sfx.click(); const on = !vidOn(); try { localStorage.setItem('edt-vid', on ? '1' : '0'); } catch {} $('vidmenu').innerHTML = iconize('🎬 VIDEO DEI MOMENTI: ' + (on ? 'SÌ' : 'NO')); $('vidmenu').classList.toggle('on', on); toast(on ? '🎬 A FINE GARA ANCHE IL VIDEO DEL SALTO E DELLA CADUTA (SUI TELEFONI LENTI PUÒ SCATTARE UN PO\')' : '🎬 SOLO LE FOTO DEI MOMENTI', 'green'); };   // v214
   if ($('vibramenu')) $('vibramenu').onclick = () => { hapticOn = !hapticOn; try { localStorage.setItem('edt-vibra', hapticOn ? '1' : '0'); } catch {} $('vibramenu').innerHTML = iconize('📳 VIBRAZIONE: ' + (hapticOn ? 'SÌ' : 'NO')); $('vibramenu').classList.toggle('on', hapticOn); if (hapticOn) buzz([40, 50, 40]); };
   if ($('tiltmenu')) $('tiltmenu').onclick = async () => { const on = await setTilt(!tiltOn); $('tiltmenu').innerHTML = iconize('📱 STERZO INCLINANDO: ' + (on ? 'SÌ' : 'NO')); $('tiltmenu').classList.toggle('on', on); if (on) toast('📱 INCLINA IL TELEFONO A DESTRA E SINISTRA PER STERZARE', 'green'); };
   $('musicmenu').onclick = () => {
@@ -3865,15 +3875,10 @@ function renderResult(win, res, reason = '', timeBonus = 0) {
   $('overlay').classList.remove('hidden');
   setMenu(true);
   $('card').innerHTML = `
-    ${perfBox}<div class="restop"><button class="resmenu" id="resmenu" type="button">⬅ MENU</button>${win && !champRun && !(run.position > 1 && v2Gap) ? '<button class="resagain" id="resagain" type="button">RIFALLO</button>' : ''}</div>${!win && !champRun ? `<button class="primary big retrybig" id="resagain" type="button"${retryOk() ? ' data-gift="1"' : ''}><span>${retryOk() ? 'RIPROVA CON +10 SECONDI' : 'RIPROVA SUBITO'}</span>${icon('chevrons')}</button>` : ''}${C.isEdt() || !win || champRun ? '' : '<button class="primary big sfidabtn" id="sfidaamico" type="button"><span>SFIDA UN AMICO</span><small>mandagli il tuo punteggio da battere</small></button>'}
-    ${!C.isEdt() && !isCustom() ? `<button class="secondary rescustom" id="rescustom" type="button">${icon('helmet')} CREA IL TUO PILOTA <small>casco, nome e numero: in classifica ci vai tu</small></button>` : ''}
+    ${perfBox}<div class="restop"><button class="resmenu" id="resmenu" type="button">⬅ MENU</button>${win && !champRun && !(run.position > 1 && v2Gap) ? '<button class="resagain" id="resagain" type="button">RIFALLO</button>' : ''}</div>${!win && !champRun ? `<button class="primary big retrybig" id="resagain" type="button"${retryOk() ? ' data-gift="1"' : ''}><span>${retryOk() ? 'RIPROVA CON +10 SECONDI' : 'RIPROVA SUBITO'}</span>${icon('chevrons')}</button>` : ''}
     <div class="eyebrow">${rank} · ${md.id === 3 ? 'SFIDA DEL ' + P.todayLabel() : md.name.toUpperCase()}</div>
     <div class="resulthead">${avatarHTML(profile.rider, 'big')}<h1>${leap ? (win ? `${leapBest.toFixed(1).replace('.', ',')} METRI<br><em>IN PIEDI!</em>` : 'SALTO<br><em>NULLO.</em>') : gev ? (win ? 'SEMINATE<br><em>LE GEV!</em>' : reason === 'time' ? 'TI HANNO<br><em>RAGGIUNTO.</em>' : 'MULTA!<br><em>VERBALE EDT.</em>') : ice && win && run.position === 1 ? 'RE DEL<br><em>GHIACCIO!</em>' : win ? 'COSÌ<br><em>SI FA!</em>' : reason === 'time' ? 'FUORI TEMPO<br><em>MASSIMO.</em>' : fresh ? 'PER UN<br><em>PELO!</em>' : 'COLPA<br><em>DI ANGELO.</em>'}</h1></div>
     <div class="scoreticket ${res.isRecord ? 'record' : ''}"><b id="finalscore">0</b><span>PUNTI EDT</span>${res.isRecord ? '<i class="stamp">NUOVO RECORD!</i>' : ''}</div>
-    ${gev && !win ? gevVerbale() : ''}<p class="resulttext">${gev && win ? '<b>Niente verbali, più boccali!</b> ' : ''}${whoRan()} ${gev && !win ? `è stato fermato dalle GEV al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso.` : win ? `è arrivato al rifugio in <b>${elapsed.toFixed(1).replace('.', ',')} s</b>${timeBonus ? ` · bonus tempo +${timeBonus.toLocaleString('it-IT')}` : ''}.` : reason === 'time' ? `si è fermato al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso. Al rifugio hanno già chiuso la cucina.` : fresh ? 'ci ha provato fino all’ultimo: al prossimo giro va meglio, gli ostacoli ormai li conosci.' : 'ci ha creduto fino all’ultimo. “Dopo migliora”, dicevano.'}
-      ${ice ? iceTable(win) : ''}${run.position && !ice ? `<br>🏁 <b>${run.position}° su ${rivals.length + 1}</b> nel gruppo${run.position === 1 && win ? ' · primo al rifugio +500' : ''}${run.shortcuts ? ' · ' + run.shortcuts + (fresh ? (run.shortcuts > 1 ? ' scorciatoie' : ' scorciatoia') : (run.shortcuts > 1 ? ' tagli' : ' taglio') + ' di Angelo') : ''}` : ''}      ${res.position ? `<br><b>${res.position}° su questo telefono</b>` : ''}${!leap && !ice ? (run.hits ? `<br>💥 <b>${run.hits} ${run.hits > 1 ? 'cadute' : 'caduta'}</b>${run.fallLine ? ' · «' + run.fallLine + '»' : ''}` : win ? '<br>💥 <b>Zero cadute</b>: giro pulito, roba rara.' : '') : ''}${earsPermanent ? '<br>🐰 Finito con le orecchie da coniglio (più di 3 errori).' : ''}${run.ghostRecord ? '<br>👻 Miglior tempo al rifugio: ' + run.finishTime.toFixed(1).replace('.', ',') + ' s — il tuo fantasma ti aspetta al prossimo giro.' : ''}${!res.isRecord && res.previousBest ? ` · record: ${res.previousBest.toLocaleString('it-IT')}` : ''}</p>
-    ${win && !champRun && run.position > 1 && v2Gap ? `<button class="primary big retrybig gapretry" id="resagain" type="button"><span>RIPROVA SUBITO<small>ti mancano ${v2Gap.t.toFixed(1).replace('.', ',')} s per battere ${v2Gap.n.charAt(0) + v2Gap.n.slice(1).toLowerCase()}</small></span>${icon('chevrons')}</button>` : ''}${C.enabled() && score > 0 && !C.getNick() ? '<div class="groupres gtop" id="groupres"></div>' : ''}${ghostChallengeHTML(score, true)}
-    ${pushAskHTML(win, score)}
     <div class="resultstats">
       <div><b>${run.caps}</b><small>BIRRE</small></div>
       ${ice ? `<div><b>${driftCount}</b><small>DERAPATE</small></div><div><b>${driftBest.toLocaleString('it-IT')}</b><small>LA PIÙ BELLA</small></div><div><b>${Math.round(driftM)} m</b><small>DI TRAVERSO</small></div>` : `<div><b>${run.jumps}</b><small>${NEXT_PISTA[mode] !== undefined ? 'TRONCHI' : 'SALTI'}</small></div>`}
@@ -3882,10 +3887,15 @@ function renderResult(win, res, reason = '', timeBonus = 0) {
       ${leap || ice ? '' : `<div><b>${run.hits}</b><small>CADUTE</small></div>`}
       <div><b>${win ? elapsed.toFixed(1).replace('.', ',') + 's' : Math.floor(course / GAME_LENGTH * 100) + '%'}</b><small>${win ? 'TEMPO' : 'PERCORSO'}</small></div>
     </div>
+    ${momentiHTML()}
+    ${C.isEdt() || !win || champRun ? '' : '<button class="primary big sfidabtn" id="sfidaamico" type="button"><span>SFIDA UN AMICO</span><small>mandagli il tuo punteggio da battere</small></button>'}   <!-- v214 · sfida e pilota sotto il punteggio -->
+    ${!C.isEdt() && !isCustom() ? `<button class="secondary rescustom" id="rescustom" type="button">${icon('helmet')} CREA IL TUO PILOTA <small>casco, nome e numero: in classifica ci vai tu</small></button>` : ''}
+    ${gev && !win ? gevVerbale() : ''}<p class="resulttext">${gev && win ? '<b>Niente verbali, più boccali!</b> ' : ''}${whoRan()} ${gev && !win ? `è stato fermato dalle GEV al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso.` : win ? `è arrivato al rifugio in <b>${elapsed.toFixed(1).replace('.', ',')} s</b>${timeBonus ? ` · bonus tempo +${timeBonus.toLocaleString('it-IT')}` : ''}.` : reason === 'time' ? `si è fermato al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso. Al rifugio hanno già chiuso la cucina.` : fresh ? 'ci ha provato fino all’ultimo: al prossimo giro va meglio, gli ostacoli ormai li conosci.' : 'ci ha creduto fino all’ultimo. “Dopo migliora”, dicevano.'}
+      ${ice ? iceTable(win) : ''}${run.position && !ice ? `<br>🏁 <b>${run.position}° su ${rivals.length + 1}</b> nel gruppo${run.position === 1 && win ? ' · primo al rifugio +500' : ''}${run.shortcuts ? ' · ' + run.shortcuts + (fresh ? (run.shortcuts > 1 ? ' scorciatoie' : ' scorciatoia') : (run.shortcuts > 1 ? ' tagli' : ' taglio') + ' di Angelo') : ''}` : ''}      ${res.position ? `<br><b>${res.position}° su questo telefono</b>` : ''}${!leap && !ice ? (run.hits ? `<br>💥 <b>${run.hits} ${run.hits > 1 ? 'cadute' : 'caduta'}</b>${run.fallLine ? ' · «' + run.fallLine + '»' : ''}` : win ? '<br>💥 <b>Zero cadute</b>: giro pulito, roba rara.' : '') : ''}${earsPermanent ? '<br>🐰 Finito con le orecchie da coniglio (più di 3 errori).' : ''}${run.ghostRecord ? '<br>👻 Miglior tempo al rifugio: ' + run.finishTime.toFixed(1).replace('.', ',') + ' s — il tuo fantasma ti aspetta al prossimo giro.' : ''}${!res.isRecord && res.previousBest ? ` · record: ${res.previousBest.toLocaleString('it-IT')}` : ''}</p>
+    ${win && !champRun && run.position > 1 && v2Gap ? `<button class="primary big retrybig gapretry" id="resagain" type="button"><span>RIPROVA SUBITO<small>ti mancano ${v2Gap.t.toFixed(1).replace('.', ',')} s per battere ${v2Gap.n.charAt(0) + v2Gap.n.slice(1).toLowerCase()}</small></span>${icon('chevrons')}</button>` : ''}${C.enabled() && score > 0 && !C.getNick() ? '<div class="groupres gtop" id="groupres"></div>' : ''}${ghostChallengeHTML(score, true)}
+    ${pushAskHTML(win, score)}
     ${nextTrackHTML(win)}
     ${resNudges([vipResHTML(res), schoolResHTML(win, res), sukaResHTML(win), champResHTML(res.champ), starResHTML(res), edtNudgeHTML(), tomorrowHTML(), installNudgeHTML(win), shopNudgeHTML()])}
-    ${res.weeklyDone?.length ? `<div class="donelist weeklydone">${res.weeklyDone.map(c => `<div><span>🗓 MISSIONE DELLA SETTIMANA: ${c.text}</span><b>+${c.beers} 🍺</b></div>`).join('')}</div>` : ''}
-    ${res.completed.length ? `<div class="donelist">${res.completed.map(c => `<div><span>✔ ${c.text}</span><b>+${c.xp} XP</b></div>`).join('')}</div>` : ''}
     <div class="loot">
       ${run.fitBonus ? `<div class="derbywin fitwin">🎯 <span>MOTO GIUSTA PER QUESTO PERCORSO: ${P.currentBike().name}</span><b>+${run.fitBonus.toLocaleString('it-IT')} punti</b></div>` : ''}
       ${res.seasonGift ? `<div class="derbywin s11win">🎁 <span>REGALO DELLA STAGIONE 11: MAGLIA «STAGIONE 11» (la trovi nel garage)</span><b>+${res.seasonGift.beers} 🍺</b></div>` : ''}
@@ -3893,8 +3903,12 @@ function renderResult(win, res, reason = '', timeBonus = 0) {
       <div class="beerline">🍺 <b>+${res.beersEarned}</b> birre portate al rifugio${res.weeklyX2 ? ' <em class="wkx2">🔥 ×2 PERCORSO DELLA SETTIMANA</em>' : ''} <small>in cassa: ${res.wallet} 🍺</small></div>
       ${res.prize ? `<div class="prize"><span class="pi">${res.prize.icon}</span><span><small>PREMIO DEL RIFUGIO</small><b>${res.prize.name}${res.prize.amount ? ' +' + res.prize.amount + ' 🍺' : ''}</b>${res.prize.amount ? '' : '<em>' + res.prize.desc + ' (prossimo giro)</em>'}</span></div>` : `<div class="noprize">Arriva al rifugio per vincere un premio.</div>`}
     </div>
+    <details class="resxp"${res.after.level > res.before.level ? ' open' : ''}><summary>${icon('chevrons')} +${xpTotal} XP${res.completed.length + (res.weeklyDone?.length || 0) ? ' · ' + (res.completed.length + (res.weeklyDone?.length || 0)) + ' missioni compiute' : ''}${res.after.level > res.before.level ? ' · LIVELLO ' + res.after.level + '!' : ''}</summary>   <!-- v214 · missioni e XP chiusi: risultati piu' corti -->
+    ${res.weeklyDone?.length ? `<div class="donelist weeklydone">${res.weeklyDone.map(c => `<div><span>🗓 MISSIONE DELLA SETTIMANA: ${c.text}</span><b>+${c.beers} 🍺</b></div>`).join('')}</div>` : ''}
+    ${res.completed.length ? `<div class="donelist">${res.completed.map(c => `<div><span>✔ ${c.text}</span><b>+${c.xp} XP</b></div>`).join('')}</div>` : ''}
     <div class="xpline">+${xpTotal} XP ${res.after.level > res.before.level ? `· <b class="lvup">LIVELLO ${res.after.level}: ${res.after.grade.toUpperCase()}!</b>` : ''}</div>
     ${levelBar(res.after)}
+    </details>
     ${res.after.level > res.before.level ? P.SHOWN().filter(m => m.unlock > res.before.level && m.unlock <= res.after.level).map(m => `<div class="unlock track"><i class="ic-holder">🏁</i><span>NUOVO PERCORSO SBLOCCATO: <b>${m.name}</b></span></div>`).join('') : ''}
     ${(res.trophiesNew || []).map(t => `<div class="unlock trophy"><i class="ic-holder">${t.icon}</i><span>NUOVO TROFEO: <b>${t.name}</b> · ${t.desc}</span></div>`).join('')}
     ${res.unlocked.map(l => `<div class="unlock"><i style="--a:${l.plastic};--b:${l.accent}"></i><span>NUOVA LIVREA SBLOCCATA: <b>${l.name}</b> · sceglila nel garage</span></div>`).join('')}
@@ -4537,7 +4551,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 213;   // v213 · ruota davanti che in derapata scappava di lato e finiva sotto il ghiaccio; avversari che sul telefono a volte non comparivano (moto che non si caricava: ora riprova e alla fine usa la EDT 250) (next 202) · v212 · pista 3D: tutti i cartelli rifatti in 3D (tavola con spessore, cornice, pali e plinto) e messi prima: bivio prima del bivio, triangolo 50 m prima delle curve secche, alberi tolti davanti (next 201)   // v211 · pista 3D, dai giri registrati del Gabbah: tronchi spostati dove si vedono (non piu' dietro le curve) con paletti a strisce, avversari che non si compenetrano e ti girano attorno se cadi, fantasma e avversari che non coprono la camera, foglie che si aprono attorno al pilota, aiuto contro gli alberi del bordo in Facile e Normale, notte meno buia, paletti nel deserto, bandiera SPOSO piu' piccola, tasti piu' visibili sulla neve, pali del ristoro Vietnam fino a terra, frecce sulle curve secche, rimesso in pista se resti incastrato fuori, camera che non entra nei cespugli, via i rami a mezz'aria, scuola con le frecce da PC, prato senza quadretti, braccia dei piloti distese verso il manubrio (niente piu' mantide) (next 200)   // v210 · pista 3D: tronchi di traverso con la corteccia vera (prima sembravano sbarre nere), cespugli del bosco piu' verdi che spariscono prima vicino alla camera (next 199)   // v209 · Radio EDT: 3 canzoni nuove del GaBbAH (Christmas Madness 2, Christmas Madness Irish, The Saviour); a Christmas Madness ogni giro una delle tre di Natale, al Leventino Vietnam The Saviour (next 198)   // v208 · telefono in verticale, tablet e PC: inquadratura piu' larga in verticale, tasti e scritte in proporzione su tablet e PC, da PC con la tastiera niente tasti a schermo, fantasma con lo scheletro, menu piu' largo sul tablet, in orizzontale Garage/Officina/Classifica/Missioni sotto Accendi, scena dietro al menu piu' leggera, prato a chiazze (next 197)   // v207 · guida nuova (next 196): i rami sul sentiero rifatti, legno vero e foglie verdi   // v206 · guida nuova (next 195): alberi vicini che si sfumano morbidi invece dei puntini che sfarfallavano   // v205 · guida nuova (next 194): gli avversari non escono dal sentiero per farti passare e non ti stringono quando sei affiancato   // v204 · guida nuova (next 193): grafica (colore da cinema, ombre anche sui telefoni lenti, ombre sotto avversari e alberi, polvere degli avversari, bordi scuriti) e braccia del pilota e degli avversari non piu' da mantide   // v203 · guida nuova (next 192): sterzo ancora piu pronto, torna il tasto IMPENNA sopra il FRENO   // v202 · guida nuova (next 191): camera che non finisce dietro i tronchi, moto che non si compenetrano, sterzo piu pronto   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
+const GAME_VERSION = 214;   // v214 · analisi del 18/12: istruzioni nuove, menu piu' corto, benvenuto in orizzontale e su PC, posizione grande in gara, joypad, deserto leggibile, salti meno esagerati, foto dei momenti del giro (next 203) ·   // v213 · ruota davanti che in derapata scappava di lato e finiva sotto il ghiaccio; avversari che sul telefono a volte non comparivano (moto che non si caricava: ora riprova e alla fine usa la EDT 250) (next 202) · v212 · pista 3D: tutti i cartelli rifatti in 3D (tavola con spessore, cornice, pali e plinto) e messi prima: bivio prima del bivio, triangolo 50 m prima delle curve secche, alberi tolti davanti (next 201)   // v211 · pista 3D, dai giri registrati del Gabbah: tronchi spostati dove si vedono (non piu' dietro le curve) con paletti a strisce, avversari che non si compenetrano e ti girano attorno se cadi, fantasma e avversari che non coprono la camera, foglie che si aprono attorno al pilota, aiuto contro gli alberi del bordo in Facile e Normale, notte meno buia, paletti nel deserto, bandiera SPOSO piu' piccola, tasti piu' visibili sulla neve, pali del ristoro Vietnam fino a terra, frecce sulle curve secche, rimesso in pista se resti incastrato fuori, camera che non entra nei cespugli, via i rami a mezz'aria, scuola con le frecce da PC, prato senza quadretti, braccia dei piloti distese verso il manubrio (niente piu' mantide) (next 200)   // v210 · pista 3D: tronchi di traverso con la corteccia vera (prima sembravano sbarre nere), cespugli del bosco piu' verdi che spariscono prima vicino alla camera (next 199)   // v209 · Radio EDT: 3 canzoni nuove del GaBbAH (Christmas Madness 2, Christmas Madness Irish, The Saviour); a Christmas Madness ogni giro una delle tre di Natale, al Leventino Vietnam The Saviour (next 198)   // v208 · telefono in verticale, tablet e PC: inquadratura piu' larga in verticale, tasti e scritte in proporzione su tablet e PC, da PC con la tastiera niente tasti a schermo, fantasma con lo scheletro, menu piu' largo sul tablet, in orizzontale Garage/Officina/Classifica/Missioni sotto Accendi, scena dietro al menu piu' leggera, prato a chiazze (next 197)   // v207 · guida nuova (next 196): i rami sul sentiero rifatti, legno vero e foglie verdi   // v206 · guida nuova (next 195): alberi vicini che si sfumano morbidi invece dei puntini che sfarfallavano   // v205 · guida nuova (next 194): gli avversari non escono dal sentiero per farti passare e non ti stringono quando sei affiancato   // v204 · guida nuova (next 193): grafica (colore da cinema, ombre anche sui telefoni lenti, ombre sotto avversari e alberi, polvere degli avversari, bordi scuriti) e braccia del pilota e degli avversari non piu' da mantide   // v203 · guida nuova (next 192): sterzo ancora piu pronto, torna il tasto IMPENNA sopra il FRENO   // v202 · guida nuova (next 191): camera che non finisce dietro i tronchi, moto che non si compenetrano, sterzo piu pronto   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
@@ -5253,6 +5267,16 @@ function v2Photo(u) { const c = $('canvas'), g = $('game'); if (!c || !g) return
 function v2Order(c0, ord) { const free = c0.rivals.slice(), mp = {}; for (const n of ord) if (n !== '__me') { const k = free.findIndex(x => x.toUpperCase() === n); if (k >= 0) mp[n] = free.splice(k, 1)[0]; } for (const n of ord) if (n !== '__me' && !mp[n] && free.length) mp[n] = free.shift(); const out = ord.map(n => n === '__me' ? n : mp[n]).filter(Boolean); for (const n of free) out.push(n); if (!out.includes('__me')) out.push('__me'); return out; }   // v2 · campionato: l'ordine d'arrivo vero della pista 3D
 const NEXT_BIKE = { edt250: 'enduro', gp125: 'hard300', trial: 'trial', ts300: 'hard300', mulo450: 'enduro', vintage: 'vintage', boanal: 'adventure', electric: 'electric', dakar: 'dakar', factory: 'dakar', pitbike: 'pitbike', bestia: 'bestia', fakedomi: 'fakedomi', hard300: 'hard300', shadow: 'shadow', analk: 'analk', purcello: 'purcello', domiangelo: 'domiangelo', ktmmiti: 'ktmmiti', xr600: 'xr600', dr350: 'dr350', harleyjohn: 'harleyjohn', vstronz: 'vstronz', rx50: 'rx50' };
 let nextRes = null, nextFrame = null, nextCfg = '';
+// v214 · I MOMENTI DEL GIRO: le foto del salto piu' lungo e della caduta piu' veloce scattate nella pista 3D, nei risultati con il tasto per mandarle nel gruppo
+
+function momentiHTML() { if (!v2Momenti.length) return ''; return `<div class="momenti"><div class="momhead">📸 I MOMENTI DEL GIRO</div><div class="momgrid">${v2Momenti.map((m, i) => `<figure>${m.url ? `<video src="${m.url}" poster="${m.img}" autoplay loop muted playsinline></video>` : `<img src="${m.img}" alt="${m.t}">`}<button class="primary momshare" type="button" data-mom="${i}"><span>📲 ${m.url ? 'MANDA IL VIDEO' : 'MANDALA'} NEL GRUPPO</span></button></figure>`).join('')}</div></div>`; }
+document.addEventListener('click', async e => { const b = e.target.closest?.('.momshare'); if (!b) return; const m = v2Momenti[+b.dataset.mom]; if (!m) return; A.sfx?.click?.();
+  const text = (m.k === 'caduta' ? '💥 ' + m.t + ' su Giro Easy… tranquilli, è un giro easy! ' : '🚀 ' + m.t + ' su Giro Easy! Fai di meglio: ') + publicGameURL;
+  let file = null; try { if (m.vid) { const ext = /mp4/.test(m.vid.type) ? 'mp4' : 'webm'; file = new File([m.vid], 'giro-easy-' + m.k + '.' + ext, { type: m.vid.type }); } else { const bl = await (await fetch(m.img)).blob(); file = new File([bl], 'giro-easy-' + m.k + '.jpg', { type: 'image/jpeg' }); } } catch {}
+  for (const data of file ? [{ files: [file], text }, { files: [file] }] : []) { if (!navigator.share || !navigator.canShare?.(data)) continue; try { await navigator.share(data); return; } catch (er) { if (er?.name === 'AbortError') return; } }
+  const a = document.createElement('a'); a.href = m.url || m.img; a.download = file ? file.name : 'giro-easy-' + m.k + '.jpg'; document.body.appendChild(a); a.click(); a.remove();
+  toast(m.url ? '💾 VIDEO SALVATO: SCEGLI IL GRUPPO E ALLEGALO DALLA GALLERIA' : '💾 FOTO SALVATA: SCEGLI IL GRUPPO E ALLEGALA DALLA GALLERIA', 'green');
+  setTimeout(() => { const w = document.createElement('a'); w.href = waLink(text); w.target = '_blank'; w.rel = 'noopener'; document.body.appendChild(w); w.click(); w.remove(); }, 1200); });
 let v2Gap = null;   // v171 · quanto manca per battere chi ti e' arrivato davanti
 // v181 · SCHERMO BLOCCATO IN GARA: si guida inclinando il telefono, e con la rotazione automatica lo schermo girava da verticale a orizzontale.
 // Al via si blocca nella posizione in cui tieni il telefono e si sblocca all'arrivo. Funziona su Android (app e browser a schermo intero);
@@ -5302,7 +5326,7 @@ function startNext() {
   nextFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b0c0b';
   nextFrame.src = 'next/index.html?' + q; host.appendChild(nextFrame); nextFrame.focus();
 }
-function endNext(d) { unlockScreen();
+function endNext(d) { unlockScreen(); v2Momenti.forEach(m => m.url && URL.revokeObjectURL(m.url)); v2Momenti = Array.isArray(d.momenti) ? d.momenti.filter(m => m && typeof m.img === 'string' && m.img.startsWith('data:image/jpeg')).slice(0, 3) : []; v2Momenti.forEach(m => { if (!(m.vid instanceof Blob)) delete m.vid; else m.url = URL.createObjectURL(m.vid); });
   const win = d.t === 'edt-next-run' && !d.fermato;   // Anti-GEV: fermato dalle guardie = giro perso, con verbale e multa
   nextRes = { pos: win ? d.pos | 0 : 0, ord: Array.isArray(d.ord) && d.ord.length > 1 ? d.ord : null };
   v2Gap = win && d.gapN && +d.gapT > 0 ? { n: String(d.gapN), t: +d.gapT } : null; if (win && (d.pos | 0) === 1) { try { localStorage.setItem('edt-v2-primi', String((Number(localStorage.getItem('edt-v2-primi')) || 0) + 1)); } catch {} }   // v171

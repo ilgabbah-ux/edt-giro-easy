@@ -1740,9 +1740,12 @@ aside#hub { gap: 10px; }
   .welcome .eyebrow, .welcome .title, .welcome .wlead { grid-column: 1; }
   .welcome .title { font-size: 40px; }
   .welcome .wlead { font-size: 14px; }
-  .welcome #wcustom { grid-column: 2; grid-row: 1 / span 2; margin-top: 0; align-self: end; }
-  .welcome #wplay { grid-column: 2; grid-row: 3; }
-  .welcome .wvideo { grid-column: 2; grid-row: 4; }
+  /* v214 · a destra in fila: TOCCA E PARTI in alto, sotto scuola, crea il pilota e video; a sinistra titolo, descrizione e "riprendi il tuo nome" */
+  .welcome .eyebrow { grid-row: 1; } .welcome .title { grid-row: 2; } .welcome .wlead { grid-row: 3; } .welcome .wback { grid-column: 1; grid-row: 4 / span 3; margin-top: 6px; }
+  .welcome #wplay { grid-column: 2; grid-row: 1 / span 2; align-self: end; margin-top: 0; }
+  .welcome #wskip { grid-column: 2; grid-row: 3; margin: 4px auto 0; }
+  .welcome #wcustom { grid-column: 2; grid-row: 4; margin: 4px auto 0; align-self: start; }
+  .welcome .wvideo { grid-column: 2; grid-row: 5; }
 }
 /* v109.4 · telefono in orizzontale, conto alla rovescia: "come si guida" a sinistra, cartolina del percorso a destra */
 @media (max-height: 520px) and (orientation: landscape), (orientation: landscape) and (pointer: coarse) and (max-height: 620px) {
@@ -2099,8 +2102,8 @@ aside#hub { gap: 10px; }
 .nexttrack span { display: flex; flex-direction: column; gap: 2px; flex: 1; } .nexttrack small { font: 800 10px var(--ui); letter-spacing: 2px; color: var(--y); }
 .nexttrack b { font: italic 400 22px/1 var(--display); text-transform: uppercase; } .nexttrack em { font: 600 12px var(--ui); font-style: normal; color: #cdbfa9; }
 .nexttrack > svg { width: 22px; height: 22px; color: var(--y); flex: none; }
-.resmore { margin: 8px 0; } .resmore > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: #ffffff0d; font: 800 12px var(--ui); letter-spacing: 1.5px; color: #e9dccb; }
-.resmore > summary::-webkit-details-marker { display: none; } .resmore > summary svg { width: 14px; height: 14px; transition: transform .2s; } .resmore[open] > summary svg { transform: rotate(90deg); }
+.resmore, .resxp { margin: 8px 0; } .resmore > summary, .resxp > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 9px 12px; background: #ffffff0d; font: 800 12px var(--ui); letter-spacing: 1.5px; color: #e9dccb; }
+.resmore > summary::-webkit-details-marker, .resxp > summary::-webkit-details-marker { display: none; } .resmore > summary svg, .resxp > summary svg { width: 14px; height: 14px; transition: transform .2s; } .resmore[open] > summary svg, .resxp[open] > summary svg { transform: rotate(90deg); }
 /* v146 · menu in tre parti: GIOCA (in alto), OGGI, SFIDE ED EXTRA */
 .hsec { display: flex; align-items: center; gap: 8px; margin: 22px 0 6px; font: 800 12px var(--ui); letter-spacing: 3px; color: var(--y); text-transform: uppercase; }
 .hsec::after { content: ''; flex: 1; height: 2px; background: linear-gradient(90deg, #ffcf1666, transparent); }
@@ -2340,3 +2343,33 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 @media (orientation: portrait) and (min-width: 700px) and (min-height: 900px) {
   .card { width: min(740px, 94%); } .card p, .card small { font-size: 106%; }
 }
+
+/* v214 · missioni del pilota nuovo chiuse: una riga con la prossima missione, si aprono toccando */
+.starter > summary { list-style: none; cursor: pointer; flex-wrap: wrap; row-gap: 4px; }
+.starter > summary::-webkit-details-marker { display: none; }
+.starter .stnext { flex-basis: 100%; display: flex; align-items: center; gap: 8px; font: 600 14px var(--ui); color: #e9e6dc; }
+.starter .stnext svg { width: 18px; height: 18px; flex: none; color: var(--y); }
+.starter .stnext i { margin-left: auto; font-style: normal; color: var(--y); font-size: 20px; transition: transform .2s; }
+.starter[open] .stnext { display: none; }
+/* v214 · PC e tablet in orizzontale: il benvenuto su due colonne (prima tutto a sinistra, meta' schermo vuota e l'ultima riga tagliata) */
+@media (orientation: landscape) and (min-width: 900px) and (min-height: 621px) {
+  .card:has(> .welcome) { width: min(960px, 96%); }
+  .welcome .title { font-size: clamp(48px, 5.4vw, 76px); }
+  .welcome { grid-template-columns: minmax(0, 1.15fr) minmax(300px, .85fr); column-gap: 40px; row-gap: 10px; align-items: center; align-content: center; min-height: 100%; }
+  .welcome .menushield, .welcome .eyebrow, .welcome .title, .welcome .wlead, .welcome .wfacts { grid-column: 1; }
+  .welcome .menushield { grid-row: 1; } .welcome .eyebrow { grid-row: 2; } .welcome .title { grid-row: 3; } .welcome .wlead { grid-row: 4; } .welcome .wfacts { grid-row: 5 / span 2; align-self: start; }
+  .welcome #wplay { grid-column: 2; grid-row: 2 / span 2; align-self: end; margin-top: 0; }
+  .welcome #wskip { grid-column: 2; grid-row: 4; max-width: none; align-self: start; }
+  .welcome #wcustom { grid-column: 2; grid-row: 5; max-width: none; margin: 0; align-self: start; }
+  .welcome .wvideo { grid-column: 2; grid-row: 6; align-self: start; }
+  .welcome .wback { grid-column: 1 / -1; grid-row: 7; }
+}
+
+/* v214 · i momenti del giro nei risultati */
+.momenti { margin: 12px 0; padding: 10px 12px 12px; background: #15160fe8; border-left: 4px solid var(--y); }
+.momhead { font: 800 12px var(--ui); letter-spacing: 2px; color: var(--y); margin-bottom: 8px; }
+.momgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.momgrid figure { margin: 0; display: grid; gap: 6px; }
+.momgrid img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; display: block; border: 2px solid #ffffff22; }
+.momgrid .momshare { width: 100%; margin: 0; min-height: 42px; font-size: 12px; padding: 6px 4px; }
+.momgrid video { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; display: block; border: 2px solid #ffffff22; background: #000; }
