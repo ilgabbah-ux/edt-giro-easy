@@ -1985,6 +1985,79 @@ export function createWorld(canvas) {
     return { refresh() { key = ''; }, spin(v) { ang += v; } };
   }
 
+  // v216 · vetrina del menu: la tua moto (col pilota e la livrea) che gira su un podio di terra con l'anello giallo e nero,
+  // tronchi e sassi intorno. Il canvas è trasparente: dietro c'è la foto del percorso (CSS), così resta nitida.
+  function makeStage(cv, opts = {}) {
+    if (!cv) return null;
+    let r2;
+    try { r2 = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' }); } catch { return null; }
+    r2.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r2.outputColorSpace = T.SRGBColorSpace; r2.toneMapping = T.ACESFilmicToneMapping; r2.toneMappingExposure = 1.2;
+    r2.shadowMap.enabled = true; r2.shadowMap.type = T.PCFSoftShadowMap;
+    const sc = new T.Scene();
+    const hemi = new T.HemisphereLight('#fff6e8', '#4a3a28', 2); sc.add(hemi);
+    const sun = new T.DirectionalLight('#fff0d0', 3.2); sun.position.set(-3, 7, 4); sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, { left: -3.5, right: 3.5, top: 3.5, bottom: -3.5, near: .5, far: 20 }); sun.shadow.bias = -.0006; sun.shadow.normalBias = .02; sc.add(sun);
+    const rim = new T.DirectionalLight('#ffd400', 1.3); rim.position.set(4, 2.5, -4); sc.add(rim);
+    const cam = new T.PerspectiveCamera(30, 1, .1, 80);
+    // podio
+    const dirtT = texLoader.load('img/tex/trail_d.webp'); dirtT.colorSpace = T.SRGBColorSpace; dirtT.wrapS = dirtT.wrapT = T.RepeatWrapping; dirtT.repeat.set(1.6, 1.6);
+    const dMat = new T.MeshStandardMaterial({ map: dirtT, roughness: .95 });
+    const pod = new T.Mesh(new T.CylinderGeometry(1.75, 1.95, .26, 56), dMat); pod.position.y = -.13; pod.receiveShadow = true; pod.castShadow = true; sc.add(pod);
+    const hz = document.createElement('canvas'); hz.width = 512; hz.height = 32;
+    { const x = hz.getContext('2d'); x.fillStyle = '#111'; x.fillRect(0, 0, 512, 32); x.fillStyle = '#ffd400'; for (let i = -2; i < 40; i++) { x.beginPath(); x.moveTo(i * 16, 32); x.lineTo(i * 16 + 8, 32); x.lineTo(i * 16 + 20, 0); x.lineTo(i * 16 + 12, 0); x.fill(); } }
+    const hzT = new T.CanvasTexture(hz); hzT.wrapS = T.RepeatWrapping; hzT.repeat.x = 5; hzT.colorSpace = T.SRGBColorSpace;
+    const ring = new T.Mesh(new T.CylinderGeometry(1.965, 1.98, .1, 56, 1, true), new T.MeshStandardMaterial({ map: hzT, roughness: .5, emissive: '#332a00', emissiveMap: hzT })); ring.position.y = -.12; sc.add(ring);
+    const shadowCatcher = new T.Mesh(new T.CircleGeometry(4.5, 40), new T.ShadowMaterial({ opacity: .35 })); shadowCatcher.rotation.x = -Math.PI / 2; shadowCatcher.position.y = -.26; shadowCatcher.receiveShadow = true; sc.add(shadowCatcher);
+    const logMat = new T.MeshStandardMaterial({ color: '#6b4a2c', roughness: 1 }), endMat = new T.MeshStandardMaterial({ color: '#c8a070', roughness: 1 });
+    const props = new T.Group(); sc.add(props);
+    for (const [x, z, r, l, ry] of [[-2.55, .5, .2, 1.8, .5], [-2.35, 1.1, .14, 1.3, .9], [2.6, -.9, .21, 1.7, -.4]]) { const g = new T.Mesh(new T.CylinderGeometry(r, r * 1.05, l, 12), [logMat, endMat, endMat]); g.rotation.set(0, ry, Math.PI / 2); g.position.set(x, r - .26, z); g.castShadow = true; props.add(g); }
+    const rockMat = new T.MeshStandardMaterial({ color: '#9a9284', roughness: .9, flatShading: true });
+    for (let i = 0; i < 7; i++) { const a = i * 2.39 + .4, rr = 2.3 + (i % 3) * .35, sz = .12 + (i * 37 % 10) / 45; const m = new T.Mesh(new T.DodecahedronGeometry(sz, 0), rockMat); m.position.set(Math.cos(a) * rr, sz * .35 - .26, Math.sin(a) * rr); m.rotation.set(i, i * 2, 0); m.scale.y = .7; m.castShadow = true; props.add(m); }
+    if (opts.bare) { pod.visible = ring.visible = props.visible = false; shadowCatcher.position.y = .002; shadowCatcher.material.opacity = .5; }   // v216 · solo la moto, senza podio
+    const holder = new T.Group(); sc.add(holder);
+    let key = '', model = null, ang = 0, vis = true, raf = 0, last = 0, spinV = 0, fit = 1, look = '';
+    const hideMats = new Set([flameMat, flameCore.material, magnetAura.material, auraMaterial]);
+    function rebuild() {
+      if (model) holder.remove(model);
+      model = bike.clone(true); model.position.set(0, 0, 0); model.rotation.set(0, 0, 0); model.scale.copy(bike.scale); model.visible = true;
+      model.traverse(o => { if (o.name === 'fx' || (o.material && hideMats.has(baseMat(o.material)))) o.visible = false; });
+      const sk = []; model.traverse(o => { if (o.isSkinnedMesh) sk.push(o); });
+      for (const o of sk) { const m = new T.Mesh(o.geometry, o.material); m.position.copy(o.position); m.quaternion.copy(o.quaternion); m.scale.copy(o.scale); o.parent.add(m); o.removeFromParent(); }
+      model.traverse(o => { if (o.isMesh && o.visible) o.castShadow = true; });
+      holder.add(model);
+      const bb = new T.Box3().setFromObject(model); fit = Math.max(1.6, bb.max.y - bb.min.y, (bb.max.x - bb.min.x) * .8, (bb.max.z - bb.min.z) * .8);
+    }
+    function setLook(k) {   // terra, ghiaccio, sabbia, fango o neve sotto la moto
+      if (k === look) return; look = k;
+      const c = { ice: '#dfeaff', des: '#f0c890', mud: '#8a7058', snow: '#f4f6ff', night: '#6a6a78' }[k] || '#ffffff';
+      dMat.color.set(c); rockMat.color.set(k === 'des' ? '#c89a68' : k === 'snow' || k === 'ice' ? '#d8dde6' : '#9a9284');
+      for (const g of props.children) if (g.material === rockMat) g.visible = true; else g.visible = k !== 'des' && k !== 'ice';
+      hemi.intensity = k === 'night' ? 1.2 : 2; sun.intensity = k === 'night' ? 1.6 : 3.2;
+    }
+    function tick(t) {
+      raf = 0; if (!vis || document.hidden) return;
+      if (t - last > 30) {
+        const dt = Math.min(.1, (t - last) / 1000); last = t;
+        const k = customKey + '|' + liveryKey + '|' + decalKey; if (k !== key) { key = k; rebuild(); }
+        const w = cv.clientWidth, h = cv.clientHeight;
+        if (w && h && (cv.width !== Math.round(w * r2.getPixelRatio()) || cv.height !== Math.round(h * r2.getPixelRatio()))) { r2.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); }
+        // la moto (circa 2,3 m col podio) occupa ~70% del lato corto del canvas
+        const vfov = cam.fov * Math.PI / 180, need = cam.aspect < 1.25 ? fit * 1.3 / cam.aspect : fit * .98;
+        const d = Math.max(2.4, need / (2 * Math.tan(vfov / 2)) + fit * .3);
+        cam.position.set(Math.sin(.62) * d, d * .26, Math.cos(.62) * d); cam.lookAt(0, fit * .3, 0);
+        spinV *= .93; ang += spinV + dt * .22;
+        holder.rotation.y = 2.17 + ang;
+        r2.render(sc, cam);
+      }
+      raf = requestAnimationFrame(tick);
+    }
+    const wake = () => { if (vis && !raf && !document.hidden) raf = requestAnimationFrame(tick); };
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { vis = es[0].isIntersecting; wake(); }).observe(cv);
+    document.addEventListener('visibilitychange', wake);
+    raf = requestAnimationFrame(tick);
+    return { refresh() { key = ''; }, spin(v) { spinV = v; ang += v; }, setLook, wake };
+  }
+
   // ---------- Ostacoli, tappi e power-up ----------
   const capTexture = (() => {
     const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
@@ -3882,5 +3955,5 @@ export function createWorld(canvas) {
       if (k === 0) delete m.userData.c0;
     } });
   }
-  return { setMud: v => { dyn.mud = v; mudU.value = v; }, resize, render, renderer, scene, camera, bike, presets: PRESETS, setDirt, makePreview, setGustaFace, preloadObstacles, warmUp, setLite, isLite: () => lite, isUltra: () => bigScreen() || quality >= 4, perfInfo, resetPerf, dbg: DBG, set onAutoLite(f) { onAutoLite = f; } };
+  return { setMud: v => { dyn.mud = v; mudU.value = v; }, resize, render, renderer, scene, camera, bike, presets: PRESETS, setDirt, makePreview, makeStage, setGustaFace, preloadObstacles, warmUp, setLite, isLite: () => lite, isUltra: () => bigScreen() || quality >= 4, perfInfo, resetPerf, dbg: DBG, set onAutoLite(f) { onAutoLite = f; } };
 }

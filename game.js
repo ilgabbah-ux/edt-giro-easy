@@ -40,10 +40,11 @@ import('./piloti.js?v=8bcd4edd').then(m => {
 // v151 · il 3D si carica DOPO che la home è a schermo: chi apre il link vede subito il tasto per partire
 let worldP = null;
 function bootWorld() {
-  return worldP || (worldP = import('./scene3d.js?v=85d4d21a').then(({ createWorld }) => {
+  return worldP || (worldP = import('./scene3d.js?v=f1d3a8d2').then(({ createWorld }) => {
     try { world = createWorld(canvas); window.__world = world; } catch (e) { worldError = e; console.error('3D non disponibile', e); return; }
     world.onAutoLite = () => setTimeout(() => toast('⚙ GRAFICA LEGGERA ACCESA DA SOLA PER ANDARE PIÙ FLUIDO · LA TOGLI DALLE IMPOSTAZIONI', 'green'), 0);
     try { preview = world.makePreview?.(document.getElementById('bikepreview')); } catch (e) { console.warn('anteprima moto non disponibile', e); }
+    try { mountStage(); } catch (e) { console.warn('vetrina 3D non disponibile', e); }   // v216
     if (FOTO.gusta) world.setGustaFace?.(FOTO.gusta);
   }).catch(e => { worldError = e; console.error('3D non disponibile', e); }));
 }
@@ -3184,7 +3185,7 @@ function frame(t) {
   pollPad();
   if (replay) { replayStep(dt); mudFx.update(dt); requestAnimationFrame(frame); return; }
   if (clip) { clipStep(dt); mudFx.update(dt); requestAnimationFrame(frame); return; }
-  if ((state === 'ready' || state === 'ended') && !diagStamps && !perfOn) { if (t - menuT < (!gameVis ? 500 : ovEl.classList.contains('hidden') ? 48 : 125)) { last = t - dt * 1000; requestAnimationFrame(frame); return; } menuT = t; }
+  if ((state === 'ready' || state === 'ended') && !diagStamps && !perfOn) { if (t - menuT < (gameVis ? 48 : 500)) { last = t - dt * 1000; requestAnimationFrame(frame); return; } menuT = t; }
   const pa = performance.now();
   update(dt);
   mudFx.update(dt);
@@ -3677,6 +3678,37 @@ function xmasChipHTML() {
   const sub = P.xmasDouble() ? '<b>STASERA PUNTI DOPPI</b> · è la notte della Madness' : days > 0 ? `mancano <b>${days} ${days === 1 ? 'giorno' : 'giorni'}</b> alla notte del 21: punti doppi` : 'fino all’Epifania · Re del Natale in classifica';
   return `<button type="button" class="xmaschip" id="xmaschip">${icon('gift')}<span><small>EVENTO DI NATALE</small><b>CHRISTMAS MADNESS</b><em>${sub}</em></span>${icon('chevrons')}</button>`;
 }
+// v216 · idea 2 del Gabbah: i percorsi come carte in 3D che scorrono (quella scelta grande e accesa, le vicine
+// inclinate ai lati), ognuna con la sua immagine; accanto la tua moto vera in 3D, piccola, senza podio.
+const artImg = (src, cls) => `<img class="${cls}" src="${src}" alt="" decoding="async" onerror="if(!this.dataset.r){this.dataset.r=1;setTimeout(()=>this.src=this.src+'&r='+Date.now(),1500)}">`;
+function deckHTML(md, list) {
+  const i = list.findIndex(m => m.id === md.id), n = list.length;
+  const side = (d, cls) => { if (n < 2 || i < 0) return ''; const m = list[(i + d + n) % n]; return `<button type="button" class="dcard ${cls}" data-go="${d}" aria-label="${m.name}">${artImg(trackArtOf(m), 'dart')}<b>${m.id === 3 ? 'SFIDA' : m.short}</b></button>`; };
+  return `<div class="deck">${n > 2 ? side(-1, 'side l') : ''}${n > 1 ? side(1, 'side r') : ''}<div class="dcard cur">${artImg(trackArtOf(md), 'dart')}<span class="dsel">${md.id === 3 ? 'SFIDA DEL ' + P.todayLabel() : md.name}</span>${P.STAR_MODES.includes(md.id) ? `<span class="dstars">${starsHTML(P.starsFor(md.id))}</span>` : ''}</div><span class="deckbike" id="thstage" role="button" aria-label="La tua moto: tocca per il garage"></span></div>`;
+}
+// v216 · la tua moto vera (col pilota e la livrea) gira in 3D accanto alle carte dei percorsi;
+// il percorso tiene la sua immagine. Il canvas è uno solo e si sposta nel riquadro a ogni ridisegno del menu.
+let stageCv = null, stage = null, stageDrag = 0;
+function mountStage() {
+  const box = $('thstage'); if (!box) return;
+  if (!stageCv) {
+    stageCv = document.createElement('canvas'); stageCv.className = 'stagecv'; stageCv.setAttribute('aria-label', 'La tua moto in 3D: trascina per girarla');
+    let x0 = null;
+    stageCv.addEventListener('touchstart', e => e.stopPropagation(), { passive: true });   // non cambia percorso mentre giri la moto
+    stageCv.addEventListener('touchend', e => e.stopPropagation(), { passive: true });
+    stageCv.addEventListener('pointerdown', e => { x0 = e.clientX; stageDrag = 0; try { stageCv.setPointerCapture(e.pointerId); } catch {} });
+    stageCv.addEventListener('pointermove', e => { if (x0 === null) return; stageDrag += Math.abs(e.clientX - x0); stage?.spin((e.clientX - x0) * .012); x0 = e.clientX; });
+    for (const ev of ['pointerup', 'pointercancel']) stageCv.addEventListener(ev, () => x0 = null);
+    // la moto 3D serve solo se resti nel menu: il 3D parte 1,5 s dopo che la vetrina è a schermo (chi tocca subito ACCENDI non aspetta)
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) setTimeout(() => { if (state === 'ready' && !document.hidden && stageCv.isConnected) worldGo(); }, 1500); }).observe(stageCv);
+  }
+  box.prepend(stageCv);
+  if (!stage && world?.makeStage) stage = world.makeStage(stageCv, { bare: true });
+  const md = P.MODES[mode];
+  stage?.setLook(md.ice ? 'ice' : md.desert ? 'des' : md.id === 10 || md.id === 15 ? 'night' : md.id === 17 ? 'snow' : md.id === 1 || md.id === 21 || md.id === 20 ? 'mud' : '');
+  stage?.wake();
+  $('trackhero')?.classList.toggle('live', !!stage);
+}
 function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady.wt); renderReady.wt = setTimeout(() => { if (state === 'ready' && !document.hidden) worldGo(); }, 12000);   /* v190 · il 3D del menu (sfondo e garage) si carica solo se resti nel menu: chi parte subito usa tutta la rete per la pista */
   if (dirtShown) { dirtK = dirtShown = 0; world?.setDirt?.(0); }   // v149 · in menu la moto torna pulita
   champRun = false;   // v130
@@ -3699,6 +3731,13 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
   const heroList = P.SHOWN().filter(m => P.isUnlocked(m, info.level));
   $('card').classList.toggle('newbie', (P.profile.totals?.runs || 0) < 3 && !C.isEdt()); $('card').classList.toggle('veteran', (P.profile.totals?.runs || 0) >= 1);   // v146 · chi ha già giocato: testata su una riga   // v108.6 · ai primi giri di chi arriva da fuori: menu essenziale
   const heroLead = d => { const top = d?.boards?.[mode]?.[0]; return top ? `👑 1° ${C.isEdt() ? 'NEL GRUPPO' : 'IN CLASSIFICA'}: <b>${top.n}</b> · ${top.s.toLocaleString('it-IT')}` : '👑 NESSUNO IN CLASSIFICA: IL PRIMO SEI TU'; };
+  const thInfo = `
+      <div class="thtext"><span class="ps">PS${psOf(md)} · ${md.limit} s</span><b>${md.id === 3 ? 'SFIDA DEL ' + P.todayLabel() : md.name}</b><small>${md.id === 3 ? `<span class="dayrule">${dailyRule().icon} REGOLA DI OGGI: ${dailyRule().name}</span> ${dailyRule().desc}` : md.desc}</small>
+      ${P.STAR_MODES.includes(md.id) ? `<span class="thstars" title="${starGoal(md.id)}">${starsHTML(P.starsFor(md.id))}</span>` : ''}<span class="thchips"><span title="Difficoltà">🔥 ${'★'.repeat((md.difficulty || 0) + 1)}<i class="stoff">${'★'.repeat(2 - (md.difficulty || 0))}</i></span>${md.id === P.weeklyTrack() ? '<span class="wkchip">🔥 PERCORSO DELLA SETTIMANA · BIRRE ×2</span>' : ''}${variantOf(md.id) ? `<span class="var">🔄 VARIANTE ${VARIANT_NAMES[variantOf(md.id)]} DELLA SETTIMANA</span>` : ''}${!md.leap ? `<span class="gold" title="Boccali d’oro nascosti questa settimana">🏆 ${P.goldFound(md.id).filter(Boolean).length}/3 BOCCALI D’ORO</span>` : ''}${TRACK_INFO[md.id]?.tipo ? `<span class="tipo">${TRACK_INFO[md.id].tipo.split(' (')[0]}</span>` : ''}</span>
+      ${md.random === 'run' ? '<span class="strip rnd"><i></i></span>' : stripHTML(layoutFor(md.id))}
+      <span class="record">${icon('trophy')} ${best ? `RECORD${md.id === 3 ? ' DI OGGI' : ''}: <b>${best.toLocaleString('it-IT')}</b>` : 'NESSUN RECORD: È IL MOMENTO'}</span>
+      ${fitHTML(md)}
+      ${C.enabled() ? `<span class="thlead" id="thlead">${heroLead(C.cached())}</span>` : ''}</div>`;   // v216 · dettagli del percorso: con le carte 3D vanno sotto ai tasti
   $('card').innerHTML = `
     <div class="menuhead">
       <img class="menushield" src="img/edt-shield.webp" alt="" width="453" height="520">
@@ -3709,14 +3748,9 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
       <button class="pilotchip" id="pilotchip" type="button"><span class="platenum">${String(riderNum()).padStart(2, '0')}</span>${avatarHTML(profile.rider)}<span class="pctext"><small>PILOTA · CAMBIA</small><b>${profile.rider}</b><em class="skillline"><span class="">${sk.icon || ''}</span> ${sk.name || ''}</em>${P.bestTitle() ? `<em class="colltitle">${P.bestTitle()}</em>` : ''}</span></button>
       <div class="lvlbox"><span class="lvlnum"><small>LIV</small>${info.level}</span><span class="lvltext"><b>${info.grade.toUpperCase()}</b><i><u style="width:${Math.round(info.pct * 100)}%"></u></i><small>${info.into}/${info.need} XP</small></span></div>
     </div>
-    <div class="trackhero sky${md.sky ?? 0} ${md.ice ? 'icy' : ''} ${art ? 'hasart' : ''} ${heroDir ? 'in' + heroDir : ''}" id="trackhero">
-      ${art ? `<img class="trackart" src="${art}" alt="" onerror="if(!this.dataset.r){this.dataset.r=1;setTimeout(()=>this.src=this.src+'&r='+Date.now(),1500)}">` : ''}
-      <div class="thtext"><span class="ps">PS${psOf(md)} · ${md.limit} s</span><b>${md.id === 3 ? 'SFIDA DEL ' + P.todayLabel() : md.name}</b><small>${md.id === 3 ? `<span class="dayrule">${dailyRule().icon} REGOLA DI OGGI: ${dailyRule().name}</span> ${dailyRule().desc}` : md.desc}</small>
-      ${P.STAR_MODES.includes(md.id) ? `<span class="thstars" title="${starGoal(md.id)}">${starsHTML(P.starsFor(md.id))}</span>` : ''}<span class="thchips"><span title="Difficoltà">🔥 ${'★'.repeat((md.difficulty || 0) + 1)}<i class="stoff">${'★'.repeat(2 - (md.difficulty || 0))}</i></span>${md.id === P.weeklyTrack() ? '<span class="wkchip">🔥 PERCORSO DELLA SETTIMANA · BIRRE ×2</span>' : ''}${variantOf(md.id) ? `<span class="var">🔄 VARIANTE ${VARIANT_NAMES[variantOf(md.id)]} DELLA SETTIMANA</span>` : ''}${!md.leap ? `<span class="gold" title="Boccali d’oro nascosti questa settimana">🏆 ${P.goldFound(md.id).filter(Boolean).length}/3 BOCCALI D’ORO</span>` : ''}${TRACK_INFO[md.id]?.tipo ? `<span class="tipo">${TRACK_INFO[md.id].tipo.split(' (')[0]}</span>` : ''}</span>
-      ${md.random === 'run' ? '<span class="strip rnd"><i></i></span>' : stripHTML(layoutFor(md.id))}
-      <span class="record">${icon('trophy')} ${best ? `RECORD${md.id === 3 ? ' DI OGGI' : ''}: <b>${best.toLocaleString('it-IT')}</b>` : 'NESSUN RECORD: È IL MOMENTO'}</span>
-      ${fitHTML(md)}
-      ${C.enabled() ? `<span class="thlead" id="thlead">${heroLead(C.cached())}</span>` : ''}</div>
+    <div class="trackhero sky${md.sky ?? 0} ${md.ice ? 'icy' : ''} ${art ? 'deckhero' : ''} ${heroDir ? 'in' + heroDir : ''}" id="trackhero">
+       ${art ? deckHTML(md, heroList) : ''}
+      ${art ? '' : thInfo}
       ${heroList.length > 1 ? `<button class="thnav prev" id="thprev" type="button" aria-label="Percorso precedente">‹</button><button class="thnav next" id="thnext" type="button" aria-label="Percorso successivo">›</button>
 ` : ''}
     </div>
@@ -3730,7 +3764,8 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
       ${C.enabled() ? '<button class="qbtn" id="opengroup" type="button"><span class="qi">🏆</span><b>CLASSIFICA</b><small id="grouplead">' + (C.isEdt() ? 'del gruppo' : 'di tutti') + '</small></button>' : ''}
       <button class="qbtn" id="openmissions" type="button" aria-expanded="false"><span class="qi">🏁</span><b>MISSIONI</b><small>${missions.length} attive · 🗓 ${P.weeklyMissions().filter(m => m.done).length}/3</small></button>
     </div>
-    <div class="mhead tracks">${icon('flag')} ALTRI PERCORSI <button class="linkbtn alltracks" id="alltracks" type="button">📋 TUTTI I TRACCIATI ›</button></div>
+    ${art ? `<div class="trackhero deckinfo sky${md.sky ?? 0} ${md.ice ? 'icy' : ''}">${thInfo}</div>` : ''}
+    <div class="mhead tracks${art ? ' only' : ''}">${art ? '' : icon('flag') + ' ALTRI PERCORSI '}<button class="linkbtn alltracks" id="alltracks" type="button">📋 TUTTI I TRACCIATI ›</button></div>
     <div class="modes" role="radiogroup" aria-label="Percorso">
       ${P.SHOWN().map(m => { const open = P.isUnlocked(m, info.level), ta = trackArt(m); return `<button type="button" role="radio" class="mode sky${m.sky ?? 0} ${m.id === mode ? 'active' : ''} ${m.id === 3 ? 'daily' : ''} ${m.ice ? 'icy' : ''} ${open ? '' : 'locked'}" data-mode="${m.id}" aria-checked="${m.id === mode}" ${open ? '' : 'aria-disabled="true"'}>
         ${ta ? `<img class="modeart" loading="lazy" decoding="async" src="${ta}" alt="" onerror="if(!this.dataset.r){this.dataset.r=1;setTimeout(()=>this.src=this.src+'&r='+Date.now(),1500)}">` : ''}<span class="ps">PS${psOf(m)}</span><b>${m.id === 3 ? 'SFIDA ' + P.todayLabel() : m.short}</b><small>${open ? '⏱ ' + m.limit + ' s' : '🔒 ' + P.lockText(m)}</small>${open && P.STAR_MODES.includes(m.id) ? starsHTML(P.starsFor(m.id), 'mini') : ''}${m.id === P.weeklyTrack() ? '<i class="wktrack">🔥 BIRRE ×2</i>' : ''}</button>`; }).join('')}
@@ -3756,6 +3791,8 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
   $('openmissions').onclick = () => { const box = $('missionbox'), open = box.hidden; box.hidden = !open; $('openmissions').setAttribute('aria-expanded', String(open)); $('openmissions').classList.toggle('on', open); A.sfx.click(); };
   requestAnimationFrame(() => { const act = document.querySelector('.modes .mode.active'); if (act) act.parentElement.scrollLeft = act.offsetLeft - act.parentElement.clientWidth / 2 + act.offsetWidth / 2; });
   iconizeEl($('card'));
+  mountStage();   // v216 · la tua moto in 3D
+  if ($('thstage')) $('thstage').onclick = e => { e.stopPropagation(); if (stageDrag > 8) { stageDrag = 0; return; } $('opengarage')?.click(); };
   $('start').onclick = () => { if (duel) duel.racing = false; start(); };
   maybeNews();   // v150
   setTimeout(maybeUnlock, 900);   // v170
@@ -3822,6 +3859,7 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
     renderReady(); renderSide(); heroDir = '';
   };
   if ($('thprev')) { $('thprev').onclick = () => heroGo(-1); $('thnext').onclick = () => heroGo(1); }
+  document.querySelectorAll('.dcard[data-go]').forEach(b => b.onclick = () => heroGo(Number(b.dataset.go)));
   const th = $('trackhero');
   if (th && heroList.length > 1) {
     let sx = 0, sy = 0, on = false;
@@ -4551,7 +4589,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 214;   // v214 · analisi del 18/12: istruzioni nuove, menu piu' corto, benvenuto in orizzontale e su PC, posizione grande in gara, joypad, deserto leggibile, salti meno esagerati, foto dei momenti del giro (next 203) ·   // v213 · ruota davanti che in derapata scappava di lato e finiva sotto il ghiaccio; avversari che sul telefono a volte non comparivano (moto che non si caricava: ora riprova e alla fine usa la EDT 250) (next 202) · v212 · pista 3D: tutti i cartelli rifatti in 3D (tavola con spessore, cornice, pali e plinto) e messi prima: bivio prima del bivio, triangolo 50 m prima delle curve secche, alberi tolti davanti (next 201)   // v211 · pista 3D, dai giri registrati del Gabbah: tronchi spostati dove si vedono (non piu' dietro le curve) con paletti a strisce, avversari che non si compenetrano e ti girano attorno se cadi, fantasma e avversari che non coprono la camera, foglie che si aprono attorno al pilota, aiuto contro gli alberi del bordo in Facile e Normale, notte meno buia, paletti nel deserto, bandiera SPOSO piu' piccola, tasti piu' visibili sulla neve, pali del ristoro Vietnam fino a terra, frecce sulle curve secche, rimesso in pista se resti incastrato fuori, camera che non entra nei cespugli, via i rami a mezz'aria, scuola con le frecce da PC, prato senza quadretti, braccia dei piloti distese verso il manubrio (niente piu' mantide) (next 200)   // v210 · pista 3D: tronchi di traverso con la corteccia vera (prima sembravano sbarre nere), cespugli del bosco piu' verdi che spariscono prima vicino alla camera (next 199)   // v209 · Radio EDT: 3 canzoni nuove del GaBbAH (Christmas Madness 2, Christmas Madness Irish, The Saviour); a Christmas Madness ogni giro una delle tre di Natale, al Leventino Vietnam The Saviour (next 198)   // v208 · telefono in verticale, tablet e PC: inquadratura piu' larga in verticale, tasti e scritte in proporzione su tablet e PC, da PC con la tastiera niente tasti a schermo, fantasma con lo scheletro, menu piu' largo sul tablet, in orizzontale Garage/Officina/Classifica/Missioni sotto Accendi, scena dietro al menu piu' leggera, prato a chiazze (next 197)   // v207 · guida nuova (next 196): i rami sul sentiero rifatti, legno vero e foglie verdi   // v206 · guida nuova (next 195): alberi vicini che si sfumano morbidi invece dei puntini che sfarfallavano   // v205 · guida nuova (next 194): gli avversari non escono dal sentiero per farti passare e non ti stringono quando sei affiancato   // v204 · guida nuova (next 193): grafica (colore da cinema, ombre anche sui telefoni lenti, ombre sotto avversari e alberi, polvere degli avversari, bordi scuriti) e braccia del pilota e degli avversari non piu' da mantide   // v203 · guida nuova (next 192): sterzo ancora piu pronto, torna il tasto IMPENNA sopra il FRENO   // v202 · guida nuova (next 191): camera che non finisce dietro i tronchi, moto che non si compenetrano, sterzo piu pronto   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
+const GAME_VERSION = 216;   // v216 · menu nuovo (idea 2): percorsi come carte 3D che scorrono con la loro immagine, la tua moto vera in 3D accanto, fondo carbonio con luci gialle, tasti e pannelli in rilievo (ACCENDI, SFIDA, difficolta', Garage/Officina/Classifica/Missioni), ogni tracciato con la sua immagine   // v215 · camera fuori pista di nuovo lontana dal pilota, niente guida per chi ha gia' un record, salti un po' piu' alti (all'Anti-GEV rallentavano), scena dietro al menu di nuovo fluida, joypad che non nasconde i tasti sul telefono, camera che quando si avvicina scende e non perde il pilota sotto i tasti; in Facile freno aiutato nelle curve prese troppo forte, moto che tira verso il centro vicino al bordo, sponda sul dirupo di Angelo Potter; frecce anche sulle curve meno secche (next 204)   // v214 · analisi del 18/12: istruzioni nuove, menu piu' corto, benvenuto in orizzontale e su PC, posizione grande in gara, joypad, deserto leggibile, salti meno esagerati, foto dei momenti del giro (next 203) ·   // v213 · ruota davanti che in derapata scappava di lato e finiva sotto il ghiaccio; avversari che sul telefono a volte non comparivano (moto che non si caricava: ora riprova e alla fine usa la EDT 250) (next 202) · v212 · pista 3D: tutti i cartelli rifatti in 3D (tavola con spessore, cornice, pali e plinto) e messi prima: bivio prima del bivio, triangolo 50 m prima delle curve secche, alberi tolti davanti (next 201)   // v211 · pista 3D, dai giri registrati del Gabbah: tronchi spostati dove si vedono (non piu' dietro le curve) con paletti a strisce, avversari che non si compenetrano e ti girano attorno se cadi, fantasma e avversari che non coprono la camera, foglie che si aprono attorno al pilota, aiuto contro gli alberi del bordo in Facile e Normale, notte meno buia, paletti nel deserto, bandiera SPOSO piu' piccola, tasti piu' visibili sulla neve, pali del ristoro Vietnam fino a terra, frecce sulle curve secche, rimesso in pista se resti incastrato fuori, camera che non entra nei cespugli, via i rami a mezz'aria, scuola con le frecce da PC, prato senza quadretti, braccia dei piloti distese verso il manubrio (niente piu' mantide) (next 200)   // v210 · pista 3D: tronchi di traverso con la corteccia vera (prima sembravano sbarre nere), cespugli del bosco piu' verdi che spariscono prima vicino alla camera (next 199)   // v209 · Radio EDT: 3 canzoni nuove del GaBbAH (Christmas Madness 2, Christmas Madness Irish, The Saviour); a Christmas Madness ogni giro una delle tre di Natale, al Leventino Vietnam The Saviour (next 198)   // v208 · telefono in verticale, tablet e PC: inquadratura piu' larga in verticale, tasti e scritte in proporzione su tablet e PC, da PC con la tastiera niente tasti a schermo, fantasma con lo scheletro, menu piu' largo sul tablet, in orizzontale Garage/Officina/Classifica/Missioni sotto Accendi, scena dietro al menu piu' leggera, prato a chiazze (next 197)   // v207 · guida nuova (next 196): i rami sul sentiero rifatti, legno vero e foglie verdi   // v206 · guida nuova (next 195): alberi vicini che si sfumano morbidi invece dei puntini che sfarfallavano   // v205 · guida nuova (next 194): gli avversari non escono dal sentiero per farti passare e non ti stringono quando sei affiancato   // v204 · guida nuova (next 193): grafica (colore da cinema, ombre anche sui telefoni lenti, ombre sotto avversari e alberi, polvere degli avversari, bordi scuriti) e braccia del pilota e degli avversari non piu' da mantide   // v203 · guida nuova (next 192): sterzo ancora piu pronto, torna il tasto IMPENNA sopra il FRENO   // v202 · guida nuova (next 191): camera che non finisce dietro i tronchi, moto che non si compenetrano, sterzo piu pronto   // v201 · spilla Very Ignorant Person (100 voli)    // v200 · sterzo col pollice sul GAS, panorama senza giunta, via a pista pronta, nomi non accavallati, errori al foglio, pulizia
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
