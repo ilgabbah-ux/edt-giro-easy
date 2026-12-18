@@ -2377,9 +2377,9 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 /* ---------- v216 · menu a rilievo: tasti e pannelli in 3D, ogni tracciato con la sua immagine ---------- */
 .card:has(> .menuhead) { background: linear-gradient(180deg, #0a0b0a66, #0a0b0a99), url(img/menu/fondo-v.webp?v=1) center top / cover no-repeat #0b0c0b; }
 @media (orientation: landscape) { .card:has(> .menuhead) { background: linear-gradient(180deg, #0a0b0a55, #0a0b0a99), url(img/menu/fondo-h.webp?v=1) center / cover no-repeat #0b0c0b; } }
-/* titolo grande cromato */
-.card:has(> .menuhead) .title .t2 { background: linear-gradient(180deg, #ffffff 0, #e9ecef 45%, #8d949c 52%, #f4f6f8 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 2px 0 #3a3d40) drop-shadow(0 4px 0 #111) drop-shadow(0 8px 10px #000c); }
-.card:has(> .menuhead) .title .t2 em { background: linear-gradient(180deg, #fff9b0 0, #f6ff3a 40%, #b8c400 55%, #eaff4a 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+/* titolo grande in rilievo, nitido (niente sfumature né filtri: sul telefono sgranavano) */
+.card:has(> .menuhead) .title .t2 { color: #fff; text-shadow: 0 1px 0 #c8ccd0, 0 2px 0 #9aa0a6, 0 3px 0 #6b7076, 0 4px 0 #2a2c2e, 0 5px 0 #000; }
+.card:has(> .menuhead) .title .t2 em { color: var(--y); text-shadow: 0 1px 0 #c9a400, 0 2px 0 #9c7c00, 0 3px 0 #6f5700, 0 4px 0 #3a2e00, 0 5px 0 #000; }
 /* carte dei percorsi in 3D */
 .trackhero.deckhero { display: flex; flex-direction: column; padding: 0; border: 0; background: transparent; box-shadow: none !important; overflow: visible; }
 .trackhero.deckhero::after { display: none; }
@@ -2416,7 +2416,6 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 /* pilota e livello come targhette di metallo */
 .card:has(> .menuhead) .pilotchip { border: 0; border-radius: 14px; background: linear-gradient(160deg, #3a3c36, #151614 60%, #262722); box-shadow: inset 0 1px 0 #ffffff30, inset 0 -2px 0 #0008, 0 6px 0 #000, 0 12px 20px #0009; clip-path: none; }
 .card:has(> .menuhead) .lvlbox { border-radius: 14px; background: linear-gradient(160deg, #3a3c36, #151614 60%, #262722); box-shadow: inset 0 1px 0 #ffffff30, 0 6px 0 #000, 0 12px 20px #0009; clip-path: none; border: 0; }
-.card:has(> .menuhead) .title .t2 { text-shadow: 0 1px 0 #c9a400, 0 2px 0 #b38f00, 0 3px 0 #866a00, 0 4px 0 #6f5700, 0 8px 12px #000c; }
 /* tasti a rilievo: si abbassano quando li premi */
 .card:has(> .menuhead) #start { clip-path: none; border-radius: 16px; min-height: 72px; background: linear-gradient(#ffe76a, var(--y) 55%, #f0c000); box-shadow: inset 0 2px 0 #fffb, inset 0 -3px 0 #c99d00, 0 8px 0 #a57d00, 0 8px 0 1px #0006, 0 16px 24px #000b; margin-bottom: 8px; position: relative; overflow: hidden; transition: transform .08s, box-shadow .08s; }
 .card:has(> .menuhead) #start::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 6px; background: var(--hazard); opacity: .9; }
