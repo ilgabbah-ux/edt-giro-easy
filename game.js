@@ -648,6 +648,8 @@ function boost() {
 function setDisabled(v) {
   document.querySelectorAll('[data-rider],[data-livery]').forEach(b => b.disabled = v);
 }
+let v2Momenti = [];   /* v214 · foto/video dei momenti della gara 3D (dichiarate qui: il menu le usa prima di arrivare in fondo al file) */
+function vidOn() { try { return localStorage.getItem('edt-vid') === '1'; } catch { return false; } }
 function resetRun() { v2Momenti = [];
   window.__v2Dopo = false;
   gas = false; wet = 0; routePhase = -1; lane = px = 1; jump = jumpBuffer = elapsed = score = spawn = invincible = 0; lives = 3; objects = [];
@@ -3526,8 +3528,8 @@ const giftChipHTML = () => P.seasonGiftOpen() ? `<div class="goalchip giftchip">
 // v146 · risultati più corti: al massimo 2 avvisi in vista, gli altri chiusi in «ALTRE NOVITÀ»
 function resNudges(list) {
   const l = list.filter(h => h && h.trim());
-  if (l.length <= 2) return l.join('');
-  return l.slice(0, 2).join('') + `<details class="resmore"><summary>${icon('chevrons')} ALTRE NOVITÀ (${l.length - 2})</summary>${l.slice(2).join('')}</details>`;
+  if (l.length <= 1) return l.join('');   /* v214 · risultati piu' corti: un consiglio aperto, il resto chiuso */
+  return l[0] + `<details class="resmore"><summary>${icon('chevrons')} ALTRE NOVITÀ (${l.length - 1})</summary>${l.slice(1).join('')}</details>`;
 }
 // v146 · dopo l'arrivo: «PROSSIMO PERCORSO» per far girare i giocatori su tutti i tracciati
 function nextTrack() {
@@ -3878,11 +3880,6 @@ function renderResult(win, res, reason = '', timeBonus = 0) {
     <div class="eyebrow">${rank} · ${md.id === 3 ? 'SFIDA DEL ' + P.todayLabel() : md.name.toUpperCase()}</div>
     <div class="resulthead">${avatarHTML(profile.rider, 'big')}<h1>${leap ? (win ? `${leapBest.toFixed(1).replace('.', ',')} METRI<br><em>IN PIEDI!</em>` : 'SALTO<br><em>NULLO.</em>') : gev ? (win ? 'SEMINATE<br><em>LE GEV!</em>' : reason === 'time' ? 'TI HANNO<br><em>RAGGIUNTO.</em>' : 'MULTA!<br><em>VERBALE EDT.</em>') : ice && win && run.position === 1 ? 'RE DEL<br><em>GHIACCIO!</em>' : win ? 'COSÌ<br><em>SI FA!</em>' : reason === 'time' ? 'FUORI TEMPO<br><em>MASSIMO.</em>' : fresh ? 'PER UN<br><em>PELO!</em>' : 'COLPA<br><em>DI ANGELO.</em>'}</h1></div>
     <div class="scoreticket ${res.isRecord ? 'record' : ''}"><b id="finalscore">0</b><span>PUNTI EDT</span>${res.isRecord ? '<i class="stamp">NUOVO RECORD!</i>' : ''}</div>
-    ${momentiHTML()}
-    ${gev && !win ? gevVerbale() : ''}<p class="resulttext">${gev && win ? '<b>Niente verbali, più boccali!</b> ' : ''}${whoRan()} ${gev && !win ? `è stato fermato dalle GEV al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso.` : win ? `è arrivato al rifugio in <b>${elapsed.toFixed(1).replace('.', ',')} s</b>${timeBonus ? ` · bonus tempo +${timeBonus.toLocaleString('it-IT')}` : ''}.` : reason === 'time' ? `si è fermato al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso. Al rifugio hanno già chiuso la cucina.` : fresh ? 'ci ha provato fino all’ultimo: al prossimo giro va meglio, gli ostacoli ormai li conosci.' : 'ci ha creduto fino all’ultimo. “Dopo migliora”, dicevano.'}
-      ${ice ? iceTable(win) : ''}${run.position && !ice ? `<br>🏁 <b>${run.position}° su ${rivals.length + 1}</b> nel gruppo${run.position === 1 && win ? ' · primo al rifugio +500' : ''}${run.shortcuts ? ' · ' + run.shortcuts + (fresh ? (run.shortcuts > 1 ? ' scorciatoie' : ' scorciatoia') : (run.shortcuts > 1 ? ' tagli' : ' taglio') + ' di Angelo') : ''}` : ''}      ${res.position ? `<br><b>${res.position}° su questo telefono</b>` : ''}${!leap && !ice ? (run.hits ? `<br>💥 <b>${run.hits} ${run.hits > 1 ? 'cadute' : 'caduta'}</b>${run.fallLine ? ' · «' + run.fallLine + '»' : ''}` : win ? '<br>💥 <b>Zero cadute</b>: giro pulito, roba rara.' : '') : ''}${earsPermanent ? '<br>🐰 Finito con le orecchie da coniglio (più di 3 errori).' : ''}${run.ghostRecord ? '<br>👻 Miglior tempo al rifugio: ' + run.finishTime.toFixed(1).replace('.', ',') + ' s — il tuo fantasma ti aspetta al prossimo giro.' : ''}${!res.isRecord && res.previousBest ? ` · record: ${res.previousBest.toLocaleString('it-IT')}` : ''}</p>
-    ${win && !champRun && run.position > 1 && v2Gap ? `<button class="primary big retrybig gapretry" id="resagain" type="button"><span>RIPROVA SUBITO<small>ti mancano ${v2Gap.t.toFixed(1).replace('.', ',')} s per battere ${v2Gap.n.charAt(0) + v2Gap.n.slice(1).toLowerCase()}</small></span>${icon('chevrons')}</button>` : ''}${C.enabled() && score > 0 && !C.getNick() ? '<div class="groupres gtop" id="groupres"></div>' : ''}${ghostChallengeHTML(score, true)}
-    ${pushAskHTML(win, score)}
     <div class="resultstats">
       <div><b>${run.caps}</b><small>BIRRE</small></div>
       ${ice ? `<div><b>${driftCount}</b><small>DERAPATE</small></div><div><b>${driftBest.toLocaleString('it-IT')}</b><small>LA PIÙ BELLA</small></div><div><b>${Math.round(driftM)} m</b><small>DI TRAVERSO</small></div>` : `<div><b>${run.jumps}</b><small>${NEXT_PISTA[mode] !== undefined ? 'TRONCHI' : 'SALTI'}</small></div>`}
@@ -3891,10 +3888,13 @@ function renderResult(win, res, reason = '', timeBonus = 0) {
       ${leap || ice ? '' : `<div><b>${run.hits}</b><small>CADUTE</small></div>`}
       <div><b>${win ? elapsed.toFixed(1).replace('.', ',') + 's' : Math.floor(course / GAME_LENGTH * 100) + '%'}</b><small>${win ? 'TEMPO' : 'PERCORSO'}</small></div>
     </div>
+    ${momentiHTML()}
+    ${gev && !win ? gevVerbale() : ''}<p class="resulttext">${gev && win ? '<b>Niente verbali, più boccali!</b> ' : ''}${whoRan()} ${gev && !win ? `è stato fermato dalle GEV al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso.` : win ? `è arrivato al rifugio in <b>${elapsed.toFixed(1).replace('.', ',')} s</b>${timeBonus ? ` · bonus tempo +${timeBonus.toLocaleString('it-IT')}` : ''}.` : reason === 'time' ? `si è fermato al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso. Al rifugio hanno già chiuso la cucina.` : fresh ? 'ci ha provato fino all’ultimo: al prossimo giro va meglio, gli ostacoli ormai li conosci.' : 'ci ha creduto fino all’ultimo. “Dopo migliora”, dicevano.'}
+      ${ice ? iceTable(win) : ''}${run.position && !ice ? `<br>🏁 <b>${run.position}° su ${rivals.length + 1}</b> nel gruppo${run.position === 1 && win ? ' · primo al rifugio +500' : ''}${run.shortcuts ? ' · ' + run.shortcuts + (fresh ? (run.shortcuts > 1 ? ' scorciatoie' : ' scorciatoia') : (run.shortcuts > 1 ? ' tagli' : ' taglio') + ' di Angelo') : ''}` : ''}      ${res.position ? `<br><b>${res.position}° su questo telefono</b>` : ''}${!leap && !ice ? (run.hits ? `<br>💥 <b>${run.hits} ${run.hits > 1 ? 'cadute' : 'caduta'}</b>${run.fallLine ? ' · «' + run.fallLine + '»' : ''}` : win ? '<br>💥 <b>Zero cadute</b>: giro pulito, roba rara.' : '') : ''}${earsPermanent ? '<br>🐰 Finito con le orecchie da coniglio (più di 3 errori).' : ''}${run.ghostRecord ? '<br>👻 Miglior tempo al rifugio: ' + run.finishTime.toFixed(1).replace('.', ',') + ' s — il tuo fantasma ti aspetta al prossimo giro.' : ''}${!res.isRecord && res.previousBest ? ` · record: ${res.previousBest.toLocaleString('it-IT')}` : ''}</p>
+    ${win && !champRun && run.position > 1 && v2Gap ? `<button class="primary big retrybig gapretry" id="resagain" type="button"><span>RIPROVA SUBITO<small>ti mancano ${v2Gap.t.toFixed(1).replace('.', ',')} s per battere ${v2Gap.n.charAt(0) + v2Gap.n.slice(1).toLowerCase()}</small></span>${icon('chevrons')}</button>` : ''}${C.enabled() && score > 0 && !C.getNick() ? '<div class="groupres gtop" id="groupres"></div>' : ''}${ghostChallengeHTML(score, true)}
+    ${pushAskHTML(win, score)}
     ${nextTrackHTML(win)}
     ${resNudges([vipResHTML(res), schoolResHTML(win, res), sukaResHTML(win), champResHTML(res.champ), starResHTML(res), edtNudgeHTML(), tomorrowHTML(), installNudgeHTML(win), shopNudgeHTML()])}
-    ${res.weeklyDone?.length ? `<div class="donelist weeklydone">${res.weeklyDone.map(c => `<div><span>🗓 MISSIONE DELLA SETTIMANA: ${c.text}</span><b>+${c.beers} 🍺</b></div>`).join('')}</div>` : ''}
-    ${res.completed.length ? `<div class="donelist">${res.completed.map(c => `<div><span>✔ ${c.text}</span><b>+${c.xp} XP</b></div>`).join('')}</div>` : ''}
     <div class="loot">
       ${run.fitBonus ? `<div class="derbywin fitwin">🎯 <span>MOTO GIUSTA PER QUESTO PERCORSO: ${P.currentBike().name}</span><b>+${run.fitBonus.toLocaleString('it-IT')} punti</b></div>` : ''}
       ${res.seasonGift ? `<div class="derbywin s11win">🎁 <span>REGALO DELLA STAGIONE 11: MAGLIA «STAGIONE 11» (la trovi nel garage)</span><b>+${res.seasonGift.beers} 🍺</b></div>` : ''}
@@ -3902,8 +3902,12 @@ function renderResult(win, res, reason = '', timeBonus = 0) {
       <div class="beerline">🍺 <b>+${res.beersEarned}</b> birre portate al rifugio${res.weeklyX2 ? ' <em class="wkx2">🔥 ×2 PERCORSO DELLA SETTIMANA</em>' : ''} <small>in cassa: ${res.wallet} 🍺</small></div>
       ${res.prize ? `<div class="prize"><span class="pi">${res.prize.icon}</span><span><small>PREMIO DEL RIFUGIO</small><b>${res.prize.name}${res.prize.amount ? ' +' + res.prize.amount + ' 🍺' : ''}</b>${res.prize.amount ? '' : '<em>' + res.prize.desc + ' (prossimo giro)</em>'}</span></div>` : `<div class="noprize">Arriva al rifugio per vincere un premio.</div>`}
     </div>
+    <details class="resxp"${res.after.level > res.before.level ? ' open' : ''}><summary>${icon('chevrons')} +${xpTotal} XP${res.completed.length + (res.weeklyDone?.length || 0) ? ' · ' + (res.completed.length + (res.weeklyDone?.length || 0)) + ' missioni compiute' : ''}${res.after.level > res.before.level ? ' · LIVELLO ' + res.after.level + '!' : ''}</summary>   <!-- v214 · missioni e XP chiusi: risultati piu' corti -->
+    ${res.weeklyDone?.length ? `<div class="donelist weeklydone">${res.weeklyDone.map(c => `<div><span>🗓 MISSIONE DELLA SETTIMANA: ${c.text}</span><b>+${c.beers} 🍺</b></div>`).join('')}</div>` : ''}
+    ${res.completed.length ? `<div class="donelist">${res.completed.map(c => `<div><span>✔ ${c.text}</span><b>+${c.xp} XP</b></div>`).join('')}</div>` : ''}
     <div class="xpline">+${xpTotal} XP ${res.after.level > res.before.level ? `· <b class="lvup">LIVELLO ${res.after.level}: ${res.after.grade.toUpperCase()}!</b>` : ''}</div>
     ${levelBar(res.after)}
+    </details>
     ${res.after.level > res.before.level ? P.SHOWN().filter(m => m.unlock > res.before.level && m.unlock <= res.after.level).map(m => `<div class="unlock track"><i class="ic-holder">🏁</i><span>NUOVO PERCORSO SBLOCCATO: <b>${m.name}</b></span></div>`).join('') : ''}
     ${(res.trophiesNew || []).map(t => `<div class="unlock trophy"><i class="ic-holder">${t.icon}</i><span>NUOVO TROFEO: <b>${t.name}</b> · ${t.desc}</span></div>`).join('')}
     ${res.unlocked.map(l => `<div class="unlock"><i style="--a:${l.plastic};--b:${l.accent}"></i><span>NUOVA LIVREA SBLOCCATA: <b>${l.name}</b> · sceglila nel garage</span></div>`).join('')}
@@ -5263,7 +5267,7 @@ function v2Order(c0, ord) { const free = c0.rivals.slice(), mp = {}; for (const 
 const NEXT_BIKE = { edt250: 'enduro', gp125: 'hard300', trial: 'trial', ts300: 'hard300', mulo450: 'enduro', vintage: 'vintage', boanal: 'adventure', electric: 'electric', dakar: 'dakar', factory: 'dakar', pitbike: 'pitbike', bestia: 'bestia', fakedomi: 'fakedomi', hard300: 'hard300', shadow: 'shadow', analk: 'analk', purcello: 'purcello', domiangelo: 'domiangelo', ktmmiti: 'ktmmiti', xr600: 'xr600', dr350: 'dr350', harleyjohn: 'harleyjohn', vstronz: 'vstronz', rx50: 'rx50' };
 let nextRes = null, nextFrame = null, nextCfg = '';
 // v214 · I MOMENTI DEL GIRO: le foto del salto piu' lungo e della caduta piu' veloce scattate nella pista 3D, nei risultati con il tasto per mandarle nel gruppo
-let v2Momenti = []; const vidOn = () => { try { return localStorage.getItem('edt-vid') === '1'; } catch { return false; } };
+
 function momentiHTML() { if (!v2Momenti.length) return ''; return `<div class="momenti"><div class="momhead">📸 I MOMENTI DEL GIRO</div><div class="momgrid">${v2Momenti.map((m, i) => `<figure>${m.url ? `<video src="${m.url}" poster="${m.img}" autoplay loop muted playsinline></video>` : `<img src="${m.img}" alt="${m.t}">`}<button class="primary momshare" type="button" data-mom="${i}"><span>📲 ${m.url ? 'MANDA IL VIDEO' : 'MANDALA'} NEL GRUPPO</span></button></figure>`).join('')}</div></div>`; }
 document.addEventListener('click', async e => { const b = e.target.closest?.('.momshare'); if (!b) return; const m = v2Momenti[+b.dataset.mom]; if (!m) return; A.sfx?.click?.();
   const text = (m.k === 'caduta' ? '💥 ' + m.t + ' su Giro Easy… tranquilli, è un giro easy! ' : '🚀 ' + m.t + ' su Giro Easy! Fai di meglio: ') + publicGameURL;
