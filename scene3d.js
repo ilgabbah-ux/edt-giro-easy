@@ -1987,7 +1987,7 @@ export function createWorld(canvas) {
 
   // v216 · vetrina del menu: la tua moto (col pilota e la livrea) che gira su un podio di terra con l'anello giallo e nero,
   // tronchi e sassi intorno. Il canvas è trasparente: dietro c'è la foto del percorso (CSS), così resta nitida.
-  function makeStage(cv) {
+  function makeStage(cv, opts = {}) {
     if (!cv) return null;
     let r2;
     try { r2 = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'low-power' }); } catch { return null; }
@@ -2013,6 +2013,7 @@ export function createWorld(canvas) {
     for (const [x, z, r, l, ry] of [[-2.55, .5, .2, 1.8, .5], [-2.35, 1.1, .14, 1.3, .9], [2.6, -.9, .21, 1.7, -.4]]) { const g = new T.Mesh(new T.CylinderGeometry(r, r * 1.05, l, 12), [logMat, endMat, endMat]); g.rotation.set(0, ry, Math.PI / 2); g.position.set(x, r - .26, z); g.castShadow = true; props.add(g); }
     const rockMat = new T.MeshStandardMaterial({ color: '#9a9284', roughness: .9, flatShading: true });
     for (let i = 0; i < 7; i++) { const a = i * 2.39 + .4, rr = 2.3 + (i % 3) * .35, sz = .12 + (i * 37 % 10) / 45; const m = new T.Mesh(new T.DodecahedronGeometry(sz, 0), rockMat); m.position.set(Math.cos(a) * rr, sz * .35 - .26, Math.sin(a) * rr); m.rotation.set(i, i * 2, 0); m.scale.y = .7; m.castShadow = true; props.add(m); }
+    if (opts.bare) { pod.visible = ring.visible = props.visible = false; shadowCatcher.position.y = .002; shadowCatcher.material.opacity = .5; }   // v216 · solo la moto, senza podio
     const holder = new T.Group(); sc.add(holder);
     let key = '', model = null, ang = 0, vis = true, raf = 0, last = 0, spinV = 0, fit = 1, look = '';
     const hideMats = new Set([flameMat, flameCore.material, magnetAura.material, auraMaterial]);
