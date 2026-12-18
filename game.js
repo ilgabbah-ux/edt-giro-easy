@@ -3168,7 +3168,8 @@ document.addEventListener('click', e => {
 });
 
 let capT = 0, diagStamps = null; const gameEl = $('game');
-let menuT = 0, gameVis = true; try { new IntersectionObserver(es => { gameVis = es[0].isIntersecting; }).observe(gameEl); } catch {}   // v208 · dietro al menu la scena gira a 20 fotogrammi al secondo (prima a pieno ritmo: scaldava e scaricava il telefono) e quasi ferma quando hai scrollato giu' fino ai piloti
+let menuT = 0, gameVis = true; const ovEl = $('overlay');   // v214 · col menu aperto sopra, la scena dietro (velata) gira a 8 fotogrammi al secondo: il telefono scalda e consuma meno
+ try { new IntersectionObserver(es => { gameVis = es[0].isIntersecting; }).observe(gameEl); } catch {}   // v208 · dietro al menu la scena gira a 20 fotogrammi al secondo (prima a pieno ritmo: scaldava e scaricava il telefono) e quasi ferma quando hai scrollato giu' fino ai piloti
 function frame(t) {
   if (state === 'next') { last = t; requestAnimationFrame(frame); return; }   // v2 · mentre si corre nella guida nuova il gioco vecchio sta fermo
   // v110.1 · tablet lenti: 30 fotogrammi al secondo fissi (uno ogni due aggiornamenti dello schermo) invece di un ritmo che balla
@@ -3181,7 +3182,7 @@ function frame(t) {
   pollPad();
   if (replay) { replayStep(dt); mudFx.update(dt); requestAnimationFrame(frame); return; }
   if (clip) { clipStep(dt); mudFx.update(dt); requestAnimationFrame(frame); return; }
-  if ((state === 'ready' || state === 'ended') && !diagStamps && !perfOn) { if (t - menuT < (gameVis ? 48 : 500)) { last = t - dt * 1000; requestAnimationFrame(frame); return; } menuT = t; }
+  if ((state === 'ready' || state === 'ended') && !diagStamps && !perfOn) { if (t - menuT < (!gameVis ? 500 : ovEl.classList.contains('hidden') ? 48 : 125)) { last = t - dt * 1000; requestAnimationFrame(frame); return; } menuT = t; }
   const pa = performance.now();
   update(dt);
   mudFx.update(dt);
@@ -3303,9 +3304,10 @@ function starterHTML() {
   const s = P.starter(); if (!s || s.seen) return '';
   const done = P.STARTER.filter(m => s.d[m.id]).length;
   if (s.claimed) return '';
-  return `<div class="starter"><div class="sthead"><small>MISSIONI DEL PILOTA NUOVO</small><b>${done}/${P.STARTER.length}</b></div>
+  const nx = P.STARTER.find(m => !s.d[m.id]);   // v214 · menu piu' corto: si vede solo la prossima missione, la lista si apre toccando
+  return `<details class="starter"><summary class="sthead"><small>MISSIONI DEL PILOTA NUOVO</small><b>${done}/${P.STARTER.length}</b>${nx ? `<span class="stnext">${icon(nx.icon)} ${nx.name} <i>›</i></span>` : ''}</summary>
     <ul>${P.STARTER.map(m => `<li class="${s.d[m.id] ? 'ok' : ''}">${icon(s.d[m.id] ? 'check' : m.icon)}<span>${m.name}</span></li>`).join('')}</ul>
-    <p class="stprize">${icon('shirt')} In premio: la maglia <b>Debuttante EDT</b></p></div>`;
+    <p class="stprize">${icon('shirt')} In premio: la maglia <b>Debuttante EDT</b></p></details>`;
 }
 function starterTick(id) {
   const r = P.markStarter(id); if (!r) return;
@@ -3715,6 +3717,12 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
     <button class="primary big startbtn" id="start"><span class="st"><span>ACCENDI LA MOTO</span><small>${P.pendingBoosts().length ? '🎁 ' + P.pendingBoosts().map(k => P.PRIZES.find(x => x.id === k)?.name).join(' · ') : 'musica: ' + songName(radioPick() ?? songOf(mode))}</small></span>${icon('chevrons')}</button>
     <button class="duelhero${seraNow() && !(duel && SF.inRoom()) ? ' sera' : ''}" id="duelbtn" type="button"><span class="dhi">⚔️</span><span class="dht"><b>${seraNow() && !(duel && SF.inRoom()) ? 'SFIDA DELLA SERA' : 'SFIDA DAL VIVO'}</b><small>${duel && SF.inRoom() ? 'SIETE IN ' + SF.players().length + ' · TORNA ALLA SFIDA' : seraNow() ? 'SI CORRE ORA · fino alle 21:30 tocca e trovi gli altri piloti' : 'contro gli amici o chi è online · ogni sera alle 21 la sfida della sera'}</small></span>${icon('chevrons')}</button>
     ${twaCardHTML()}
+    <div class="quickrow">
+      <button class="qbtn" id="opengarage" type="button"><span class="qi">🎨</span><b>GARAGE</b><small>livree e moto</small></button>
+      <button class="qbtn" id="openshop" type="button"><span class="qi">🔧</span><b>OFFICINA</b><small>${P.profile.beers} 🍺</small></button>
+      ${C.enabled() ? '<button class="qbtn" id="opengroup" type="button"><span class="qi">🏆</span><b>CLASSIFICA</b><small id="grouplead">' + (C.isEdt() ? 'del gruppo' : 'di tutti') + '</small></button>' : ''}
+      <button class="qbtn" id="openmissions" type="button" aria-expanded="false"><span class="qi">🏁</span><b>MISSIONI</b><small>${missions.length} attive · 🗓 ${P.weeklyMissions().filter(m => m.done).length}/3</small></button>
+    </div>
     <div class="mhead tracks">${icon('flag')} ALTRI PERCORSI <button class="linkbtn alltracks" id="alltracks" type="button">📋 TUTTI I TRACCIATI ›</button></div>
     <div class="modes" role="radiogroup" aria-label="Percorso">
       ${P.SHOWN().map(m => { const open = P.isUnlocked(m, info.level), ta = trackArt(m); return `<button type="button" role="radio" class="mode sky${m.sky ?? 0} ${m.id === mode ? 'active' : ''} ${m.id === 3 ? 'daily' : ''} ${m.ice ? 'icy' : ''} ${open ? '' : 'locked'}" data-mode="${m.id}" aria-checked="${m.id === mode}" ${open ? '' : 'aria-disabled="true"'}>
@@ -3726,12 +3734,6 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
     ${xmasChipHTML()}
     ${starterHTML()}
     ${schoolChipHTML()}
-    <div class="quickrow">
-      <button class="qbtn" id="opengarage" type="button"><span class="qi">🎨</span><b>GARAGE</b><small>livree e moto</small></button>
-      <button class="qbtn" id="openshop" type="button"><span class="qi">🔧</span><b>OFFICINA</b><small>${P.profile.beers} 🍺</small></button>
-      ${C.enabled() ? '<button class="qbtn" id="opengroup" type="button"><span class="qi">🏆</span><b>CLASSIFICA</b><small id="grouplead">' + (C.isEdt() ? 'del gruppo' : 'di tutti') + '</small></button>' : ''}
-      <button class="qbtn" id="openmissions" type="button" aria-expanded="false"><span class="qi">🏁</span><b>MISSIONI</b><small>${missions.length} attive · 🗓 ${P.weeklyMissions().filter(m => m.done).length}/3</small></button>
-    </div>
     <div class="missions" id="missionbox" hidden><ul>${missionsHTML()}</ul><button class="linkbtn statsbtn" type="button" id="openstats">⏱ STATISTICHE E TROFEI ›</button><div class="wkhead">🗓 MISSIONI DELLA SETTIMANA · uguali per tutti, cambiano il lunedì</div><ul class="weekly">${P.weeklyMissions().map(m => `<li class="${m.done ? 'done' : ''}"><span class="mtext">${m.done ? '✔ ' : ''}${m.text}</span><span class="mxp">+${m.beers} 🍺</span></li>`).join('')}</ul></div>
     <details class="extrabox" id="extrabox"${extraOpen() ? ' open' : ''}><summary>${icon('swords')} SFIDE, CAMPIONATO ED EXTRA<span class="exsub">campionato · rivale · stelle · radio</span></summary>
     ${C.enabled() ? '<div class="potw" id="potw" hidden></div><button class="rivalbar" id="rivalbar" type="button" hidden></button>' : ''}
