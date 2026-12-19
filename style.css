@@ -2480,3 +2480,29 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 .card .secondary:active { transform: translateY(4px); box-shadow: inset 0 1px 0 #ffffff2a, 0 1px 0 #070707; }
 .card .wallet { border-radius: 14px; }
 .card .buy:disabled { background: linear-gradient(#5a5640, #3e3b2a); color: #d8d0b0; box-shadow: inset 0 1px 0 #ffffff22, 0 3px 0 #1a1810; opacity: .85; }
+/* ---------- v220 · risultati in stile 3D: tasti in alto a rilievo, PROSSIMO percorso, numeri e pannelli su targhe ---------- */
+.restop { align-items: center; background: #0c0d0b; box-shadow: 0 8px 14px #000c; border-radius: 12px; padding: 6px 52px 10px 6px; }
+.restop .resright { display: flex; gap: 8px; margin-left: auto; }
+.restop button { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 8px 13px; border: 0; border-radius: 11px; font: italic 800 14px var(--ui); letter-spacing: 1px; text-transform: uppercase; transition: transform .08s, box-shadow .08s; }
+.restop .resmenu { background: linear-gradient(#34352f, #1b1c19); color: #e9e2d2; border: 0; box-shadow: inset 0 1px 0 #ffffff2a, 0 5px 0 #070707, 0 9px 12px #0008; }
+.restop .resagain { background: linear-gradient(#ffe76a, var(--y) 55%, #f0c000); color: #111; box-shadow: inset 0 1px 0 #fffb, 0 5px 0 #a57d00, 0 9px 12px #0008; }
+.restop .resnext { background: linear-gradient(#ff8a5c, #e8431f 55%, #c9310f); color: #fff; text-shadow: 0 1px 0 #7a1a05; box-shadow: inset 0 1px 0 #fff7, 0 5px 0 #7d1d07, 0 9px 12px #0008; }
+.restop .resnext svg { width: 16px; height: 16px; }
+.restop button:active { transform: translateY(4px); box-shadow: inset 0 1px 0 #ffffff2a, 0 1px 0 #070707; }
+@media (max-width: 380px) { .restop button { padding: 8px 9px; font-size: 13px; letter-spacing: .5px; } .restop .resright { gap: 6px; } }
+/* numeri del giro su targhe in rilievo */
+.card .resultstats div { clip-path: none; border: 0; border-radius: 12px; background: linear-gradient(160deg, #34362f, #161714 60%, #23241f); box-shadow: inset 0 1px 0 #ffffff26, inset 0 3px 0 var(--y), 0 4px 0 #000, 0 8px 12px #0008; padding: 9px 4px 7px; margin-bottom: 4px; }
+.card .resultstats b { text-shadow: 0 1px 0 #9c7c00, 0 2px 0 #5a4700, 0 3px 0 #000; }
+/* biglietto del punteggio con spessore */
+.card .scoreticket { box-shadow: 0 4px 0 #a57d00, 0 7px 0 #5c150a, 0 12px 18px #000b; }
+/* pannelli: foto del giro, testo, prossimo percorso */
+.card :is(.momenti, .resulttext) { border-radius: 14px; background: linear-gradient(160deg, #2c2e28ee, #141512ee 60%, #1e1f1bee); box-shadow: inset 0 1px 0 #ffffff1c, 0 5px 0 #000, 0 10px 16px #0008; }
+.card .momenti { border-left: 0; box-shadow: inset 4px 0 0 var(--y), inset 0 1px 0 #ffffff1c, 0 5px 0 #000, 0 10px 16px #0008; }
+.card .nexttrack { clip-path: none; border-left: 0; border-radius: 14px; margin: 14px 0 10px; background: linear-gradient(160deg, #4a3f12, #1c1a0c 70%); box-shadow: inset 4px 0 0 var(--y), inset 0 1px 0 #ffffff2a, 0 6px 0 #000, 0 12px 18px #000a; transition: transform .08s, box-shadow .08s; }
+.card .nexttrack img { border-radius: 8px; box-shadow: 0 3px 0 #000; }
+.card .nexttrack:active { transform: translateY(5px); box-shadow: inset 4px 0 0 var(--y), 0 1px 0 #000; }
+/* tasti fantasma e AVVISAMI: stesso font e rilievo degli altri */
+.card .wabtn.ghosttop { text-align: center; font: italic 800 16px var(--ui); letter-spacing: 1px; text-transform: uppercase; border: 0; border-radius: 14px; background: linear-gradient(#3fd27a, #1f9e4e 60%, #17843f); box-shadow: inset 0 1px 0 #fff8, 0 6px 0 #0d5a29, 0 12px 18px #000a; transition: transform .08s, box-shadow .08s; }
+.card .wabtn.ghosttop:active { transform: translateY(5px); box-shadow: inset 0 1px 0 #fff8, 0 1px 0 #0d5a29; }
+.card .wabtn.ghosttop small, .card .pushask small { font: 600 13px var(--ui); font-style: normal; }
+.card .pushask { font: italic 800 16px var(--ui); letter-spacing: 1px; }
