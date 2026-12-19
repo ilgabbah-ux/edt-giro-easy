@@ -2502,7 +2502,7 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 .card .nexttrack img { border-radius: 8px; box-shadow: 0 3px 0 #000; }
 .card .nexttrack:active { transform: translateY(5px); box-shadow: inset 4px 0 0 var(--y), 0 1px 0 #000; }
 /* tasti fantasma e AVVISAMI: stesso font e rilievo degli altri */
-.card .wabtn.ghosttop { font: italic 800 16px var(--ui); letter-spacing: 1px; text-transform: uppercase; border: 0; border-radius: 14px; background: linear-gradient(#3fd27a, #1f9e4e 60%, #17843f); box-shadow: inset 0 1px 0 #fff8, 0 6px 0 #0d5a29, 0 12px 18px #000a; transition: transform .08s, box-shadow .08s; }
+.card .wabtn.ghosttop { text-align: center; font: italic 800 16px var(--ui); letter-spacing: 1px; text-transform: uppercase; border: 0; border-radius: 14px; background: linear-gradient(#3fd27a, #1f9e4e 60%, #17843f); box-shadow: inset 0 1px 0 #fff8, 0 6px 0 #0d5a29, 0 12px 18px #000a; transition: transform .08s, box-shadow .08s; }
 .card .wabtn.ghosttop:active { transform: translateY(5px); box-shadow: inset 0 1px 0 #fff8, 0 1px 0 #0d5a29; }
 .card .wabtn.ghosttop small, .card .pushask small { font: 600 13px var(--ui); font-style: normal; }
 .card .pushask { font: italic 800 16px var(--ui); letter-spacing: 1px; }
