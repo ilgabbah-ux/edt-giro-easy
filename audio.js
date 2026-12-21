@@ -568,7 +568,7 @@ function playSong(m) {
   const buf = songBuf[m.style.file];
   if (!buf || music !== m || m.src) return;
   clearInterval(m.timer); m.timer = 0;   // basta riserva: parte la canzone vera
-  let off = m.menu ? MENU_OFF : songPos[m.style.file] || 0; if (off > buf.duration - 20) off = 0;
+  let off = Math.max(0, m.menu ? MENU_OFF : songPos[m.style.file] || 0); if (off > buf.duration - 20) off = 0;   /* v221 · fermata subito dopo la partenza la posizione veniva negativa e start() dava errore */
   const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
   const g = ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(m.menu ? SONG_VOL * MENU_VOL : SONG_VOL, ctx.currentTime, m.menu ? .8 : .25);
   src.connect(g); g.connect(musicBus); src.start(ctx.currentTime + .03, off);
