@@ -2513,3 +2513,18 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
   .resultstats:has(> div:nth-child(5):last-child) { grid-template-columns: repeat(5, 1fr); }
   .resultstats:has(> div:nth-child(5):last-child) b { font-size: 18px; }
 }
+
+/* v222 · COME VUOI GUIDARE? (scelta dei comandi la prima volta sul telefono) */
+.steerask{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));background:radial-gradient(ellipse at 50% 30%,#2a2a1ccc,#070907f2 70%);overflow:auto}
+.steerask .sa-box{max-width:760px;width:100%;text-align:center}
+.steerask small{display:block;font:italic 800 13px Barlow,sans-serif;letter-spacing:.16em;color:#ffd400}
+.steerask h2{margin:2px 0 14px;font:clamp(30px,7vw,46px)/1 Anton,Impact,sans-serif;color:#fff;letter-spacing:.02em;text-shadow:0 3px 0 #000}
+.steerask .sa-row{display:flex;gap:12px;justify-content:center}
+.steerask button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;padding:16px 10px 14px;border:2px solid #ffd40088;border-radius:10px;background:linear-gradient(#2b2d27,#16180f);color:#fff;box-shadow:0 5px 0 #000,0 0 0 1px #000 inset;transform:skewX(-6deg);cursor:pointer}
+.steerask button:first-child{border-color:#ffd400;box-shadow:0 5px 0 #000,0 0 18px #ffd40055}
+.steerask button:active{transform:skewX(-6deg) translateY(3px);box-shadow:0 2px 0 #000}
+.steerask .sa-i{font-size:44px;line-height:1}
+.steerask b{font:22px/1.05 Anton,Impact,sans-serif;letter-spacing:.04em;color:#ffd400}
+.steerask em{font:600 14px/1.2 Barlow,sans-serif;font-style:normal;opacity:.9}
+.steerask p{margin:14px 0 0;font:600 13px Barlow,sans-serif;opacity:.7}
+@media (orientation:portrait){.steerask .sa-row{flex-direction:column}.steerask button{flex-direction:row;text-align:left;gap:12px;padding:12px 14px}.steerask button span.sa-i{font-size:36px}.steerask button b{min-width:120px}}
