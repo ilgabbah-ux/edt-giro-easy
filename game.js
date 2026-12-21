@@ -274,7 +274,8 @@ const feat = k => !!P.MODES[mode][k] || rule(k);
 // v58 · ogni percorso ha la sua immagine (img/track-N.webp); alcune sono illustrazioni dedicate
 const TRACK_ART_FILE = { 8: 'track-8', 1: 'salita-infame', 2: 'angelo-potter-card', 9: 'ice-scrofy', 13: 'anti-gev', 14: 'gusta-ranch', 17: 'christmas-madness', 18: 'leventino', 20: 'mirco-gabbah-fest', 21: 'leventino-vietnam-2', 22: 'track-0' };   // v160 · 22 = giro di prova: prima chiedeva un'immagine che non esiste
 const psOf = m => Math.max(1, P.SHOWN().indexOf(m) + 1);   // v59 · numero di prova speciale contando solo i percorsi in menu
-const trackArtOf = m => m.id === 4 ? 'next/menu/t-e.webp?v=7' : 'img/' + (TRACK_ART_FILE[m.id] || 'track-' + m.id) + '.webp?t=1';
+const CARTE3D = new Set([1, 2, 4, 8, 9, 13, 14, 15, 16, 17, 18, 20, 21]);   /* v221 · tutte le carte dei percorsi nello stesso stile 3D della carta del Giro Easy (rifatte con Higgsfield partendo dalla vecchia immagine di ognuno: foto, loghi e locandine erano stili diversi) */
+const trackArtOf = m => CARTE3D.has(m.id) ? 'img/carte3d/t-' + m.id + '.webp?v=1' : m.id === 4 ? 'next/menu/t-e.webp?v=8' : 'img/' + (TRACK_ART_FILE[m.id] || 'track-' + m.id) + '.webp?t=1';
 // v57 · Anti-GEV: jeep delle Guardie Ecologiche Volontarie a bordo pista (z in metri davanti alla moto, negativo = davanti)
 // v59 · salto di Angelo
 let leapMul = 1, leapZRate = .5, leapFree = 1, canyonX0 = null, canyonLen = 400, canyonLand = 0, leapTurbo = false, leapV = 10;
@@ -910,7 +911,7 @@ function finish(win, reason = '') {
   if (!tut) { const chest = P.claimDaily() || pendingChest; pendingChest = null; if (chest) setTimeout(() => { if (state === 'ended' && !$('chestpop')) showChest(chest); else pendingChest = chest; }, win ? 2200 : 1100); }
   if (gev) A.sfx.whistle();
   if (win) buzz([60, 70, 60, 70, 160]);
-  if (win) celebrate(mode === 17 || mode === 20 ? 'fuochi' : P.currentParts().festa?.id);
+  if (win && !nextRes) celebrate(mode === 17 || mode === 20 ? 'fuochi' : P.currentParts().festa?.id);   // v221 · dopo la gara 3D la festa c'e' gia' stata, vera, nella pista
   if (win && mode === 20) setTimeout(() => bigCall('TANTI AUGURI!'), 600);
   if (win && mode === 20 && run.position === 1 && P.markFestWin()) setTimeout(() => toast('👑 MAGLIE «SUPER GABBAH» E «SUPER MIRCO» SBLOCCATE: LE TROVI NEL GARAGE', 'gold'), 2500);   // v132
   if (win && mode === 18 && run.position === 1 && P.markLevWin()) setTimeout(() => toast('💖 MAGLIA «LEVENTINO GIRL» SBLOCCATA: PARRUCCA ROSA COMPRESA, LA TROVI NEL GARAGE', 'gold'), 2500);   // v132
@@ -3993,7 +3994,7 @@ function renderResult(win, res, reason = '', timeBonus = 0) {
     if (k < 1) requestAnimationFrame(tick);
   };
   requestAnimationFrame(tick);
-  if (win || res.isRecord) confetti();
+  if ((win || res.isRecord) && !nextRes) confetti();   // v221 · niente coriandoli piatti dopo la festa 3D
 }
 
 // ---------- Classifica del gruppo (online) ----------
@@ -5329,7 +5330,7 @@ let rotHint = '';
 function unlockScreen() { if (rotHint) { const m = rotHint; rotHint = ''; setTimeout(() => toast(m, 'gold'), 1800); } try { screen.orientation?.unlock?.(); } catch {} }
 function nextQuery() {   // v198 · i parametri della gara nuova (servono anche per prepararla in anticipo)
   const st = P.currentStats(), parts = P.currentParts(), upg = {}; for (const u of P.UPGRADES) upg[u.id] = Math.min(5, P.upgradeLevel(u.id));
-  const v2Primi = (() => { try { return Number(localStorage.getItem('edt-v2-primi')) || 0; } catch { return 0; } })(); return new URLSearchParams({ df: String(diffLevel()), rk: v2Primi < 3 && (P.profile.totals?.wins || 0) < 15 ? String(v2Primi + 1) : '0',   /* v171 · chi inizia: finche' non arriva primo 3 volte gli avversari lo aspettano */ embed: '1', sm: thumbOn() ? 'p' : tiltOn ? 't' : 'k', sens: tiltSens,   /* v200 · prima la gara nuova ignorava 'sterzo inclinando: NO' e la sensibilita' scelta nel menu */ camp: champRun ? '1' : '0', riv: champRun && P.champ() ? P.champ().rivals.join('|') : '', ...(mode === 3 ? { meteo: V2_DAILY.r === 'rain' ? 'p' : V2_DAILY.r === 'fog' ? 'n' : 's', ora: V2_DAILY.r === 'night' ? 'n' : 'g' } : {}), pista: NEXT_PISTA[mode], moto: NEXT_BIKE[P.currentBike().id] || 'enduro', rider: profile.rider, num: String(profile.custom?.num || ''), mus: '0', shadow: '1', analk: '1', st: JSON.stringify(st), prof: JSON.stringify({ v2: 1, up: upg }), casco: parts.casco?.color || (isChamp() ? '#e3b021' : isCustom() ? (myAv() > 0 && !profile.custom?.photo ? AV[(myAv() - 1) % AV.length][0] : P.currentLivery().helmet) || '' : ''),   /* v180 · il pilota creato corre col casco che ha scelto (prima prendeva un colore a caso dal numero) */ fiamma: parts.fiamma?.color || '', v: 'v2-66', ...(duel?.racing ? { duel: '1', seed: String(duel.seed), dn: duel.order.map(p => dName(p)).join('|'), dm: duel.order.map(p => SF.state().p?.[p]?.m || 'enduro').join('|'), dv: duel.order.map(p => SF.state().p?.[p]?.v || '').join('|'), rk: '0', camp: '0', riv: '' } : {}) }).toString();
+  const v2Primi = (() => { try { return Number(localStorage.getItem('edt-v2-primi')) || 0; } catch { return 0; } })(); return new URLSearchParams({ df: String(diffLevel()), rk: v2Primi < 3 && (P.profile.totals?.wins || 0) < 15 ? String(v2Primi + 1) : '0',   /* v171 · chi inizia: finche' non arriva primo 3 volte gli avversari lo aspettano */ embed: '1', sm: thumbOn() ? 'p' : tiltOn ? 't' : 'k', sens: tiltSens,   /* v200 · prima la gara nuova ignorava 'sterzo inclinando: NO' e la sensibilita' scelta nel menu */ camp: champRun ? '1' : '0', riv: champRun && P.champ() ? P.champ().rivals.join('|') : '', ...(mode === 3 ? { meteo: V2_DAILY.r === 'rain' ? 'p' : V2_DAILY.r === 'fog' ? 'n' : 's', ora: V2_DAILY.r === 'night' ? 'n' : 'g' } : {}), pista: NEXT_PISTA[mode], moto: NEXT_BIKE[P.currentBike().id] || 'enduro', rider: profile.rider, num: String(profile.custom?.num || ''), mus: '0', shadow: '1', analk: '1', st: JSON.stringify(st), prof: JSON.stringify({ v2: 1, up: upg }), casco: parts.casco?.color || (isChamp() ? '#e3b021' : isCustom() ? (myAv() > 0 && !profile.custom?.photo ? AV[(myAv() - 1) % AV.length][0] : P.currentLivery().helmet) || '' : ''),   /* v180 · il pilota creato corre col casco che ha scelto (prima prendeva un colore a caso dal numero) */ fiamma: parts.fiamma?.color || '', festa: mode === 17 || mode === 20 ? 'fuochi' : parts.festa?.id || 'nessuna',   /* v221 · la festa all'arrivo si fa in 3D dentro la pista */ v: 'v2-66', ...(duel?.racing ? { duel: '1', seed: String(duel.seed), dn: duel.order.map(p => dName(p)).join('|'), dm: duel.order.map(p => SF.state().p?.[p]?.m || 'enduro').join('|'), dv: duel.order.map(p => SF.state().p?.[p]?.v || '').join('|'), rk: '0', camp: '0', riv: '' } : {}) }).toString();
 }
 /* v198 · GARA PRONTA IN ANTICIPO: mentre guardi il menu (fermo da qualche secondo) la pista nuova si carica di nascosto con la moto e il percorso scelti.
    Quando tocchi ACCENDI LA MOTO, se non hai cambiato niente, si parte subito. Non sui telefoni con poca memoria e mai nella sfida dal vivo */
