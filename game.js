@@ -5,7 +5,7 @@ import * as P from './progress.js?v=5efa0ed4';
 import { createMud } from './mudfx.js?v=ae45cf9e';
 import { TRACK_INFO, DAILY_RULES } from './percorsi.js?v=11764199';   // v89 · schede dei percorsi e regole del giorno in un file a parte
 import { icon, iconize, iconizeEl, hasEmoji } from './icons.js?v=fcc14503';
-import * as C from './classifica.js?v=4b437f32';
+import * as C from './classifica.js?v=018bd4f8';
 import * as N from './push.js?v=13d13cf1';   // v154 · notifiche "ti hanno superato"
 for (const m of P.MODES) if (![0, 1, 2, 3, 4, 8, 9, 13, 14, 15, 16, 17, 18, 20, 21, 22].includes(m.id)) m.hidden = true;   // v2 · per ora solo i percorsi gia' rifatti in 3D
 { const L = { 0: 150, 1: 158, 2: 135, 8: 205, 9: 150, 13: 185, 14: 140, 15: 136, 16: 155, 17: 138, 18: 165, 20: 124, 21: 198, 4: 200 }; for (const m of P.MODES) if (L[m.id]) m.limit = L[m.id]; }   // v2 · tempi dei percorsi nuovi: cosi' tempo massimo, stelle e missioni parlano dei tempi veri della pista 3D
@@ -186,6 +186,11 @@ function avatarHTML(name, cls = '') {
 // ---------- Stato ----------
 const profile = P.profile;
 // v108.3 · chi non è dell'EDT si crea il suo pilota (nome e numero) e può correre anche coi piloti EDT
+// v229 · nome scelto in classifica: se è quello di un pilota EDT si aggiunge il numero di gara
+function takeNick(n) {
+  if (!C.isEdt() && isEdtName(n)) { const nn = C.cleanNick(n + ' ' + riderNum()); toast(`${n.toUpperCase()} È GIÀ UN PILOTA EDT: IN CLASSIFICA SARAI «${nn.toUpperCase()}»`, 'gold'); n = nn; }
+  C.setNick(n); return n;
+}
 const isEdtName = n => RIDERS.some(r => r.toLowerCase() === String(n).toLowerCase() || r.replace('Il ', '').toLowerCase() === String(n).toLowerCase());   // v112
 const isCustom = () => !!profile.custom && profile.rider === profile.custom.name && !RIDERS.includes(profile.rider);
 const riderNum = () => isCustom() ? profile.custom.num : RIDERS.indexOf(profile.rider) + 1;
@@ -3212,7 +3217,7 @@ function levelBar(info) {
 function missionsHTML(runStats = null) {
   return P.ensureMissions().map(m => {
     const p = P.missionProgress(m, runStats);
-    return `<li><span class="mtext">${P.missionText(m)}</span><span class="mprog">${m.target > 1 ? (Number.isInteger(p) ? p : p.toFixed(1)) + '/' + m.target : ''}</span><span class="mxp">+${P.missionXp(m)} XP</span></li>`;
+    return `<li><span class="mtext">${P.missionText(m)}</span><span class="mprog">${m.target > 1 ? ((Number.isInteger(p) ? p : p.toFixed(1)) + '/' + m.target).replace(/\./g, ',') : ''}</span><span class="mxp">+${P.missionXp(m)} XP</span></li>`;
   }).join('');
 }
 function setMenu(on) { $('game').classList.toggle('menu', on); if (on) $('coach')?.classList.remove('show'); }
@@ -3415,6 +3420,9 @@ function renderChamp() {
 }
 // v150 · NOVITÀ: alla prima apertura dopo un aggiornamento, cosa è cambiato (anche le versioni saltate)
 const NEWS = {
+  229: [['🍺', 'Birre a ogni giro', 'su Ice Scrofy, Gusta Ranch, Fest e Christmas Madness i boccali tornano anche al secondo giro'],
+    ['🏁', 'Missioni', 'il tasto MISSIONI adesso apre la lista in primo piano'],
+    ['🏆', 'Il tuo nome in classifica', 'lo scegli anche dalla pagina Classifica, e se sei fuori dai primi 10 vedi quanti punti ti mancano']],
   214: [['🏁', 'Posizione grande in gara', 'in alto vedi subito se sei 1°, 2°… e sotto chi hai davanti e quanti secondi ti mancano'],
     ['📸', 'Le foto del giro', 'a fine gara trovi la foto del tuo salto più lungo e della caduta più veloce, pronte da mandare nel gruppo (e se vuoi anche il video: lo accendi in Impostazioni)'],
     ['🌲', 'Piantato nel bosco?', 'dopo 3 secondi fermo fuori dal sentiero tocca RIENTRA: torni in pista con 2 secondi in più'],
@@ -3768,7 +3776,7 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
       <button class="qbtn" id="opengarage" type="button"><span class="qi">🎨</span><b>GARAGE</b><small>livree e moto</small></button>
       <button class="qbtn" id="openshop" type="button"><span class="qi">🔧</span><b>OFFICINA</b><small>${P.profile.beers} 🍺</small></button>
       ${C.enabled() ? '<button class="qbtn" id="opengroup" type="button"><span class="qi">🏆</span><b>CLASSIFICA</b><small id="grouplead">' + (C.isEdt() ? 'del gruppo' : 'di tutti') + '</small></button>' : ''}
-      <button class="qbtn" id="openmissions" type="button" aria-expanded="false"><span class="qi">🏁</span><b>MISSIONI</b><small>${missions.length} attive · 🗓 ${P.weeklyMissions().filter(m => m.done).length}/3</small></button>
+      <button class="qbtn" id="openmissions" type="button" aria-haspopup="dialog"><span class="qi">🏁</span><b>MISSIONI</b><small>${missions.length} attive · 🗓 ${P.weeklyMissions().filter(m => m.done).length}/3</small></button>
     </div>
     ${art ? `<div class="trackhero deckinfo sky${md.sky ?? 0} ${md.ice ? 'icy' : ''}">${thInfo}</div>` : ''}
     <div class="mhead tracks${art ? ' only' : ''}">${art ? '' : icon('flag') + ' ALTRI PERCORSI '}<button class="linkbtn alltracks" id="alltracks" type="button">📋 TUTTI I TRACCIATI ›</button></div>
@@ -3782,7 +3790,6 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
     ${xmasChipHTML()}
     ${starterHTML()}
     ${schoolChipHTML()}
-    <div class="missions" id="missionbox" hidden><ul>${missionsHTML()}</ul><button class="linkbtn statsbtn" type="button" id="openstats">⏱ STATISTICHE E TROFEI ›</button><div class="wkhead">🗓 MISSIONI DELLA SETTIMANA · uguali per tutti, cambiano il lunedì</div><ul class="weekly">${P.weeklyMissions().map(m => `<li class="${m.done ? 'done' : ''}"><span class="mtext">${m.done ? '✔ ' : ''}${m.text}</span><span class="mxp">+${m.beers} 🍺</span></li>`).join('')}</ul></div>
     <details class="extrabox" id="extrabox"${extraOpen() ? ' open' : ''}><summary>${icon('swords')} SFIDE, CAMPIONATO ED EXTRA<span class="exsub">campionato · rivale · stelle · radio</span></summary>
     ${C.enabled() ? '<div class="potw" id="potw" hidden></div><button class="rivalbar" id="rivalbar" type="button" hidden></button>' : ''}
     ${sukaChipHTML()}${champChipHTML()}
@@ -3792,9 +3799,9 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
       <button class="mini" id="schoolmenu" type="button">${icon('book')} GIRO DI PROVA</button><button class="mini" id="rulesmenu" type="button">📖 REGOLE</button><button class="mini ${world?.isLite?.() ? 'on' : ''}" id="litemenu" type="button">⚙ GRAFICA LEGGERA: ${world?.isLite?.() ? 'SÌ' : 'NO'}</button><button class="mini" id="cloudmenu" type="button">☁ PROGRESSI ONLINE</button><button class="mini" id="bugmenu" type="button">🐞 SEGNALA UN PROBLEMA</button><button class="mini" id="testvoci" type="button">🔊 PROVA VOCI</button><button class="mini" id="musicmenu" type="button">${A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'}</button>${touchDevice ? `<button class="mini ${tiltOn ? 'on' : ''}" id="tiltmenu" type="button">📱 STERZO INCLINANDO: ${tiltOn ? 'SÌ' : 'NO'}</button><button class="mini" id="sensmenu" type="button">${sensLabel()}</button><button class="mini on" id="thumbmenu" type="button">${steerLabel()}</button>` : ''}${touchDevice && navigator.vibrate ? `<button class="mini ${hapticOn ? 'on' : ''}" id="vibramenu" type="button">📳 VIBRAZIONE: ${hapticOn ? 'SÌ' : 'NO'}</button><button class="mini ${vidOn() ? 'on' : ''}" id="vidmenu" type="button">🎬 VIDEO DEI MOMENTI: ${vidOn() ? 'SÌ' : 'NO'}</button>` : ''}
       ${inFull() ? '<button class="mini" id="homebtn" type="button">🏠 ESCI DA SCHERMO INTERO</button>' : ''}${N.state() !== 'no' && C.enabled() ? `<button class="mini ${N.state() === 'on' ? 'on' : ''}" id="pushmenu" type="button">${N.state() === 'on' ? '🔔 NOTIFICHE: SÌ' : '🔕 NOTIFICHE: NO'}</button>` : ''}<a class="mini" href="privacy.html" target="_blank" rel="noopener">🔒 PRIVACY</a>
     </details>
+    <p class="menuver">Giro Easy · versione <b>${GAME_VERSION}</b></p>
     ${(P.profile.totals?.runs || 0) < 3 ? `<p class="tip"><span class="desktophint">⌨ ↑ gas · ← → sterzo · ↓ freno · E impenna — o col joypad</span><span class="mobilehint">${tiltOn ? '📱 Tieni GAS e inclina il telefono per sterzare · IMPENNA sui tronchi' : '👆 Tieni GAS e tocca lo schermo a sinistra o a destra per sterzare · IMPENNA sui tronchi'}</span></p>` : ''}`;
-  if ($('openstats')) $('openstats').onclick = () => { A.sfx.click(); showStats(); };
-  $('openmissions').onclick = () => { const box = $('missionbox'), open = box.hidden; box.hidden = !open; $('openmissions').setAttribute('aria-expanded', String(open)); $('openmissions').classList.toggle('on', open); A.sfx.click(); };
+  $('openmissions').onclick = () => { A.sfx.click(); showMissions(); };
   requestAnimationFrame(() => { const act = document.querySelector('.modes .mode.active'); if (act) act.parentElement.scrollLeft = act.offsetLeft - act.parentElement.clientWidth / 2 + act.offsetWidth / 2; });
   iconizeEl($('card'));
   mountStage();   // v216 · la tua moto in 3D
@@ -4058,6 +4065,22 @@ function cupBar(d) {
   $('cupprev').innerHTML = '';
   potwCard(w);
   showPodium(w);
+}
+// v229 · MISSIONI in un riquadro sopra il menu: prima la lista si apriva in fondo alla pagina, sotto lo schermo, e il tasto sembrava rotto (segnalato da Moreno)
+function showMissions() {
+  $('missionpop')?.remove();
+  const el = document.createElement('div'); el.className = 'podium'; el.id = 'missionpop'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Missioni');
+  el.innerHTML = `<div class="podbox statsbox missionpop"><button class="missionx" type="button" id="missionx" aria-label="Chiudi">✕</button><small>IN CORSO ADESSO</small><b class="podtitle">MISSIONI</b>
+    <p>Si completano da sole mentre giri. Fatta una, ne arriva un'altra.</p>
+    <div class="missions"><ul>${missionsHTML()}</ul>
+    <div class="wkhead">🗓 MISSIONI DELLA SETTIMANA · uguali per tutti, cambiano il lunedì</div>
+    <ul class="weekly">${P.weeklyMissions().map(m => `<li class="${m.done ? 'done' : ''}"><span class="mtext">${m.done ? '✔ ' : ''}${m.text}</span><span class="mxp">+${m.beers} 🍺</span></li>`).join('')}</ul></div>
+    <button class="linkbtn statsbtn" type="button" id="openstats">⏱ STATISTICHE E TROFEI ›</button>
+    <button class="primary" type="button" id="missionok"><span>CHIUDI</span></button></div>`;
+  topLayer().appendChild(el); iconizeEl(el);
+  el.onclick = e => { if (e.target === el) el.remove(); };
+  $('missionx').onclick = $('missionok').onclick = () => { A.sfx.click(); el.remove(); };
+  $('openstats').onclick = () => { A.sfx.click(); el.remove(); showStats(); };
 }
 // v96 · statistiche di sempre del pilota
 function showStats() {
@@ -4381,18 +4404,39 @@ function checkOvertakes(d) {
 }
 // Riquadro nel risultato: invia il punteggio col nome salvato, oppure chiede il nome la prima volta.
 let lastGroupRun = null;
+// v229 · quanto manca al decimo posto
+function tenthGap(list, mine) { const t = list?.length >= 10 ? list[9].s : 0; return t > mine ? ` Il 10° ha ${t.toLocaleString('it-IT')} punti: te ne mancano ${(t - mine).toLocaleString('it-IT')}.` : ''; }
+// v229 · riga «tu» sotto la classifica quando non sei tra i primi 10: prima chi non c'era non sapeva se il giro era arrivato
+function meLineHTML(d, m) {
+  if (!d || typeof m !== 'number' || lbHard()) return '';
+  const nick = C.getNick(), best = P.bestFor(m), list = d.boards?.[m] || [];
+  if (nick && C.positionOf(d, m, nick)) return '';
+  const txt = !best ? `${nick ? `<b>${nick}</b>, qui` : 'Qui'} non hai ancora fatto un giro.`
+    : !nick ? `Il tuo record qui è <b>${best.toLocaleString('it-IT')}</b>, ma per entrare in classifica devi scegliere un nome.`
+    : list.length >= 10 && best <= list[9].s ? `<b>${nick}</b>: il tuo record qui è <b>${best.toLocaleString('it-IT')}</b>, fuori dai primi 10.${tenthGap(list, best)}`
+    : `<b>${nick}</b>: il tuo record su questo telefono è <b>${best.toLocaleString('it-IT')}</b>, ma non risulta in classifica. Rifai un giro qui: parte da solo col tuo nome.`;
+  return `<p class="meline">${txt}</p>`;
+}
+// v229 · i giri fatti prima di avere un nome partono appena il nome c'è
+async function sendNoName() {
+  if (!C.getNick() || !C.noNameCount()) return null;
+  const r = await C.flushNoName(), n = C.getNick().toUpperCase();
+  if (r.sent) { toast(`🏆 ${r.sent === 1 ? 'IL GIRO FATTO PRIMA È' : r.sent + ' GIRI FATTI PRIMA SONO'} IN CLASSIFICA COME ${n}`, 'green'); renderSide(); }
+  return r;
+}
 function groupResult(runInfo) {
   lastGroupRun = runInfo;
   const box = $('groupres'); if (!box) return;
-  const nick = C.getNick();
+  const nick = C.getNick(), { sent, sentAs, fallsSent, ...payload } = runInfo;
+  const full = { ...payload, df: duel ? 1 : diffLevel(), v: String(GAME_VERSION), b: P.UPGRADES.reduce((a, u) => a + P.upgradeLevel(u.id), 0), bk: P.currentBike().id, pn: trackName(payload.mode ?? mode) };
   if (!nick) {
+    if (!sentAs) C.keepNoName(full);   // v229 · il giro aspetta il nome, non si perde
     box.innerHTML = `<div class="ghead">🏆 ${grpLabel()}</div>
       <p><b>Metti il tuo nome</b> e il giro entra nella ${C.isEdt() ? 'classifica dell’EDT' : 'classifica di tutti'}: vedi chi ti batte e sfidi gli amici.</p>
       <form class="nickrow" id="nickform"><input id="nickin" maxlength="16" autocomplete="nickname" placeholder="Il tuo nome" value="${C.isEdt() || isCustom() ? C.cleanNick(profile.rider) : ''}"><button class="primary" type="submit"><span>INVIA</span></button></form><p class="nickerr" id="nickerr" hidden></p>`;
     // v109.4 · chi non è EDT non può firmarsi col nome di un pilota EDT (la casella parte vuota se corre con un pilota EDT)
     $('nickform').onsubmit = e => { e.preventDefault(); const n = C.cleanNick($('nickin').value); if (!n) return;
-      if (!C.isEdt() && isEdtName(n)) { const nn = C.cleanNick(n + ' ' + riderNum()); toast(`${n.toUpperCase()} È GIÀ UN PILOTA EDT: IN CLASSIFICA SARAI «${nn.toUpperCase()}»`, 'gold'); C.setNick(nn); groupResult(runInfo); return; }   // v112 · nome comune: si aggiunge il numero, niente blocco
-      C.setNick(n); groupResult(runInfo); };
+      takeNick(n); groupResult(runInfo); };
     return;
   }
   const show = d => {
@@ -4400,20 +4444,19 @@ function groupResult(runInfo) {
     const pos = C.positionOf(d, runInfo.mode, nick), list = d.boards?.[runInfo.mode] || [];
     const best = list.find(e => e.n.toLowerCase() === nick.toLowerCase());
     $('groupres').innerHTML = `<div class="ghead">🏆 ${grpLabel()} · ${MODE_LABEL(runInfo.mode)}</div>
-      <p class="gpos">${pos ? `<b>${nick}</b> è <b class="big">${pos}°</b>${best && best.s > runInfo.score ? ` (record ${best.s.toLocaleString('it-IT')})` : ''}` : `<b>${nick}</b>: fuori dai primi 10. Dopo migliora!`}</p>${(() => { const tl = C.timesFor(d, runInfo.mode), ti = tl.findIndex(e => e.n.toLowerCase() === nick.toLowerCase()); const jb = runInfo.mode === C.JUMP_MODE, ib = runInfo.mode === C.ICE_MODE, fm = jb ? C.fmtJump : ib ? C.fmtMetres : C.fmtTime; return ti >= 0 ? `<p class="gpos">${jb ? '📏 Salto più lungo' : ib ? '🌀 Metri di derapata' : '⏱ Tempi migliori'}: <b>${ti + 1}°</b> con ${fm(tl[ti].t)}${tl[0] && ti > 0 ? ` (1° ${tl[0].n}: ${fm(tl[0].t)})` : ''}</p>` : ''; })()}
+      <p class="gpos">${pos ? `<b>${nick}</b> è <b class="big">${pos}°</b>${best && best.s > runInfo.score ? ` (record ${best.s.toLocaleString('it-IT')})` : ''}` : `Giro di <b>${nick}</b> registrato, ma sei fuori dai primi 10.${tenthGap(list, runInfo.score)} Dopo migliora!`}</p>${(() => { const tl = C.timesFor(d, runInfo.mode), ti = tl.findIndex(e => e.n.toLowerCase() === nick.toLowerCase()); const jb = runInfo.mode === C.JUMP_MODE, ib = runInfo.mode === C.ICE_MODE, fm = jb ? C.fmtJump : ib ? C.fmtMetres : C.fmtTime; return ti >= 0 ? `<p class="gpos">${jb ? '📏 Salto più lungo' : ib ? '🌀 Metri di derapata' : '⏱ Tempi migliori'}: <b>${ti + 1}°</b> con ${fm(tl[ti].t)}${tl[0] && ti > 0 ? ` (1° ${tl[0].n}: ${fm(tl[0].t)})` : ''}</p>` : ''; })()}
 ${(() => { const me = cupMine(d.week, nick); return me ? `<p class="gpos">🏆 Coppa della settimana: <b>${me.pos}°</b> con ${me.p} pt${d.week.list[0] && me.pos > 1 ? ` (1° ${d.week.list[0].n}: ${d.week.list[0].p} pt)` : ''}</p>` : ''; })()}
       <ol class="board gboard">${groupListHTML(list.slice(0, 5), nick, runInfo.mode)}</ol>
       <div class="grow"><button class="secondary" type="button" id="gall">TUTTA LA CLASSIFICA</button><button class="linkbtn" type="button" id="gnick">non sei ${nick}?</button></div>
-      <p class="gcode">🔒 Il tuo codice pilota: <b>${C.getCode()}</b> · ti serve per usare il nome <b>${nick}</b> su un altro telefono.</p>`;
+      <p class="gcode">🔒 Il tuo codice pilota: <b>${C.getCode()}</b> · qui è già attivo, non devi scriverlo: serve solo per usare il nome <b>${nick}</b> su un altro telefono.</p>`;
     $('gall').onclick = () => renderGroup(() => renderResultAgain(), runInfo.mode);
     $('gnick').onclick = () => { C.setNick(''); groupResult({ ...runInfo, sent: null }); };
   };
   if (runInfo.sent && runInfo.sentAs === nick) { show(runInfo.sent); return; }
   box.innerHTML = `<div class="ghead">🏆 ${grpLabel()} · ${MODE_LABEL(runInfo.mode)}</div><p class="gwait">Invio il punteggio di <b>${nick}</b>…</p>`;
-  const { sent, sentAs, ...payload } = runInfo;
   const beforeList = (C.cached()?.boards?.[runInfo.mode] || []).map(e => e.n);
   try { syncMyPhoto(); } catch {}   // v126 · foto profilo non ancora sul server (es. nome cambiato)
-  C.submit({ ...payload, df: duel ? 1 : diffLevel(), name: nick, v: String(GAME_VERSION), b: P.UPGRADES.reduce((a, u) => a + P.upgradeLevel(u.id), 0), bk: P.currentBike().id, pn: trackName(payload.mode ?? mode) }).then(d => {
+  C.submit({ ...full, name: nick }).then(d => {
     if (d.taken) {   // v89 · nome già prenotato da un altro telefono
       if (!$('groupres')) return;
       $('groupres').innerHTML = `<div class="ghead">🔒 NOME GIÀ USATO</div><p><b>${nick}</b> è già il nome di un altro giocatore. Se sei tu, scrivi il tuo <b>codice pilota</b> (lo trovi in classifica sul telefono dove giochi di solito); altrimenti cambia nome.</p><p class="note">Il giro non è perso: resta da parte${C.heldCount() > 1 ? ' insieme ad altri ' + (C.heldCount() - 1) : ''} e parte da solo appena metti il codice giusto (o un nome tuo).</p>
@@ -4431,7 +4474,7 @@ ${(() => { const me = cupMine(d.week, nick); return me ? `<p class="gpos">🏆 C
       $('gnick2').onclick = () => { C.setNick(''); groupResult({ ...runInfo, sent: null }); };
       return;
     }
-    runInfo.sent = d; runInfo.sentAs = nick; lastGroupRun = runInfo;
+    runInfo.sent = d; runInfo.sentAs = nick; lastGroupRun = runInfo; C.dropNoName(payload.mode, payload.score); sendNoName();
     if (payload.hits > 0 && !runInfo.fallsSent) { runInfo.fallsSent = 1; const n = Math.min(999, P.weekFalls()), wk = P.fallsWeek(); if (n > 0 && wk > 0) C.submit({ name: nick, score: wk * 1000 + n, mode: C.FALLS_MODE, rider: riderTag(), time: 0, win: 0, v: String(GAME_VERSION), b: '' }).catch(() => {}); }   // v123 · classifica delle cadute della settimana: nel punteggio settimana×1000 + cadute (il foglio tiene il massimo, che è sempre la settimana più recente)
     if (d.joinedEdt) syncShare(), toast('🏁 SEI UN PILOTA EDT: SEI NELLA CLASSIFICA DEGLI AMICI', 'green');   // v108.5
     show(d); renderSide(); refreshCardPreview(); waBrag(d, runInfo, nick, beforeList);
@@ -4489,11 +4532,13 @@ function weekSummaryText(d) {
 // v108 · codice pilota sempre a portata: si vede, si copia, e si può usare quello dell'altro telefono
 function pilotBoxHTML(nick) {
   const held = C.heldCount();
-  return `<div class="pilotbox"><p>${nick ? `In classifica come <b>${nick}</b>.` : 'Il tuo nome lo scegli alla fine del primo giro.'}</p>
+  return `<div class="pilotbox">${nick ? `<p>✔ In classifica sei <b>${nick}</b>: ogni giro parte da solo.</p>` : `<p><b>Scegli il tuo nome</b> per entrare in classifica${C.noNameCount() ? `: ${C.noNameCount() === 1 ? 'il giro che hai già fatto parte' : 'i giri che hai già fatto partono'} subito` : ''}.</p>
+    <form class="nickrow pform one" id="nameform"><input id="namein" maxlength="16" autocomplete="nickname" placeholder="Il tuo nome"><button class="primary" type="submit"><span>SALVA</span></button></form>`}
     <p class="pcoderow">🔒 Codice pilota: <b class="pcode">${C.getCode()}</b><button type="button" class="linkbtn" id="pcopy">COPIA</button></p>
+    <p class="note">Il codice qui è già attivo, <b>non devi scriverlo da nessuna parte</b>. Tienilo da parte: serve solo se cambi telefono.</p>
     ${held ? `<p class="pheld">${held === 1 ? 'Un giro aspetta' : held + ' giri aspettano'} il codice giusto per entrare in classifica.</p>` : ''}
     <details class="pother"${held ? ' open' : ''}><summary>Giochi già con questo nome su un altro telefono o tablet?</summary>
-      <form class="nickrow pform" id="pform"><input id="pnick" maxlength="16" autocomplete="nickname" placeholder="nome in classifica" value="${nick || C.cleanNick(profile.rider)}"><input id="pcodein" maxlength="12" autocomplete="off" placeholder="codice pilota"><button class="primary" type="submit"><span>ENTRA</span></button></form>
+      <form class="nickrow pform" id="pform"><input id="pnick" maxlength="16" autocomplete="nickname" placeholder="nome in classifica" value="${nick || ''}"><input id="pcodein" maxlength="12" autocomplete="off" placeholder="codice pilota"><button class="primary" type="submit"><span>ENTRA</span></button></form>
       <p class="note">Il codice lo trovi in questa stessa pagina sull'altro telefono.</p></details>
     ${C.isEdt() ? `<p class="pedt">${icon('crown')} Sei nella <b>classifica EDT</b>.${C.myInvite() ? ` <a class="linkbtn" id="edtinv" target="_blank" rel="noopener" href="${waLink('🏁 Entra nella classifica EDT di Giro Easy: ' + publicGameURL + '?edt=' + C.myInvite())}">INVITA UN AMICO EDT</a>` : ''}</p>`
       : `<details class="pother"><summary>Sei dell'Enduro Drinking Team?</summary>
@@ -4501,6 +4546,18 @@ function pilotBoxHTML(nick) {
       <p class="note">Con la parola segreta (o il link d'invito del gruppo WhatsApp) entri nella classifica degli amici.</p></details>`}</div>`;
 }
 function wirePilotBox(redraw) {
+  $('nameform')?.addEventListener('submit', async e => {   // v229 · il nome si sceglie anche da qui, senza codice
+    e.preventDefault(); const w = C.cleanNick($('namein').value); if (!w) return;
+    A.sfx.click(); const btn = e.target.querySelector('button'); btn.disabled = true;
+    const n = takeNick(w), had = C.noNameCount();
+    let chk = null; try { chk = await C.cloudLoad(n); } catch {}
+    if (chk?.wrong) { C.setNick(''); toast('🔒 ' + n.toUpperCase() + ' È GIÀ DI UN ALTRO GIOCATORE: SCEGLI UN ALTRO NOME. SE SEI TU, METTI QUI SOTTO IL CODICE DELL’ALTRO TELEFONO', 'red'); btn.disabled = false; return; }
+    renderSide(); cloudCheck(n);
+    if (C.heldCount()) await C.flushHeld();
+    const r = await sendNoName();
+    if (!r?.sent) toast(had ? '🏆 NOME SALVATO: I GIRI PARTONO APPENA C’È RETE' : '🏆 FATTO: IL PROSSIMO GIRO VA IN CLASSIFICA COME ' + n.toUpperCase(), 'green');
+    if (document.querySelector('.pilotbox')) { redraw(); setTimeout(() => document.querySelector('.pilotbox')?.scrollIntoView({ block: 'center' }), 80); }
+  });
   $('pcopy')?.addEventListener('click', () => { const c = C.getCode(); (navigator.clipboard?.writeText(c) || Promise.reject()).then(() => toast('🔒 CODICE COPIATO', 'green')).catch(() => toast('🔒 IL TUO CODICE: ' + c.toUpperCase(), 'gold')); });
   $('edtform')?.addEventListener('submit', async e => {
     e.preventDefault(); const w = $('edtword').value;
@@ -4512,10 +4569,13 @@ function wirePilotBox(redraw) {
     e.preventDefault();
     const n = C.cleanNick($('pnick').value), c = $('pcodein').value;
     if (!n) return;
-    if (C.setCode(c).length < 4) { toast('🔒 SCRIVI IL CODICE DELL’ALTRO TELEFONO', 'red'); return; }
+    const same = c.trim().toLowerCase() === C.getCode();   // v229 · ha riscritto il codice di questo telefono (è successo a Moreno): il nome va bene, il codice non serviva
+    if (!same && C.setCode(c).length < 4) { toast('🔒 SCRIVI IL CODICE DELL’ALTRO TELEFONO', 'red'); return; }
     C.setNick(n); A.sfx.click();
     if (C.heldCount()) { const r = await C.flushHeld(); toast(r.sent ? '🔒 CODICE OK: ' + r.sent + (r.sent === 1 ? ' GIRO INVIATO' : ' GIRI INVIATI') : '🔒 CODICE NON GIUSTO PER ' + n.toUpperCase(), r.sent ? 'green' : 'red'); }
+    else if (same) toast('✔ SEI ' + n.toUpperCase() + '. IL CODICE ERA GIÀ ATTIVO: ORA BASTA FARE UN GIRO', 'green');
     else toast('🔒 FATTO: ORA SEI ' + n.toUpperCase() + ' ANCHE QUI', 'green');
+    sendNoName();
     renderSide(); redraw(); cloudCheck(n, true);   // v149 · progressi salvati e classifica EDT
   });
 }
@@ -4532,9 +4592,9 @@ let groupView = null;   // v108.3 · 'edt' o 'pub': quale classifica stai guarda
 function renderGroup(back, m = mode) {
   if (state !== 'ended') state = 'ready';
   setMenu(true); $('overlay').classList.remove('hidden');
-  const nick = C.getNick();
   groupView = C.myGrp();
   const draw = (d0, err) => {
+    const nick = C.getNick();   // v229 · riletto a ogni disegno: prima, messo il nome, la pagina restava uguale e sembrava non fosse successo niente
     const mine = groupView === C.myGrp(); if (!mine) groupArch = false;
     const d = groupArch ? C.cachedArchive() : mine ? d0 : C.cachedGroup(groupView);
     if (groupArch && (m === 'cup' || m === 'falls' || m === 'whine')) m = mode;
@@ -4554,7 +4614,7 @@ function renderGroup(back, m = mode) {
       ${err ? '<p class="gwait">Classifica non raggiungibile: controlla la rete.</p>' : !d ? '<p class="gwait">Carico la coppa…</p>' : w ? `<ol class="board gboard">${cupListHTML(w.list, nick)}</ol>` : '<p class="gwait">La coppa si accende appena è aggiornato lo script della classifica.</p>'}${d && w ? `<a class="secondary wasum" id="wasum" href="${waLink(weekSummaryText(d))}" target="_blank" rel="noopener">🏁 MANDA IL RIASSUNTO NEL GRUPPO</a>` : ''}`; })() : `<div class="kindtabs"><button type="button" class="${groupKind === 'score' ? 'active' : ''}" data-gkind="score">🏆 PUNTI</button><button type="button" class="${groupKind === 'time' ? 'active' : ''}" data-gkind="time">${m === C.JUMP_MODE ? '📏 SALTO PIÙ LUNGO' : m === C.ICE_MODE ? '🌀 METRI DI DERAPATA' : '⏱ TEMPI MIGLIORI'}</button></div>
       <p class="gsub">PS${psOf(P.MODES[m])} · ${m === 3 ? 'Sfida del ' + P.todayLabel() + ' (si azzera ogni giorno)' : P.MODES[m].name} · migliori 10, un record a testa</p>
       <p class="lbopts"><button type="button" class="lbhard${lbHard() ? ' on' : ''}" id="lbhard">🔥 SOLO HARD EDT</button><small>${CIUCCIO} = fatto in Easy</small></p>
-      ${err ? '<p class="gwait">Classifica non raggiungibile: controlla la rete.</p>' : d ? `<ol class="board gboard ${groupKind === 'time' ? 'timeboard' : ''}">${groupKind === 'time' ? timeListHTML(C.timesFor(d, m), nick, m) : groupListHTML(d.boards?.[m], nick, m)}</ol>` : '<p class="gwait">Carico la classifica…</p>'}`}
+      ${err ? '<p class="gwait">Classifica non raggiungibile: controlla la rete.</p>' : d ? `<ol class="board gboard ${groupKind === 'time' ? 'timeboard' : ''}">${groupKind === 'time' ? timeListHTML(C.timesFor(d, m), nick, m) : groupListHTML(d.boards?.[m], nick, m)}</ol>${mine && !groupArch && groupKind === 'score' ? meLineHTML(d, m) : ''}` : '<p class="gwait">Carico la classifica…</p>'}`}
       ${pilotBoxHTML(nick)}
       <div class="actions"><button class="secondary" id="gback"><span>INDIETRO</span></button><button class="secondary" id="greload">AGGIORNA</button></div>`;
     iconizeEl($('card'));
@@ -4596,7 +4656,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 228;   // v228 · Fest leggibile al tramonto, cartelli fuori pista, niente righe bianche e alberi grigi con la pioggia, tracce lisce in curva, fondi che si mescolano
+const GAME_VERSION = 229;   // v229 · segnalazioni di Moreno: missioni in un riquadro, birre a ogni giro nei circuiti, giri senza nome non più persi, versione in vista nel menu
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
@@ -4630,7 +4690,7 @@ const GAME_VERSION = 228;   // v228 · Fest leggibile al tramonto, cartelli fuor
 setTimeout(() => C.flushPending().then(n => { if (n) { toast(`🏆 INVIATI ${n} PUNTEGGI RIMASTI IN SOSPESO`, 'green'); renderSide(); } }).catch(() => {}), 4000);
 window.addEventListener('online', () => C.flushPending().catch(() => {}));
 setInterval(() => { if (state !== 'playing' && C.pendingCount()) C.flushPending().catch(() => {}); }, 120000);
-$('edition').textContent = 'GIRO EASY';   // v112 · niente numeri di versione in vista (restano nel contatore, nel test e in fondo alle regole)
+$('edition').textContent = 'GIRO EASY';   // v112 · niente numeri di versione in testata · v229 · la versione si legge in fondo al menu e alle regole
 $('edition').title = 'Versione ' + GAME_VERSION;
 { const vf = document.querySelector('[data-hub="regole"]'); if (vf) { const v = document.createElement('p'); v.className = 'vernote'; v.textContent = 'versione ' + GAME_VERSION; vf.appendChild(v); } }
 let boardMode = null, boardSrc = 'group', sideLoadedAt = 0;
@@ -5301,7 +5361,7 @@ window.__edt = { get state() { return state; }, snap() { return drawState(); }, 
 { const DEV = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);   // v112 · niente più ?dev=1 dal sito pubblico
   if (!DEV) { try { delete window.__edt; delete window.__world; } catch {} } }
 // v149 · all'apertura: se questo nome non è ancora stato controllato online, si guarda se ci sono progressi migliori (e se è un pilota EDT)
-setTimeout(() => { const n = C.getNick(); if (n && cloudOkFor() !== n.toLowerCase()) cloudCheck(n); }, 7000);
+setTimeout(() => { const n = C.getNick(); if (n && cloudOkFor() !== n.toLowerCase()) cloudCheck(n); sendNoName(); }, 7000);
 
 
 // ================= v2 · INCASTRO DELLA GUIDA NUOVA =================
