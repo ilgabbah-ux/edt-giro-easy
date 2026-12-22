@@ -1,0 +1,5 @@
+// node tools/natura-lontani.js http://localhost:8765   (server sulla cartella del gioco), poi: python3 tools/natura.py lontani <png...>
+const { chromium } = require('playwright'), fs = require('fs'), os = require('os'), cp = require('child_process'), path = require('path');
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'] }), p = await b.newPage(); p.on('pageerror', e => console.log('ERR', e.message)); await p.goto((process.argv[2] || 'http://localhost:8765') + '/tools/natura-lontani.html'); await p.waitForFunction('window.pronto'); const f = [];
+  for (const n of ['abete', 'abete-neve', 'larice', 'faggio', 'quercia']) { const u = await p.evaluate(n => foto(n), n), o = path.join(os.tmpdir(), n + '-lontano.png'); fs.writeFileSync(o, Buffer.from(u.split(',')[1], 'base64')); f.push(o); }
+  await b.close(); cp.execFileSync('python3', [path.join(__dirname, 'natura.py'), 'lontani', ...f], { stdio: 'inherit' }); })();
