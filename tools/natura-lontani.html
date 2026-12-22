@@ -1,8 +1,8 @@
 <!doctype html><script type="module">
-// fotografa ogni albero da 4 lati (riga sopra: chioma da terra; sotto: fusto nudo) per le sagome lontane
+// fotografa ogni albero da 4 lati (riga sopra: chioma da terra; sotto: fusto nudo, capovolta) per le sagome lontane
 import * as T from '../three.module.min.js'; import { albero, LARG } from '../next/natura.js';
 window.foto = async nome => { const S = 4, R = new T.WebGLRenderer({ alpha: true, antialias: false, preserveDrawingBuffer: true, premultipliedAlpha: false }); R.setSize(1024 * S / 2, 512 * S / 2, false); R.setClearColor(0, 0); R.autoClear = false;
   const t = await new T.TextureLoader().loadAsync(`../next/natura/${nome}.webp?t=${Date.now()}`); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 8; const m = new T.MeshBasicMaterial({ map: t, alphaTest: .4, side: T.DoubleSide, vertexColors: true }), w = LARG[nome.replace('-neve', '')], q = 128 * S; R.setScissorTest(true);
   for (const alto of [0, 1]) for (let k = 0; k < 4; k++) { const s = new T.Scene(); s.add(new T.Mesh(albero(nome, alto, 0), m)); const a = k * Math.PI / 4, c = new T.OrthographicCamera(-w / 2, w / 2, 1.035, -.026, .1, 20); c.position.set(Math.sin(a) * 5, 0, Math.cos(a) * 5); c.lookAt(0, 0, 0); R.setViewport(k * q, (1 - alto) * q, q, q); R.setScissor(k * q, (1 - alto) * q, q, q); R.render(s, c); }
-  const o = document.createElement('canvas'); o.width = 1024; o.height = 512; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(R.domElement, 0, 0, 1024, 512); return o.toDataURL(); }; window.pronto = 1;
+  const o = document.createElement('canvas'); o.width = 1024; o.height = 512; const x = o.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(R.domElement, 0, 0, 1024 * S / 2, 256 * S / 2, 0, 0, 1024, 256); x.translate(0, 512); x.scale(1, -1); x.drawImage(R.domElement, 0, 256 * S / 2, 1024 * S / 2, 256 * S / 2, 0, 0, 1024, 256);   /* sotto: capovolta, base contro base */ return o.toDataURL(); }; window.pronto = 1;
 </script>

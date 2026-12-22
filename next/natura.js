@@ -2,7 +2,7 @@
 // Ogni albero e' un tronco con decine di rametti veri attorno (figure in natura/, disegnate da tools/natura.py), illuminato dal sole del gioco.
 // Vicino si vede l'albero intero, lontano una sagoma leggera fotografata dallo stesso albero (tools/natura-lontani.js). Tutto e' diviso in riquadri: si disegna solo quello che serve.
 import * as T from '../three.module.min.js';
-const V = 1, CELL = 60, UP = new T.Vector3(0, 1, 0);
+const V = 2, CELL = 60, UP = new T.Vector3(0, 1, 0);
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 export const WIND = { value: 0 }, LOD = { value: 60 };   /* LOD: fin dove (metri dalla camera) l'albero e' intero; oltre c'e' la sagoma */
 
@@ -16,7 +16,7 @@ class Geo {
     const f = .7 + .5 * hsh(a.y * 91 + dir.x * 37 + dir.z * 53), ao = (p, t) => ao0(p, t) * f;   /* ogni rametto ha la sua luce: la chioma si legge a strati, non come una massa piena */
     const u0 = (cell % 2) * .5 + .004, v0 = 1 - Math.floor(cell / 2) * .375, B = [];
     for (let k = 0; k < 3; k++) { const t = k / 2, c = a.clone().addScaledVector(dir, len * t); c.y -= bend * len * t * t;
-      for (const s of [-1, 1]) { const q = c.clone().addScaledVector(side, s * wid * .5); B.push(this.v(q, nrm(q), u0 + t * .492, v0 - .1875 - s * .1835, ao(q, t))); } }
+      for (const s of [-1, 1]) { const q = c.clone().addScaledVector(side, s * wid * .5); B.push(this.v(q, nrm(q), u0 + t * .492, v0 - .1875 - s * .178, ao(q, t))); } }
     for (let k = 0; k < 2; k++) { const o = k * 2; this.i.push(B[o], B[o + 2], B[o + 1], B[o + 1], B[o + 2], B[o + 3]); }
   }
   /* tronco o ramo grosso, con la corteccia dell'atlante (striscia in basso) */
@@ -47,7 +47,7 @@ const clamp = v => Math.max(0, Math.min(1, v));
 function cespuglio(seed, n) { const r = rng(seed), G = new Geo(), nrm = p => new T.Vector3(p.x, p.y * .8 + .3, p.z).normalize(), ao = p => .42 + .62 * clamp(Math.hypot(p.x, p.y * .6, p.z) / .5);
   for (let k = 0; k < n; k++) { const a = (k + r() * .6) / n * 6.283 * 2, el = .15 + r() * 1.15, d = new T.Vector3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), s = new T.Vector3(-Math.sin(a), 0, Math.cos(a)).applyAxisAngle(d, r() * 3.14), L = .55 + r() * .3; G.card(new T.Vector3(d.x * .06, -.08, d.z * .06), d, s, L, L * .85, Math.floor(r() * 4), .25, nrm, ao); } return G.fine(); }
 /* sagoma lontana: piani incrociati, ciascuno con la foto dell'albero da quel lato; riga 0 = chioma da terra, riga 1 = fusto nudo */
-function sagoma(larg, riga, piani) { const G = new Geo(); for (let k = 0; k < 4; k += 4 / piani) { const a = k * Math.PI / 4, X = Math.cos(a), Z = -Math.sin(a), o = G.p.length / 3; for (const y of [0, 1]) for (const s of [-1, 1]) G.v(new T.Vector3(X * s * larg / 2, y * 1.04 - .02, Z * s * larg / 2), new T.Vector3(X * s * .8 - Z * .25, .45, Z * s * .8 + X * .25).normalize(), (k + (s + 1) / 2 * .98 + .01) / 4, 1 - (riga + (y ? .014 : .994)) / 2, 1); G.i.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } return G.fine(); }
+function sagoma(larg, riga, piani) { const G = new Geo(); for (let k = 0; k < 4; k += 4 / piani) { const a = k * Math.PI / 4, X = Math.cos(a), Z = -Math.sin(a), o = G.p.length / 3; for (const y of [0, 1]) for (const s of [-1, 1]) G.v(new T.Vector3(X * s * larg / 2, y * 1.04 - .02, Z * s * larg / 2), new T.Vector3(X * s * .8 - Z * .25, .45, Z * s * .8 + X * .25).normalize(), (k + (s + 1) / 2 * .98 + .01) / 4, 1 - (riga ? 2 - (y ? .014 : .994) : y ? .014 : .994) / 2 /* la riga sotto e' capovolta: base contro base, cosi' le punte non prendono sbavature */, 1); G.i.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } return G.fine(); }
 /* sasso: tondo ma irregolare, con qualche faccia piana; muschio sopra, ombra sotto */
 export function sassoGeo(seed, det = 2, muschio = 1) { const r = rng(seed * 7919 + 3), base = new T.IcosahedronGeometry(1, det).attributes.position, map = new Map(), pos = [], idx = [], tagli = Array.from({ length: 7 }, () => [new T.Vector3(r() - .5, r() - .35, r() - .5).normalize(), .62 + r() * .26]), v = new T.Vector3();
   for (let i = 0; i < base.count; i++) { v.fromBufferAttribute(base, i); const k = v.toArray().map(q => Math.round(q * 1e3)).join(); if (!map.has(k)) { map.set(k, pos.length / 3); v.normalize(); let q = 1 + .1 * Math.sin(v.x * 4 + seed) * Math.sin(v.y * 5 + seed * 2) + .07 * Math.sin(v.z * 9 + seed * 3); for (const [n, h] of tagli) { const d = v.dot(n) * q; if (d > h) q *= h / d; } v.multiplyScalar(q); pos.push(v.x, v.y, v.z); } idx.push(map.get(k)); }
@@ -57,7 +57,7 @@ export function sassoGeo(seed, det = 2, muschio = 1) { const r = rng(seed * 7919
 
 // ---------- materiali ----------
 /* foglie: la luce segue la forma tonda della chioma (non il singolo foglio), il vento le muove appena, e da lontano non si diradano */
-function fogliame(map, { px = 1024, vento = .012, sfuma = 0, alphaTest = .42, nf, lod = 0, luce = 1 } = {}) {
+function fogliame(map, { px = 1024, vento = .012, sfuma = 0, alphaTest = .42, nf, lod = 0, luce = 1, taglio = 0 } = {}) {
   const m = new T.MeshLambertMaterial({ map, alphaTest, side: T.DoubleSide, vertexColors: true }); m.color.setScalar(luce); if (nf) m.userData.nf = nf;
   m.onBeforeCompile = sh => { sh.uniforms.uT9 = WIND; sh.uniforms.uL9 = LOD;
     sh.vertexShader = 'uniform float uT9, uL9;\n' + sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
@@ -65,7 +65,7 @@ function fogliame(map, { px = 1024, vento = .012, sfuma = 0, alphaTest = .42, nf
 { vec3 o9 = vec3(instanceMatrix[3]); float h9 = max(0., transformed.y); ${lod ? `if (${lod > 0 ? 'distance(o9.xz, cameraPosition.xz) > uL9' : 'distance(o9.xz, cameraPosition.xz) <= uL9'}) transformed *= 0.; ` : ''}${sfuma ? `transformed *= 1. - smoothstep(${(sfuma * .62).toFixed(1)}, ${sfuma.toFixed(1)}, distance(o9, cameraPosition)); ` : ''}transformed.x += sin(uT9 * 1.3 + o9.x * .35 + o9.z * .21 + position.y * 3.) * h9 * h9 * ${vento.toFixed(3)}; transformed.z += cos(uT9 * 1.05 + o9.z * .3 + position.x * 4.) * h9 * h9 * ${(vento * .7).toFixed(3)}; }
 #endif`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#include <map_fragment>
-{ vec2 a9 = dFdx(vMapUv) * ${px.toFixed(1)}, b9 = dFdy(vMapUv) * ${px.toFixed(1)}; diffuseColor.a *= 1. + .1 * max(0., .5 * log2(max(dot(a9, a9), dot(b9, b9)) + 1e-6)); }`).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
+{ vec2 a9 = dFdx(vMapUv) * ${px.toFixed(1)}, b9 = dFdy(vMapUv) * ${px.toFixed(1)}; diffuseColor.a *= 1. + .1 * max(0., .5 * log2(max(dot(a9, a9), dot(b9, b9)) + 1e-6)); ${taglio ? 'vec3 g9 = normalize(cross(dFdx(vViewPosition), dFdy(vViewPosition))); if (vMapUv.y > .25) diffuseColor.a *= smoothstep(.1, .34, abs(dot(g9, normalize(vViewPosition))));' : ''} }`).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal = normalize(vNormal);'); };
   m.customProgramCacheKey = () => 'natura' + m.uuid; return m; }
 
 // ---------- riquadri ----------
@@ -76,16 +76,18 @@ export function creaNatura(scene, tl) {
   const inCelle = list => { const M = new Map(); for (const o of list) { const k = Math.floor(o.x / CELL) + ',' + Math.floor(o.z / CELL); let a = M.get(k); if (!a) M.set(k, a = []); a.push(o); } return M; };
   const mesh = (geo, mat, a, scala) => { const im = new T.InstancedMesh(geo, mat, a.length); a.forEach((o, i) => { if (o.q) q4.copy(o.q); else q4.setFromAxisAngle(UP, o.r || 0); v1.set(o.x, o.y, o.z); const s = scala ? scala(o) : o.s; v2.set(o.sx || s, o.sy || s, o.sz || s); im.setMatrixAt(i, m4.compose(v1, q4, v2)); if (o.c) im.setColorAt(i, col.setRGB(o.c[0], o.c[1], o.c[2])); }); im.userData.noShadow = 1; scene.add(im); tutto.push(im); return im; };
   const specie = n => { if (SP[n]) return SP[n]; const neve = n.endsWith('-neve'), b = n.replace('-neve', ''), S = {}; const map = tex(n), imp = tex(n + '-lontano'), con = b === 'abete' || b === 'larice';
-    S.larg = LARG[b]; const luce = b === 'abete' ? (neve ? 1.3 : 1.85) : b === 'larice' ? 1.2 : b === 'faggio' ? 1.25 : 1.45; S.luce = luce; S.mat = fogliame(map, { lod: 1, luce }); S.map = map; S.matL = fogliame(imp, { vento: 0, alphaTest: .4, luce }); S.matV = fogliame(imp, { vento: 0, alphaTest: .4, lod: -1, luce }); S.geo = {}; S.g = (alto, k) => S.geo[alto + '' + k] ||= albero(n, alto, k); S.gl = [sagoma(S.larg, 0, 4), sagoma(S.larg, 1, 4), sagoma(S.larg, 0, 2)]; return SP[n] = S; };
+    S.larg = LARG[b]; const luce = b === 'abete' ? (neve ? 1.3 : 1.85) : b === 'larice' ? 1.2 : b === 'faggio' ? 1.25 : 1.45; S.luce = luce; S.mat = fogliame(map, { lod: 1, luce, taglio: 1 })   /* taglio: i rametti visti di costa spariscono, sennò sembrano strisce */; S.map = map; S.matL = fogliame(imp, { vento: 0, alphaTest: .4, luce }); S.matV = fogliame(imp, { vento: 0, alphaTest: .4, lod: -1, luce }); S.geo = {}; S.g = (alto, k) => S.geo[alto + '' + k] ||= albero(n, alto, k); S.gl = [sagoma(S.larg, 0, 4), sagoma(S.larg, 1, 4), sagoma(S.larg, 0, 2)]; return SP[n] = S; };
   return {
     fogliame,
     /* alberi vicini alla pista: lista di { x, y, z, h (altezza), r (giro), alto (fusto nudo), c (tinta) }; ritorna i disegni, per chi deve togliere un albero */
     alberi(nome, list) { const S = specie(nome), out = []; let k = 0; for (const alto of [0, 1]) { const L = list.filter(o => (o.alto ? 1 : 0) === alto); if (!L.length) continue; for (const a of inCelle(L).values()) { const im = mesh(S.g(alto, k++ % 2), S.mat, a, o => o.h); im.receiveShadow = true; ombra(im, S.map); zona(a, [im], 1e3); out.push(im); } const il = mesh(S.gl[alto], S.matV, L, o => o.h); il.frustumCulled = false; out.push(il); } return out; },
     /* boschi sulle colline: solo sagome */
     boschi(nome, list) { const S = specie(nome); for (const a of inBig(list).values()) mesh(S.gl[2], S.matL, a, o => o.h); },
-    cespugli(nome, list) { const S = specie(nome), g = [cespuglio(3, 13), cespuglio(8, 13)], mat = fogliame(S.map, { vento: .03, nf: [3.4, 1.8], luce: S.luce }), out = []; let k = 0; for (const a of inCelle(list).values()) { const im = mesh(g[k++ % 2], mat, a); im.receiveShadow = true; ombra(im, S.map); zona(a, [im], 100); out.push(im); } return out; },
+    cespugli(nome, list) { const S = specie(nome), g = [cespuglio(3, 13), cespuglio(8, 13)], mat = fogliame(S.map, { vento: .03, nf: [3.4, 1.8], luce: S.luce, taglio: 1 }), out = []; let k = 0; for (const a of inCelle(list).values()) { const im = mesh(g[k++ % 2], mat, a); im.receiveShadow = true; ombra(im, S.map); zona(a, [im], 100); out.push(im); } return out; },
     erba(list) { const map = tex('erba'), mat = fogliame(map, { px: 512, vento: .22, sfuma: 58, alphaTest: .38, nf: [1.1, 1.2] }), G = new Geo(); [[0, 0], [1.05, 1], [2.1, 2]].forEach(([a, c]) => { const X = Math.cos(a), Z = Math.sin(a), o = G.p.length / 3, u0 = (c % 2) * .5, v0 = 1 - Math.floor(c / 2) * .5; for (const y of [0, 1]) for (const s of [-1, 1]) G.v(new T.Vector3(X * s * .55 - Z * .08, y, Z * s * .55 + X * .08), new T.Vector3(0, 1, 0), u0 + (s + 1) / 2 * .496 + .002, v0 - .497 + y * .494, y ? 1.12 : .62); G.i.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); }); const g = G.fine();
       const r = rng(77); for (const a of inCelle(list).values()) { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }   /* mescolati: quando se ne disegnano meno, si diradano dappertutto e non a buchi */ const im = mesh(g, mat, a); im.receiveShadow = true; zona(a, [im], 58, 1); } },
+    /* foglie cadute, distese per terra */
+    foglie(list) { const mat = fogliame(tex('foglie'), { px: 256, vento: 0, sfuma: 50, alphaTest: .4, nf: [.6, .8] }); mat.polygonOffset = true; mat.polygonOffsetFactor = -3; mat.polygonOffsetUnits = -3; const g = new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2); g.setAttribute('color', new T.Float32BufferAttribute(new Array(12).fill(1), 3)); for (const a of inCelle(list).values()) { const im = mesh(g, mat, a); im.receiveShadow = true; zona(a, [im], 50); } },
     sassi(list, map, color, vista = 90, ombre = true) { const mat = new T.MeshLambertMaterial({ map, color, vertexColors: true }); mat.color.multiplyScalar(1.45); const g = [1, 2, 3].map(k => sassoGeo(k, vista > 100 ? 2 : 1)); let k = 0; for (const a of inCelle(list).values()) { const im = mesh(g[k++ % 3], mat, a); im.receiveShadow = true; im.castShadow = ombre; zona(a, [im], vista); } },
     /* a ogni fotogramma: quali riquadri mostrare */
     passo(x, z, dt) { WIND.value += dt; for (const Z of ZONE) { const dx = Math.max(Z.x0 - x, 0, x - Z.x1), dz = Math.max(Z.z0 - z, 0, z - Z.z1), d = Math.hypot(dx, dz), vic = d < (Z.d === 1e3 ? LOD.value : Z.d); for (const o of Z.a) o.visible = vic; if (Z.erba && vic) Z.a[0].count = Math.ceil(Z.a[0].userData.n * qual * (d < 1 ? 1 : .8)); } },

@@ -85,7 +85,9 @@ def riempi(im, giri=10):
 
 def atlante(nome, celle, bark):
     A = Image.new('RGBA', (1024, 1024))
-    for i, c in enumerate(celle): A.paste(c.resize((512, 384), Image.LANCZOS), (i % 2 * 512, i // 2 * 384))
+    for i, c in enumerate(celle):
+        q = np.array(c.resize((512, 384), Image.LANCZOS)); q[:14, :, 3] = 0; q[-14:, :, 3] = 0; q[:, -10:, 3] = 0   # margine vuoto: da lontano le celle vicine (e la corteccia) non sbavano
+        A.paste(Image.fromarray(q), (i % 2 * 512, i // 2 * 384))
     A.paste(bark.convert('RGBA'), (0, 768)); riempi(A).save(f'{OUT}/{nome}.webp', quality=80, alpha_quality=80, method=6, exact=True)
 
 def specie(n):
@@ -113,6 +115,15 @@ def erba():
         A.paste(im.resize((256, 256), Image.LANCZOS), (i % 2 * 256, i // 2 * 256))
     riempi(A).save(f'{OUT}/erba.webp', quality=82, alpha_quality=85, method=6, exact=True)
 
+def foglie():
+    """foglie cadute viste dall'alto: 256x256, una manciata per figura"""
+    r = random.Random(3); S = 4; W = 256 * S; im = Image.new('RGBA', (W, W), (190, 120, 40, 0)); d = ImageDraw.Draw(im)
+    for _ in range(26):
+        x, y, a, L = r.uniform(.12, .88) * W, r.uniform(.12, .88) * W, r.random() * 6.28, W * r.uniform(.08, .13); w = L * r.uniform(.26, .36); c = jit(r.choice([(214, 132, 40), (232, 176, 62), (176, 88, 30), (140, 92, 52), (222, 154, 48)]), r, 14); ca, sa = math.cos(a), math.sin(a)
+        P = lambda pr: [(x + ca * u * L - sa * v * w, y + sa * u * L + ca * v * w) for u, v in pr]; pr = [(-.5, 0), (-.3, .7), (-.05, 1), (.2, .8), (.5, 0), (.2, -.8), (-.05, -1), (-.3, -.7)]
+        d.polygon(P(pr), fill=c + (255,)); d.polygon(P(pr[4:] + pr[:1]), fill=mix(c, (0, 0, 0), .22) + (255,)); d.line(P([(-.62, 0), (.5, 0)]), fill=mix(c, (60, 36, 18), .6) + (255,), width=S)
+    riempi(im.resize((256, 256), Image.LANCZOS)).save(f'{OUT}/foglie.webp', quality=82, alpha_quality=85, method=6, exact=True)
+
 def prato():
     """prato: la foto del sottobosco erboso portata al verde caldo di montagna, con fili d'erba disegnati sopra (si ripete senza cuciture)"""
     r = random.Random(9); N = 1024; b = Image.open(f'{TEX}/forest_d.webp').convert('RGB').resize((N, N)); a = np.asarray(b).astype(np.float32) / 255
@@ -131,4 +142,4 @@ if __name__ == '__main__':
         sys.exit()
     os.makedirs(OUT, exist_ok=True); from multiprocessing import Pool
     with Pool(4) as p: p.map(specie, ['abete', 'abete-neve', 'larice', 'faggio', 'quercia'])
-    erba(); prato()
+    erba(); foglie(); prato()
