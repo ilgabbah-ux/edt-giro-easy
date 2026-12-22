@@ -4596,7 +4596,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 226;   // v226 · tracce delle gomme vere sulla pista: tasselli, solchi, graffi sul ghiaccio
+const GAME_VERSION = 227;   // v227 · le guardie GEV ti guardano in faccia, prima davano la schiena
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
