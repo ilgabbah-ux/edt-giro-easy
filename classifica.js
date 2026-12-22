@@ -122,8 +122,9 @@ export function hit(kind, v = '', ms = 0) {   // v151 · ms = quanti millisecond
     fetch(API + '?' + new URLSearchParams({ action: 'hit', kind, id, grp: myGrp(), v, day: dayISO(), ...(ms ? { ms: String(ms) } : {}) }).toString(), { mode: 'no-cors', keepalive: true }).catch(() => {});
   } catch {}
 }
-export function submit({ name, score, mode, rider, time, win, v, g, b, bk, pn, df }) {
-  const p = { action: 'add', day: dayISO(), name: cleanNick(name), score: Math.round(score), mode, rider, time: Math.round((time || 0) * 10) / 10, win: win ? 1 : 0, v: v || '', g: g || '', b: b ?? '', bk: bk || '', pn: pn || '', df: df ?? '', k: getCode() };   // v195 · df = livello (0 easy, 1 normale, 2 hard)   // v154 · pn = nome del percorso (per la notifica "ti ha superato")   // v150 · bk = la moto usata (in classifica accanto al nome)
+const addParams = ({ name, score, mode, rider, time, win, v, g, b, bk, pn, df }) => ({ action: 'add', day: dayISO(), name: cleanNick(name), score: Math.round(score), mode, rider, time: Math.round((time || 0) * 10) / 10, win: win ? 1 : 0, v: v || '', g: g || '', b: b ?? '', bk: bk || '', pn: pn || '', df: df ?? '', k: getCode() });   // v195 · df = livello (0 easy, 1 normale, 2 hard)   // v154 · pn = nome del percorso (per la notifica "ti ha superato")   // v150 · bk = la moto usata (in classifica accanto al nome)
+export function submit(run) {
+  const p = addParams(run);
   return call(p).then(d => { if (d.taken) { hold(p); return d; } unhold(p); flushPending(); if (heldCount()) flushHeld(); return d; }).catch(e => { queue(p); throw e; });
 }
 // v108 · giri rifiutati perché il nome è di un altro telefono: restano da parte e partono appena metti il codice pilota (o cambi nome)
@@ -144,6 +145,35 @@ export async function flushHeld() {
     } catch { break; }
   }
   return { sent, left: heldCount() };
+}
+// v229 · giri fatti PRIMA di scegliere il nome: prima andavano persi, e chi metteva il nome dopo non compariva in classifica.
+// Resta sul telefono il migliore di ogni percorso e parte da solo appena c'e' un nome.
+const NONAME_KEY = 'edt-giro-easy-noname';
+function readNoName() { try { return JSON.parse(localStorage.getItem(NONAME_KEY) || '[]'); } catch { return []; } }
+function writeNoName(list) { try { localStorage.setItem(NONAME_KEY, JSON.stringify(list.slice(-20))); } catch {} }
+export const noNameCount = () => readNoName().length;
+export function keepNoName(run) {
+  const p = addParams(run), list = readNoName(), same = x => x.mode === p.mode && (p.mode !== 3 || x.day === p.day);   // 3 = sfida del giorno: un giro per giorno
+  const old = list.find(same); if (old && old.score >= p.score) return;
+  writeNoName([...list.filter(x => !same(x)), p]);
+}
+export function dropNoName(mode, score) { writeNoName(readNoName().filter(x => !(x.mode === mode && x.score === Math.round(score)))); }
+let noNameBusy = null;
+export function flushNoName() {
+  if (noNameBusy) return noNameBusy;
+  if (!enabled() || !getNick() || !noNameCount()) return Promise.resolve({ sent: 0, taken: false, left: noNameCount() });
+  noNameBusy = (async () => {
+    let sent = 0, taken = false;
+    for (const p of readNoName()) {
+      try {
+        const q = { ...p, name: getNick(), k: getCode() }, d = await call(q);
+        if (d.taken) { taken = true; hold(q); } else sent++;
+        dropNoName(p.mode, p.score);
+      } catch { break; }
+    }
+    return { sent, taken, left: noNameCount() };
+  })().finally(() => { noNameBusy = null; });
+  return noNameBusy;
 }
 // v57 · punteggi non inviati (rete assente o lenta): restano sul telefono e partono da soli appena la classifica risponde.
 const PEND_KEY = 'edt-giro-easy-pending';
