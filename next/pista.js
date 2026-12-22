@@ -305,14 +305,16 @@ export function groundY(tr, s, d, smoothOnly) {
   const rut = (-.04 * Math.pow(Math.cos(Math.min(a, hw) * Math.PI / (hw * 2) * 2.2), 2) + Math.sin(s * .9 + d) * .01) * Math.max(0, 1 - out / 1.5);
   const bank = -d * Math.max(-.07, Math.min(.07, kk * 2.2)) * Math.min(1, hw / Math.max(a, .01)) * (.6 + .4 * Math.max(0, 1 - out / 2)) * (fkk ? 0 : 1);   /* niente scalino sul bordo: uscendo non si decolla */
   // ai lati: prato che sale dolce; sulla mulattiera un lato è la scarpata a monte e l'altro scende; nel single track il sottobosco è mosso
-  let side = out * out * .012 * (1 + noise(s, d) * .9) + out * .05 * noise(s * 1.7, d * 2 + 9);
+  let side = out * out * .012 / (1 + out / 22) * (1 + noise(s, d) * .9) + out * .05 * noise(s * 1.7, d * 2 + 9);
   if (kd.name === 'mulattiera') side = out * (d > 0 ? .3 : -.2) + out * .08 * noise(s * 2, d * 3);
   else if (kd.name === 'ghiaccio') side = .55 * Math.pow(Math.sin(Math.PI * Math.min(1, out / 3)), 1.2) - .1 * Math.min(1, out / 3.2);   /* sponda di neve spalata ai bordi, poi la piana */
   else if (kd.name === 'single track') side = out * .1 * noise(s * 2.3, d * 2.1 + 4) + out * out * .008;
   if (tr.paddy && tr.paddy.length) { const pd = paddyAt(tr, s); if (pd > 0) side = side * (1 - pd) - Math.min(out, 3.2) * .3 * pd; }   /* l'argine scende nell'acqua della risaia */
-  const fade = Math.max(0, 1 - out / 3), rg = smoothOnly ? 0 : prof(tr.rough, s) * (Math.sin(s * 7.3 + d * 5.1) + Math.sin(s * 11.7 - d * 3.3)) * .5;
+  let fade = Math.max(0, 1 - out / 3); const rg = smoothOnly ? 0 : prof(tr.rough, s) * (Math.sin(s * 7.3 + d * 5.1) + Math.sin(s * 11.7 - d * 3.3)) * .5 * fade;
+  if (out > 0) for (const wt of tr.water) if (wt.kind === 'guado') { const q = Math.max(wt.s0 - s, s - wt.s1); if (q < 34) side *= 1 - .72 * sm((34 - q) / 30); }   /* v225 · attorno al torrente il terreno si abbassa: e' una valletta, non due dune */
+  if (kd.name === 'guado' && out > 0) for (const wt of tr.water) if (wt.kind === 'guado' && s > wt.s0 - 3.5 && s < wt.s1 + 3.5) { const g = sm(Math.min(s - wt.s0 + 3.5, wt.s1 + 3.5 - s) / 3.5); side *= 1 - .92 * g; fade = Math.max(fade, g); }   /* v225 · il torrente ha il suo letto anche ai lati della pista: prima l'acqua finiva contro il prato */
   if (fkk) { const isl = Math.min(d + laneOff(tr, s, -1), laneOff(tr, s, 1) - d); if (isl > hw) side += 2.1 * sm((isl - hw - .4) / 4.5); }   // l'isola tra le due vie è un dosso di bosco: da una via non si vede l'altra
-  return yc + rut + bank + side + fstep + (prof(tr.bump, s) + rg) * fade;
+  return yc + rut + bank + side + fstep + prof(tr.bump, s) * fade + rg;
 }
 // punto del mondo a (s, d)
 export function at(tr, s, d, out = {}) {

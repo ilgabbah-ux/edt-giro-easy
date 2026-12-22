@@ -172,6 +172,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #whb { background: #000b; border: 2px solid #ffd400cc; box-shadow: 0 0 0 1px #000a, 0 3px 10px #0007; }
 #again, #opts { top: calc(78px + env(safe-area-inset-top)); width: 42px; height: 38px; padding: 0; font-size: 22px; line-height: 1; background: #0007; border: 1px solid #ffffff33; color: #fff; overflow: hidden; white-space: nowrap; }
 #tag { max-width: calc(100% - 124px); }
+body.festa #tag, body.festa .btn, body.festa #jpad, body.festa #rst { opacity: 0 !important; pointer-events: none !important; }   /* v225 · alla festa dell'arrivo spariscono i tasti e la scritta sotto ARRIVATO */
 #rotHint{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:60;width:min(86vw,360px);padding:18px 16px 16px;border-radius:16px;background:rgba(10,10,10,.82);border:2px solid #ffd21a;color:#fff;text-align:center;font-family:Barlow,'Arial Narrow',sans-serif;font-weight:700;display:none;pointer-events:auto}
 #rotHint.on{display:block;animation:rhIn .3s ease-out}
 #rotHint b{display:block;font:28px/1.05 Anton,Impact,sans-serif;color:#ffd21a;letter-spacing:.5px;margin-top:6px}
@@ -222,7 +223,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 <div id="guida" class="hidden"></div>
 <button class="btn hidden" id="rientra" type="button">TOCCA PER RIENTRARE<small>torni sul sentiero · +2 s</small></button>
 <div class="hud" id="bar"><i></i></div>
-<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v210</div>
+<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v211</div>
 <div class="hud hidden" id="tip"></div>
 <div class="hud" id="msg"></div>
 <div id="fine" class="hide"><div class="fb"><small id="fTr"></small><h2 id="fPos"></h2><div id="fTime"></div><div id="fMed"></div><div id="fProf"></div><div class="fc"><ul id="fRows"></ul><ol id="fOrd"></ol></div><div class="frow"><button id="fAgain" type="button">RIPROVA</button><button id="fShare" type="button">SFIDA UN AMICO</button><button id="fMenu" type="button">MENU</button></div></div></div>
@@ -269,7 +270,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
  </div>
 </div>
 <script>/* si aggiorna da sola: se in rete c'è una versione più nuova di questa pagina, la ricarica saltando la memoria del telefono */
-(function () { var V = 210; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
-<script type="module" src="gioco.js?v=210"></script>
+(function () { var V = 211; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
+<script type="module" src="gioco.js?v=211"></script>
 </body>
 </html>
