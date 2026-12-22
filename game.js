@@ -4656,7 +4656,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 229;   // v229 · segnalazioni di Moreno: missioni in un riquadro, birre a ogni giro nei circuiti, giri senza nome non più persi, versione in vista nel menu
+const GAME_VERSION = 230;   // v230 · Angelo Potter: ciglio irregolare, valle e nuvole vere, cartelli sul bordo; colline non piu' tagliate; Moreno: fuori pista si resta sopra il terreno, alberi e pali dell'arrivo solidi
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
