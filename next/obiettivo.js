@@ -5,7 +5,7 @@ const tela = (w, h = w) => { const c = document.createElement('canvas'); c.width
 
 /* luce: 0..1 quanto e' illuminata la scena (notte .3); rgb: colore del fango */
 export function creaObiettivo(cv, gara, { luce = 1, rgb = [82, 50, 30], foglie = null } = {}) {
-  const x = cv.getContext('2d'), G = [], N = 128; let W = 1, H = 1, sporco = false, giro = 0, lento = false;
+  const x = cv.getContext('2d'), G = [], N = 128; let W = 1, H = 1, sporco = false, giro = 0, lento = false, cara = 0;
   const VISTA = tela(144, 80), vx = VISTA.getContext('2d'); vx.imageSmoothingQuality = 'medium'; let vista = false;
   const misura = () => { const q = lento ? .5 : .85; W = cv.width = max(2, round(innerWidth * q)); H = cv.height = max(2, round(innerHeight * q)); };
   addEventListener('resize', misura); misura();
@@ -72,7 +72,7 @@ export function creaObiettivo(cv, gara, { luce = 1, rgb = [82, 50, 30], foglie =
     lava() { for (const d of G) if (d.k === 1) d.vita = min(d.vita, .5 + random() * .4); },   /* entri nell'acqua: il fango si lava via */
     leggero() { if (!lento) { lento = true; misura(); } },
     /* da chiamare subito dopo il disegno della gara: tiene una copia piccola e capovolta della scena, quella che si vede dentro le gocce */
-    guarda() { if (!G.some(d => d.k === 0 && d.r > 3.5) || giro++ % (lento ? 6 : 3)) return; vx.setTransform(-1, 0, 0, -1, 144, 80); vx.drawImage(gara, 0, 0, 144, 80); vista = true; },
+    guarda() { if (cara > 1 && vista || !G.some(d => d.k === 0 && d.r > 3.5) || giro++ % (lento ? 6 : 3)) return; const t0 = performance.now(); vx.setTransform(-1, 0, 0, -1, 144, 80); vx.drawImage(gara, 0, 0, 144, 80); vista = true; if (performance.now() - t0 > 4) cara++; },   /* cara: su certi telefoni copiare la scena ferma il gioco; dopo due volte le gocce tengono l'ultima immagine */
     disegna(dt, vel, presto = 1) { if (!G.length) { if (sporco) { x.clearRect(0, 0, W, H); sporco = false; } return; }
       x.clearRect(0, 0, W, H); sporco = true; const aria = (1 + vel / 12) * .5 * presto;
       for (const k of [1, 0, 2]) for (let i = G.length - 1; i >= 0; i--) { const d = G[i]; if (d.k !== k) continue; d.vita -= dt * (k === 2 ? 1 : aria); if (d.vita <= 0 || d.y > H * 1.1) { G.splice(i, 1); continue; } d.eta += dt; if (k === 2) { d.x += d.vx * dt; d.y += d.vy * dt; ramo(d); } else (k ? fango : acqua)(d, dt, vel); } } };
