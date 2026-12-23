@@ -1,6 +1,6 @@
 // EDT Giro Easy · v18 — logica di gioco, interfaccia e condivisione
 import { iceBend, ranchBend, trackShape, JUMP_DURATION, JUMP_HEIGHT, SUPER_JUMP, OBSTACLE_HEIGHT, GAME_LENGTH, SECTIONS, clearsObstacle, isPerfectJump, jumpHeight, routeAt, paceFor, makeRng, setLayout, randomLayout, layoutSegments, SECTION_NAMES } from './physics.js?v=b9c35116';
-import * as A from './audio.js?v=b5080562';
+import * as A from './audio.js?v=a8a6b2b0';
 import * as P from './progress.js?v=5efa0ed4';
 import { createMud } from './mudfx.js?v=ae45cf9e';
 import { TRACK_INFO, DAILY_RULES } from './percorsi.js?v=11764199';   // v89 · schede dei percorsi e regole del giorno in un file a parte
@@ -755,7 +755,7 @@ function startMusic() {
   const md = P.MODES[mode];
   const transpose = md.random === 'daily' ? (P.todayKey() % 5) - 2 : md.random === 'run' ? Math.floor(Math.random() * 5) - 2 : 0;
   const rs = radioPick();
-  A.musicStart(duel?.racing ? A.DUEL_STYLE : champRun ? A.CHAMP_STYLE : rs ?? songOf(mode), { transpose: rs == null ? transpose : 0 });   // v131 · campionato: «Il Re dell'Ignoranza» · radio EDT   // v105.4 · nel duello suona "Angelo vs Gabbah"
+  A.musicStart(duel?.racing ? A.DUEL_STYLE : champRun ? A.CHAMP_STYLE : rs ?? songOf(mode), { transpose: rs == null ? transpose : 0, next: songNext });   // v131 · campionato: «Il Re dell'Ignoranza» · radio EDT   // v105.4 · nel duello suona "Angelo vs Gabbah"
   if (mode === 17 && rs == null && !duel?.racing && !champRun) { xmasK++; try { localStorage.setItem('edt-xmas-k', String(xmasK)); } catch {} }   // v209 · al prossimo giro di Christmas Madness la canzone di Natale dopo
 }
 function go() {
@@ -3656,6 +3656,15 @@ let xmasK = 0; try { xmasK = Number(localStorage.getItem('edt-xmas-k')) || 0; } 
 const XMAS_SONGS = [17, A.RADIO_NEW0, A.RADIO_NEW0 + 1];   // v209 · Christmas Madness: a ogni giro una delle tre di Natale (Christmas Madness, 2, Irish)
 const songOf = m => m === 17 ? XMAS_SONGS[xmasK % 3] : m === 21 ? A.RADIO_NEW0 + 2 : P.MODES[m]?.song ?? m;   // v209 · Leventino Vietnam: The Saviour   // v132 · i percorsi nuovi suonano una canzone fuori sequenza
 const radioPick = () => { const r = profile.radio; return r != null && A.STYLES[r]?.file && P.radioOpen(r) ? r : null; };
+// v234 · finita la canzone del percorso, in gara ne parte una a caso tra quelle sbloccate (quelle di Natale solo a dicembre), senza ripetere le ultime sentite
+const songHeard = [];
+function songNext(file) {
+  const L = radioList().filter(s => s.open && A.STYLES[s.id].file !== file && (new Date().getMonth() === 11 || !XMAS_SONGS.includes(s.id)));
+  while (songHeard.length > L.length / 2) songHeard.shift();
+  const F = L.filter(s => !songHeard.includes(s.id)), id = F[Math.floor(Math.random() * F.length)]?.id;
+  if (id != null) songHeard.push(id);
+  return id;
+}
 function radioList() {
   const seen = new Set(), out = [];
   for (const x of P.RADIO_EXTRA) out.push({ id: x.id, open: x.ok(), how: x.how, extra: true });   // prima le canzoni nuove da sbloccare
@@ -4656,7 +4665,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 233;   // v233 · dopo la pausa il menu non resta piu' sopra la gara, e RIPRENDI rimette lo schermo intero
+const GAME_VERSION = 234;   // v234 · finita la canzone del percorso, in gara ne parte una a caso
+// prima:   // v233 · dopo la pausa il menu non resta piu' sopra la gara, e RIPRENDI rimette lo schermo intero
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
