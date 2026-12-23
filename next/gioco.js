@@ -1802,7 +1802,8 @@ const quitRace = () => { pausa(false); state = 'done'; parent.postMessage({ t: '
 function pausa(on) { if (on && (DUEL || !(state === 'play' || state === 'count'))) return; if (PAUSA === !!on) return; PAUSA = !!on;
   gasHeld = false; gasCmd = 0; braking = false; keyL = keyR = 0; thumbSteer = 0; if (typeof joySteer !== 'undefined') joySteer = 0; touches.clear(); touchSteer = 0;
   $('pausa').classList.toggle('hidden', !on); document.body.classList.toggle('paused', !!on); setSound(on ? false : O.snd); if (!on) tiltA0 = null; }
-{ const pm = $('pausa'); pm.addEventListener('pointerdown', e => e.stopPropagation()); $('pRip').onclick = () => pausa(false); $('pRic').onclick = () => { pausa(false); restart(); }; $('pEsci').onclick = quitRace;
+{ const pm = $('pausa'); pm.addEventListener('pointerdown', e => e.stopPropagation()); const full = () => { if (EMB) parent.postMessage({ t: 'edt-next-full' }, location.origin); };   /* v233 · uscendo dall'app si perde lo schermo intero: il tocco lo rimette */
+  $('pRip').onclick = () => { full(); pausa(false); }; $('pRic').onclick = () => { full(); pausa(false); restart(); }; $('pEsci').onclick = quitRace;
   document.addEventListener('visibilitychange', () => { if (document.hidden && EMB) pausa(true); });
   addEventListener('keydown', e => { if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && EMB) pausa(!PAUSA); }); }
 $('opts').onclick = () => { if (EMB && !DUEL) { if (state === 'play' || state === 'count') { pausa(true); return; } } if (EMB) { state = 'done'; parent.postMessage({ t: 'edt-next-quit', prog: +Math.min(1, S.s / FIN()).toFixed(3), time: +time.toFixed(2) }, location.origin); return; } state = 'menu'; $('pres').textContent = ''; $('go').textContent = 'RIPARTI'; $('panel').classList.remove('hide'); };

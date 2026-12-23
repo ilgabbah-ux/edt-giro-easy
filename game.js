@@ -4656,7 +4656,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 232;   // v232 · dopo RIPROVA la moto riparte: la festa dell'arrivo si spegne
+const GAME_VERSION = 233;   // v233 · dopo la pausa il menu non resta piu' sopra la gara, e RIPRENDI rimette lo schermo intero
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
@@ -5431,7 +5431,7 @@ function startNext() {
   resetRun(); perfRun = null; nextRes = null;
   timeLimit = NEXT_LIMIT[mode]; rookieT = 0;
   C.hit('play', String(GAME_VERSION)); if (P.MODES[mode].school) C.hit('sch', String(GAME_VERSION));   // v171 · con la guida nuova il 'gioca' non veniva piu' contato
-  state = 'next'; v2Photo(null);
+  state = 'next'; document.body.classList.add('ingara'); v2Photo(null);   // v233 · in gara il menu a lato sparisce: uscendo dall'app Android toglie lo schermo intero e il menu tornava sopra la pista, coprendo il GAS
   $('overlay').classList.add('hidden'); setMenu(false); $('pops').innerHTML = ''; setDisabled(true);
   startMusic();
   const q = nextQuery();
@@ -5443,7 +5443,7 @@ function startNext() {
   nextFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b0c0b';
   nextFrame.src = 'next/index.html?' + q; host.appendChild(nextFrame); nextFrame.focus();
 }
-function endNext(d) { unlockScreen(); v2Momenti.forEach(m => m.url && URL.revokeObjectURL(m.url)); v2Momenti = Array.isArray(d.momenti) ? d.momenti.filter(m => m && typeof m.img === 'string' && m.img.startsWith('data:image/jpeg')).slice(0, 3) : []; v2Momenti.forEach(m => { if (!(m.vid instanceof Blob)) delete m.vid; else m.url = URL.createObjectURL(m.vid); });
+function endNext(d) { document.body.classList.remove('ingara'); unlockScreen(); v2Momenti.forEach(m => m.url && URL.revokeObjectURL(m.url)); v2Momenti = Array.isArray(d.momenti) ? d.momenti.filter(m => m && typeof m.img === 'string' && m.img.startsWith('data:image/jpeg')).slice(0, 3) : []; v2Momenti.forEach(m => { if (!(m.vid instanceof Blob)) delete m.vid; else m.url = URL.createObjectURL(m.vid); });
   const win = d.t === 'edt-next-run' && !d.fermato;   // Anti-GEV: fermato dalle guardie = giro perso, con verbale e multa
   nextRes = { pos: win ? d.pos | 0 : 0, ord: Array.isArray(d.ord) && d.ord.length > 1 ? d.ord : null };
   v2Gap = win && d.gapN && +d.gapT > 0 ? { n: String(d.gapN), t: +d.gapT } : null; if (win && (d.pos | 0) === 1) { try { localStorage.setItem('edt-v2-primi', String((Number(localStorage.getItem('edt-v2-primi')) || 0) + 1)); } catch {} }   // v171
@@ -5462,4 +5462,4 @@ function endNext(d) { unlockScreen(); v2Momenti.forEach(m => m.url && URL.revoke
   state = 'playing'; window.__v2Dopo = true;
   try { finish(win, win ? '' : d.motivo ? d.motivo : d.fermato ? 'FERMATO DALLE GEV' : 'RITIRATO'); } finally { nextRes = null; }
 }
-addEventListener('message', e => { if (e.origin !== location.origin || state !== 'next') return; const d = e.data || {}; if (d.t === 'edt-next-run' || d.t === 'edt-next-quit') endNext(d); });
+addEventListener('message', e => { if (e.origin !== location.origin || state !== 'next') return; const d = e.data || {}; if (d.t === 'edt-next-full') { if (touchDevice) goFull(); return; } if (d.t === 'edt-next-run' || d.t === 'edt-next-quit') endNext(d); });
