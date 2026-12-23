@@ -973,7 +973,7 @@ function pause() {
     if ($('leftypause')) $('leftypause').onclick = () => { lefty = !lefty; try { localStorage.setItem('edt-lefty', lefty ? '1' : '0'); } catch {} $('leftypause').innerHTML = iconize(leftyLabel()); hud(); };
     $('advpause').onclick = () => { const a = $('pauseadv'); a.hidden = !a.hidden; $('advpause').textContent = a.hidden ? 'AVANZATE ›' : 'AVANZATE ‹'; };   // v112 · strumenti tecnici nascosti
     $('resume').onclick = pause;
-    $('radiopause').onclick = () => { radioSet(!A.isRadioOn()); $('radiopause').innerHTML = iconize(radioLabel()); $('musictoggle').innerHTML = iconize(A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'); };   // v240
+    $('radiopause').onclick = () => { radioSet(!A.isRadioOn()); radioDraw(); $('radiopause').innerHTML = iconize(radioLabel()); $('musictoggle').innerHTML = iconize(A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'); };   // v240
     $('musictoggle').onclick = () => { A.setMusic(!A.isMusicOn()); $('musictoggle').innerHTML = iconize(A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'); };
     if ($('tiltpause')) $('tiltpause').onclick = async () => { const on = await setTilt(!tiltOn); $('tiltpause').innerHTML = iconize('📱 INCLINA: ' + (on ? 'SÌ' : 'NO')); if (on) toast('📱 INCLINA IL DISPOSITIVO A DESTRA E SINISTRA PER STERZARE', 'green'); };   // v107.6 · il giroscopio si accende anche dalla pausa
     if ($('senspause')) $('senspause').onclick = () => { $('senspause').innerHTML = iconize(cycleSens()); };   // v149
@@ -3421,7 +3421,7 @@ function renderChamp() {
 }
 // v150 · NOVITÀ: alla prima apertura dopo un aggiornamento, cosa è cambiato (anche le versioni saltate)
 const NEWS = {
-  240: [['📻', 'Radio EDT in diretta', 'dal tasto Radio EDT del menu, o dalla pausa, puoi correre con la radio vera al posto delle canzoni del gioco: serve internet, e se la rete cade tornano le canzoni']],
+  240: [['📻', 'Radio EDT in diretta', 'col tasto 📻 nel menu, o in gara accanto alla pausa, puoi correre con la radio vera al posto delle canzoni del gioco: serve internet, e se la rete cade tornano le canzoni']],
   229: [['🍺', 'Birre a ogni giro', 'su Ice Scrofy, Gusta Ranch, Fest e Christmas Madness i boccali tornano anche al secondo giro'],
     ['🏁', 'Missioni', 'il tasto MISSIONI adesso apre la lista in primo piano'],
     ['🏆', 'Il tuo nome in classifica', 'lo scegli anche dalla pagina Classifica, e se sei fuori dai primi 10 vedi quanti punti ti mancano']],
@@ -3678,7 +3678,17 @@ function radioList() {
 const radioLabel = () => '📻 RADIO IN DIRETTA: ' + (A.isRadioOn() ? 'SÌ' : 'NO');
 const radioInfo = () => A.radioTitle() ? 'in onda: ' + A.radioTitle() : A.isRadioOn() ? 'mi collego… senza rete restano le canzoni del gioco' : 'quella vera, con TG e dediche · serve internet, circa 35 MB l’ora';
 function radioSet(v) { if (v && !A.isMusicOn()) A.setMusic(true); A.setRadio(v); if (v) toast('📻 RADIO EDT IN DIRETTA: SERVE INTERNET, CIRCA 35 MB L’ORA', 'green'); }
-A.onRadio(() => { const el = $('radioinfo'); if (el) el.textContent = radioInfo(); });
+// tasto 📻 diretto: nel menu sotto ACCENDI LA MOTO e in gara accanto alla pausa (la gara e' in un riquadro: lo chiama da li')
+const radioAcc = () => A.isRadioOn() && A.isMusicOn();
+function radioDraw() {
+  const el = $('radioinfo'); if (el) el.textContent = radioInfo();
+  const b = $('radiobar');
+  if (b) { const on = radioAcc(); b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); b.innerHTML = `<span class="qi">📻</span><b>RADIO EDT</b><small></small><i>${on ? 'ACCESA' : 'SPENTA'}</i>`; b.querySelector('small').textContent = on ? A.radioTitle() || 'mi collego…' : 'la diretta, mentre giochi'; iconizeEl(b); }
+  try { nextFrame?.contentWindow?.__radioDraw?.(); } catch {}
+}
+function radioTap() { radioSet(!radioAcc()); radioDraw(); }
+window.__edtRadio = { get on() { return radioAcc(); }, get title() { return A.radioTitle(); }, tap: radioTap };
+A.onRadio(radioDraw);
 function renderRadio() {
   state = 'ready'; setMenu(true); $('overlay').classList.remove('hidden');
   const live = A.isRadioOn(), cur = live ? 'live' : radioPick(), L = radioList(), nOpen = L.filter(s => s.open).length;
@@ -3790,6 +3800,7 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
     </div>
     ${diffHTML()}
     <button class="primary big startbtn" id="start"><span class="st"><span>ACCENDI LA MOTO</span><small>${P.pendingBoosts().length ? '🎁 ' + P.pendingBoosts().map(k => P.PRIZES.find(x => x.id === k)?.name).join(' · ') : 'musica: ' + (A.isRadioOn() && A.isMusicOn() ? 'Radio EDT in diretta' : songName(radioPick() ?? songOf(mode)))}</small></span>${icon('chevrons')}</button>
+    <button class="radiobar" id="radiobar" type="button"></button>
     <button class="duelhero${seraNow() && !(duel && SF.inRoom()) ? ' sera' : ''}" id="duelbtn" type="button"><span class="dhi">⚔️</span><span class="dht"><b>${seraNow() && !(duel && SF.inRoom()) ? 'SFIDA DELLA SERA' : 'SFIDA DAL VIVO'}</b><small>${duel && SF.inRoom() ? 'SIETE IN ' + SF.players().length + ' · TORNA ALLA SFIDA' : seraNow() ? 'SI CORRE ORA · fino alle 21:30 tocca e trovi gli altri piloti' : 'contro gli amici o chi è online · ogni sera alle 21 la sfida della sera'}</small></span>${icon('chevrons')}</button>
     ${twaCardHTML()}
     <div class="quickrow">
@@ -3855,7 +3866,9 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
   if ($('vidmenu')) $('vidmenu').onclick = () => { A.sfx.click(); const on = !vidOn(); try { localStorage.setItem('edt-vid', on ? '1' : '0'); } catch {} $('vidmenu').innerHTML = iconize('🎬 VIDEO DEI MOMENTI: ' + (on ? 'SÌ' : 'NO')); $('vidmenu').classList.toggle('on', on); toast(on ? '🎬 A FINE GARA ANCHE IL VIDEO DEL SALTO E DELLA CADUTA (SUI TELEFONI LENTI PUÒ SCATTARE UN PO\')' : '🎬 SOLO LE FOTO DEI MOMENTI', 'green'); };   // v214
   if ($('vibramenu')) $('vibramenu').onclick = () => { hapticOn = !hapticOn; try { localStorage.setItem('edt-vibra', hapticOn ? '1' : '0'); } catch {} $('vibramenu').innerHTML = iconize('📳 VIBRAZIONE: ' + (hapticOn ? 'SÌ' : 'NO')); $('vibramenu').classList.toggle('on', hapticOn); if (hapticOn) buzz([40, 50, 40]); };
   if ($('tiltmenu')) $('tiltmenu').onclick = async () => { const on = await setTilt(!tiltOn); $('tiltmenu').innerHTML = iconize('📱 STERZO INCLINANDO: ' + (on ? 'SÌ' : 'NO')); $('tiltmenu').classList.toggle('on', on); if (on) toast('📱 INCLINA IL TELEFONO A DESTRA E SINISTRA PER STERZARE', 'green'); };
-  $('radiomenu').onclick = () => { A.unlock(); quietMenu = false; radioSet(!A.isRadioOn()); A.menuMusic(); $('radiomenu').innerHTML = iconize(radioLabel()); $('radiomenu').classList.toggle('on', A.isRadioOn()); $('musicmenu').innerHTML = iconize(A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'); };   // v240
+  radioDraw();
+  $('radiobar').onclick = () => { A.unlock(); quietMenu = false; radioTap(); A.menuMusic(); renderReady(); };
+  $('radiomenu').onclick = () => { A.unlock(); quietMenu = false; radioSet(!A.isRadioOn()); radioDraw(); A.menuMusic(); $('radiomenu').innerHTML = iconize(radioLabel()); $('radiomenu').classList.toggle('on', A.isRadioOn()); $('musicmenu').innerHTML = iconize(A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'); };   // v240
   $('musicmenu').onclick = () => {
     A.unlock(); A.setMusic(!A.isMusicOn()); $('musicmenu').innerHTML = iconize(A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO');
     if (A.isMusicOn()) { quietMenu = false; A.menuMusic(); } else A.musicStop();   // v109 · nel menu la canzone resta in sottofondo

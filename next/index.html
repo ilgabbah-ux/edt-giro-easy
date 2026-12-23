@@ -177,6 +177,10 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 #whb { background: #000b; border: 2px solid #ffd400cc; box-shadow: 0 0 0 1px #000a, 0 3px 10px #0007; }
 #again, #opts { top: calc(78px + env(safe-area-inset-top)); width: 42px; height: 38px; padding: 0; font-size: 22px; line-height: 1; background: #0007; border: 1px solid #ffffff33; color: #fff; overflow: hidden; white-space: nowrap; }
 #tag { max-width: calc(100% - 124px); }
+#radiob { left: calc(var(--L) + 50px); top: calc(78px + env(safe-area-inset-top)); width: 42px; height: 38px; padding: 0; font-size: 20px; line-height: 1; background: #0007; border: 1px solid #ffffff33; overflow: hidden; }   /* v240 · radio accanto alla pausa; bordo verde = accesa */
+@media (orientation: portrait) { body.emb #tag { left: calc(var(--L) + 98px); right: calc(var(--R) + 84px); transform: none; max-width: none; } }
+#radiob.on { background: #1f7a35cc; border-color: #4be06a; } #radiob[hidden] { display: none; }
+@media (min-width: 760px) and (min-height: 600px) { #radiob { top: calc(150px + env(safe-area-inset-top)); } }
 body.festa #tag, body.festa .btn, body.festa #jpad, body.festa #rst { opacity: 0 !important; pointer-events: none !important; }   /* v225 · alla festa dell'arrivo spariscono i tasti e la scritta sotto ARRIVATO */
 #rotHint{position:fixed;left:50%;top:44%;transform:translate(-50%,-50%);z-index:60;width:min(86vw,360px);padding:18px 16px 16px;border-radius:16px;background:rgba(10,10,10,.82);border:2px solid #ffd21a;color:#fff;text-align:center;font-family:Barlow,'Arial Narrow',sans-serif;font-weight:700;display:none;pointer-events:auto}
 #rotHint.on{display:block;animation:rhIn .3s ease-out}
@@ -228,7 +232,7 @@ body.festa #tag, body.festa .btn, body.festa #jpad, body.festa #rst { opacity: 0
 <div id="guida" class="hidden"></div>
 <button class="btn hidden" id="rientra" type="button">TOCCA PER RIENTRARE<small>torni sul sentiero · +2 s</small></button>
 <div class="hud" id="bar"><i></i></div>
-<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v224</div>
+<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v225</div>
 <div class="hud hidden" id="tip"></div>
 <div class="hud" id="msg"></div>
 <div class="hud hidden" id="varco" role="status"></div>
@@ -241,6 +245,7 @@ body.festa #tag, body.festa .btn, body.festa #jpad, body.festa #rst { opacity: 0
 <div id="keys"><kbd>←</kbd><kbd>→</kbd> sterzo &nbsp; <kbd>↑</kbd> gas &nbsp; <kbd>↓</kbd> freno &nbsp; <kbd>E</kbd> impenna</div>
 <button class="btn dark" id="again" type="button" aria-label="Riparti" title="Riparti">↺</button>
 <button class="btn dark" id="opts" type="button" aria-label="Opzioni" title="Opzioni">☰</button>
+<button class="btn dark" id="radiob" type="button" aria-label="Radio EDT" title="Radio EDT" hidden>📻</button>
 <div id="pausa" class="hidden"><div class="pb"><small>GARA FERMA</small><h2>PAUSA</h2><button id="pRip" type="button">RIPRENDI</button><button id="pRic" type="button">RICOMINCIA</button><button id="pEsci" type="button">ESCI DALLA GARA</button></div></div>
 <div id="spfx"></div>
 <div id="song"></div>
@@ -276,7 +281,7 @@ body.festa #tag, body.festa .btn, body.festa #jpad, body.festa #rst { opacity: 0
  </div>
 </div>
 <script>/* si aggiorna da sola: se in rete c'è una versione più nuova di questa pagina, la ricarica saltando la memoria del telefono */
-(function () { var V = 224; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
-<script type="module" src="gioco.js?v=224"></script>
+(function () { var V = 225; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
+<script type="module" src="gioco.js?v=225"></script>
 </body>
 </html>

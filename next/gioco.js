@@ -1858,6 +1858,13 @@ function pausa(on) { if (on && (DUEL || !(state === 'play' || state === 'count')
   $('pRip').onclick = () => { full(); pausa(false); }; $('pRic').onclick = () => { full(); pausa(false); restart(); }; $('pEsci').onclick = quitRace;
   document.addEventListener('visibilitychange', () => { if (document.hidden && EMB) pausa(true); });
   addEventListener('keydown', e => { if ((e.key === 'Escape' || e.key === 'p' || e.key === 'P') && EMB) pausa(!PAUSA); }); }
+/* v240 · tasto 📻: la radio suona nella pagina del menu, qui c'e' solo il tasto. Chiamata diretta dentro il tocco, se no iPhone non fa partire l'audio */
+if (EMB) { const R = () => { try { return parent.__edtRadio; } catch { return null; } }, b = $('radiob'); let vista = '', tm = 0;
+  const scrivi = t => { const e = $('song'); e.textContent = t; e.classList.add('show'); clearTimeout(tm); clearTimeout(e._t); tm = setTimeout(() => e.classList.remove('show'), 4000); };
+  window.__radioDraw = () => { const r = R(); b.hidden = !r; if (!r) return; b.classList.toggle('on', r.on); b.setAttribute('aria-pressed', String(r.on)); if (r.on && r.title && r.title !== vista && state === 'play') scrivi('📻 ' + r.title); vista = r.on ? r.title : ''; };
+  b.addEventListener('pointerdown', e => e.stopPropagation());
+  b.onclick = () => { const r = R(); if (!r) return; r.tap(); window.__radioDraw(); if (!r.title) scrivi(r.on ? '📻 Mi collego a Radio EDT…' : '📻 Radio spenta'); };
+  window.__radioDraw(); }
 $('opts').onclick = () => { if (EMB && !DUEL) { if (state === 'play' || state === 'count') { pausa(true); return; } } if (EMB) { state = 'done'; parent.postMessage({ t: 'edt-next-quit', prog: +Math.min(1, S.s / FIN()).toFixed(3), time: +time.toFixed(2) }, location.origin); return; } state = 'menu'; $('pres').textContent = ''; $('go').textContent = 'RIPARTI'; $('panel').classList.remove('hide'); };
 { const row = $('oCam').parentNode, mk = id => { const b = document.createElement('button'); b.className = 'btn dark'; b.id = id; b.type = 'button'; row.appendChild(b); return b; }, MT = ['s', 'p', 'n'], OR = ['g', 't', 'n'];
   mk('oMeteo').onclick = () => { SEL.meteo = MT[(MT.indexOf(SEL.meteo) + 1) % 3]; setOpt('meteo', SEL.meteo); labels(); menuDraw(); }; mk('oOra').onclick = () => { SEL.ora = OR[(OR.indexOf(SEL.ora) + 1) % 3]; setOpt('ora', SEL.ora); labels(); menuDraw(); }; }
