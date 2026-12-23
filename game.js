@@ -1,6 +1,6 @@
 // EDT Giro Easy · v18 — logica di gioco, interfaccia e condivisione
 import { iceBend, ranchBend, trackShape, JUMP_DURATION, JUMP_HEIGHT, SUPER_JUMP, OBSTACLE_HEIGHT, GAME_LENGTH, SECTIONS, clearsObstacle, isPerfectJump, jumpHeight, routeAt, paceFor, makeRng, setLayout, randomLayout, layoutSegments, SECTION_NAMES } from './physics.js?v=b9c35116';
-import * as A from './audio.js?v=a8a6b2b0';
+import * as A from './audio.js?v=2947a272';
 import * as P from './progress.js?v=5efa0ed4';
 import { createMud } from './mudfx.js?v=ae45cf9e';
 import { TRACK_INFO, DAILY_RULES } from './percorsi.js?v=11764199';   // v89 · schede dei percorsi e regole del giorno in un file a parte
@@ -719,7 +719,7 @@ function start() {
   if (!fsOK && isIOS && !standalone && !iosHinted && !inApp && P.profile.tutorialDone) { iosHinted = true; setTimeout(() => toast('SCHERMO INTERO: CONDIVIDI → AGGIUNGI A HOME'), 4200); }
   A.setLiteAudio?.(!!world?.isUltra?.());   // v110 · tablet lenti: audio più leggero
   A.unlock(); A.stopVoice(); A.preloadExtras(); if (riderVoice()) A.preloadRider(riderVoice());
-  A.preloadRivals(Object.values(RIDER_VOICE)); A.preloadSong(mode === 17 || mode === 21 ? songOf(mode) : mode);   // v209 · a Christmas Madness precarica la canzone di Natale di questo giro
+  A.preloadRivals(Object.values(RIDER_VOICE)); if (!A.radioLive()) A.preloadSong(mode === 17 || mode === 21 ? songOf(mode) : mode);   // v209 · a Christmas Madness precarica la canzone di Natale di questo giro
   resetRun(); perfRun = null;
   state = 'countdown'; countdown = 3.2; countStep = 4; holePre = holeDone = false;
   { const tc = $('tipcard'), nb = (P.profile.totals?.runs || 0) < 3 && !C.isEdt();   // v108.8 · nei primi giri di chi arriva da fuori: i comandi a colpo d'occhio mentre parte il via
@@ -961,7 +961,7 @@ function pause() {
     $('card').innerHTML = `<div class="eyebrow">SOSTA TECNICA</div><h1>ASPETTIAMO<br><em>IL GRUPPO.</em></h1>
       <p>Nessuno resta indietro.</p>
       <button class="primary" id="resume"><span>RIPARTIAMO</span>${icon('chevrons')}</button>
-      <div class="pausegrid"><button class="secondary" id="musictoggle" type="button">${A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'}</button>
+      <div class="pausegrid"><button class="secondary" id="musictoggle" type="button">${A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'}</button><button class="secondary" id="radiopause" type="button">${radioLabel()}</button>
       ${touchDevice ? `<button class="secondary" id="tiltpause" type="button">📱 INCLINA: ${tiltOn ? 'SÌ' : 'NO'}</button><button class="secondary" id="senspause" type="button">${sensLabel()}</button>` : ''}
       <button class="secondary" id="litepause" type="button">${liteLabel()}</button>
       ${touchDevice ? `<button class="secondary" id="leftypause" type="button">${leftyLabel()}</button><button class="secondary" id="sizepause" type="button">${sizeLabel()}</button>` : ''}
@@ -973,6 +973,7 @@ function pause() {
     if ($('leftypause')) $('leftypause').onclick = () => { lefty = !lefty; try { localStorage.setItem('edt-lefty', lefty ? '1' : '0'); } catch {} $('leftypause').innerHTML = iconize(leftyLabel()); hud(); };
     $('advpause').onclick = () => { const a = $('pauseadv'); a.hidden = !a.hidden; $('advpause').textContent = a.hidden ? 'AVANZATE ›' : 'AVANZATE ‹'; };   // v112 · strumenti tecnici nascosti
     $('resume').onclick = pause;
+    $('radiopause').onclick = () => { radioSet(!A.isRadioOn()); $('radiopause').innerHTML = iconize(radioLabel()); $('musictoggle').innerHTML = iconize(A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'); };   // v240
     $('musictoggle').onclick = () => { A.setMusic(!A.isMusicOn()); $('musictoggle').innerHTML = iconize(A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'); };
     if ($('tiltpause')) $('tiltpause').onclick = async () => { const on = await setTilt(!tiltOn); $('tiltpause').innerHTML = iconize('📱 INCLINA: ' + (on ? 'SÌ' : 'NO')); if (on) toast('📱 INCLINA IL DISPOSITIVO A DESTRA E SINISTRA PER STERZARE', 'green'); };   // v107.6 · il giroscopio si accende anche dalla pausa
     if ($('senspause')) $('senspause').onclick = () => { $('senspause').innerHTML = iconize(cycleSens()); };   // v149
@@ -3420,6 +3421,7 @@ function renderChamp() {
 }
 // v150 · NOVITÀ: alla prima apertura dopo un aggiornamento, cosa è cambiato (anche le versioni saltate)
 const NEWS = {
+  240: [['📻', 'Radio EDT in diretta', 'dal tasto Radio EDT del menu, o dalla pausa, puoi correre con la radio vera al posto delle canzoni del gioco: serve internet, e se la rete cade tornano le canzoni']],
   229: [['🍺', 'Birre a ogni giro', 'su Ice Scrofy, Gusta Ranch, Fest e Christmas Madness i boccali tornano anche al secondo giro'],
     ['🏁', 'Missioni', 'il tasto MISSIONI adesso apre la lista in primo piano'],
     ['🏆', 'Il tuo nome in classifica', 'lo scegli anche dalla pagina Classifica, e se sei fuori dai primi 10 vedi quanti punti ti mancano']],
@@ -3672,20 +3674,29 @@ function radioList() {
   for (let i = A.RADIO_NEW0; i < A.STYLES.length; i++) out.push({ id: i, open: true, nuova: true });   // v209 · canzoni nuove della Radio EDT, in fondo e subito libere
   return out;
 }
+// v240 · RADIO EDT IN DIRETTA: opzione al posto delle canzoni del gioco (menu, pausa e pagina Radio EDT). Scegliendola si accende anche la musica
+const radioLabel = () => '📻 RADIO IN DIRETTA: ' + (A.isRadioOn() ? 'SÌ' : 'NO');
+const radioInfo = () => A.radioTitle() ? 'in onda: ' + A.radioTitle() : A.isRadioOn() ? 'mi collego… senza rete restano le canzoni del gioco' : 'quella vera, con TG e dediche · serve internet, circa 35 MB l’ora';
+function radioSet(v) { if (v && !A.isMusicOn()) A.setMusic(true); A.setRadio(v); if (v) toast('📻 RADIO EDT IN DIRETTA: SERVE INTERNET, CIRCA 35 MB L’ORA', 'green'); }
+A.onRadio(() => { const el = $('radioinfo'); if (el) el.textContent = radioInfo(); });
 function renderRadio() {
   state = 'ready'; setMenu(true); $('overlay').classList.remove('hidden');
-  const cur = radioPick(), L = radioList(), nOpen = L.filter(s => s.open).length;
+  const live = A.isRadioOn(), cur = live ? 'live' : radioPick(), L = radioList(), nOpen = L.filter(s => s.open).length;
   $('card').innerHTML = `<div class="eyebrow">RADIO EDT · ${nOpen} CANZONI SU ${L.length}</div><h1 class="shoptitle">COSA SI<br><em>ASCOLTA?</em></h1>
     <p>Scegli la canzone dei tuoi giri: tocca per sentirla. Le canzoni nuove del GaBbAH si sbloccano giocando.</p>
     <div class="radiolist">
+      <button type="button" class="radiorow ${live ? 'on' : ''}" data-radio="live">${icon(live ? 'check' : 'play')}<span><b>RADIO EDT IN DIRETTA</b><small id="radioinfo"></small></span><i class="rnew">LIVE</i></button>
       <button type="button" class="radiorow auto ${cur == null ? 'on' : ''}" data-radio="auto">${icon('shuffle')}<span><b>LA CANZONE DEL PERCORSO</b><small>ogni tracciato la sua (consigliato)</small></span></button>
       ${L.map(s => { const [t, a] = songName(s.id).split(' · '); return `<button type="button" class="radiorow ${s.open ? '' : 'locked'} ${cur === s.id ? 'on' : ''} ${s.extra ? 'extra' : ''}" data-radio="${s.id}">${icon(s.open ? (cur === s.id ? 'check' : 'play') : 'lock')}<span><b>${t}</b><small>${s.open ? (s.extra ? 'sbloccata · ' : '') + (a || '') : s.how}</small></span>${(s.extra || s.nuova) && s.open ? '<i class="rnew">NUOVA</i>' : ''}</button>`; }).join('')}
     </div>
     <button class="primary" id="radiook" type="button"><span>FATTO</span></button>`;
   iconizeEl($('card'));
+  $('radioinfo').textContent = radioInfo();
   $('radiook').onclick = () => { A.sfx.click(); renderReady(); };
   document.querySelectorAll('[data-radio]').forEach(b => b.onclick = () => {
     const v = b.dataset.radio;
+    if (v === 'live') { A.unlock(); if (!live) { radioSet(true); A.menuMusic(); } renderRadio(); return; }
+    if (live && (v === 'auto' || L.find(x => x.id === +v)?.open)) A.setRadio(false);
     if (v === 'auto') { profile.radio = null; P.save(); A.unlock(); A.musicStart(0, { menu: true }); renderRadio(); return; }
     const id = +v, s = L.find(x => x.id === id);
     if (!s.open) { b.classList.remove('nope'); void b.offsetWidth; b.classList.add('nope'); toast('🔒 PER SBLOCCARLA: ' + s.how.toUpperCase(), 'red'); return; }
@@ -3778,7 +3789,7 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
 ` : ''}
     </div>
     ${diffHTML()}
-    <button class="primary big startbtn" id="start"><span class="st"><span>ACCENDI LA MOTO</span><small>${P.pendingBoosts().length ? '🎁 ' + P.pendingBoosts().map(k => P.PRIZES.find(x => x.id === k)?.name).join(' · ') : 'musica: ' + songName(radioPick() ?? songOf(mode))}</small></span>${icon('chevrons')}</button>
+    <button class="primary big startbtn" id="start"><span class="st"><span>ACCENDI LA MOTO</span><small>${P.pendingBoosts().length ? '🎁 ' + P.pendingBoosts().map(k => P.PRIZES.find(x => x.id === k)?.name).join(' · ') : 'musica: ' + (A.isRadioOn() && A.isMusicOn() ? 'Radio EDT in diretta' : songName(radioPick() ?? songOf(mode)))}</small></span>${icon('chevrons')}</button>
     <button class="duelhero${seraNow() && !(duel && SF.inRoom()) ? ' sera' : ''}" id="duelbtn" type="button"><span class="dhi">⚔️</span><span class="dht"><b>${seraNow() && !(duel && SF.inRoom()) ? 'SFIDA DELLA SERA' : 'SFIDA DAL VIVO'}</b><small>${duel && SF.inRoom() ? 'SIETE IN ' + SF.players().length + ' · TORNA ALLA SFIDA' : seraNow() ? 'SI CORRE ORA · fino alle 21:30 tocca e trovi gli altri piloti' : 'contro gli amici o chi è online · ogni sera alle 21 la sfida della sera'}</small></span>${icon('chevrons')}</button>
     ${twaCardHTML()}
     <div class="quickrow">
@@ -3805,7 +3816,7 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
     ${C.enabled() ? `<p class="playercount" id="playercount">${playerCountHTML(C.cached())}</p>` : ''}
     </details>
     <details class="menufoot setbox"><summary>${icon('gear')} IMPOSTAZIONI</summary>
-      <button class="mini" id="schoolmenu" type="button">${icon('book')} GIRO DI PROVA</button><button class="mini" id="rulesmenu" type="button">📖 REGOLE</button><button class="mini ${world?.isLite?.() ? 'on' : ''}" id="litemenu" type="button">⚙ GRAFICA LEGGERA: ${world?.isLite?.() ? 'SÌ' : 'NO'}</button><button class="mini" id="cloudmenu" type="button">☁ PROGRESSI ONLINE</button><button class="mini" id="bugmenu" type="button">🐞 SEGNALA UN PROBLEMA</button><button class="mini" id="testvoci" type="button">🔊 PROVA VOCI</button><button class="mini" id="musicmenu" type="button">${A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'}</button>${touchDevice ? `<button class="mini ${tiltOn ? 'on' : ''}" id="tiltmenu" type="button">📱 STERZO INCLINANDO: ${tiltOn ? 'SÌ' : 'NO'}</button><button class="mini" id="sensmenu" type="button">${sensLabel()}</button><button class="mini on" id="thumbmenu" type="button">${steerLabel()}</button>` : ''}${touchDevice && navigator.vibrate ? `<button class="mini ${hapticOn ? 'on' : ''}" id="vibramenu" type="button">📳 VIBRAZIONE: ${hapticOn ? 'SÌ' : 'NO'}</button><button class="mini ${vidOn() ? 'on' : ''}" id="vidmenu" type="button">🎬 VIDEO DEI MOMENTI: ${vidOn() ? 'SÌ' : 'NO'}</button>` : ''}
+      <button class="mini" id="schoolmenu" type="button">${icon('book')} GIRO DI PROVA</button><button class="mini" id="rulesmenu" type="button">📖 REGOLE</button><button class="mini ${world?.isLite?.() ? 'on' : ''}" id="litemenu" type="button">⚙ GRAFICA LEGGERA: ${world?.isLite?.() ? 'SÌ' : 'NO'}</button><button class="mini" id="cloudmenu" type="button">☁ PROGRESSI ONLINE</button><button class="mini" id="bugmenu" type="button">🐞 SEGNALA UN PROBLEMA</button><button class="mini" id="testvoci" type="button">🔊 PROVA VOCI</button><button class="mini" id="musicmenu" type="button">${A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'}</button><button class="mini ${A.isRadioOn() ? 'on' : ''}" id="radiomenu" type="button">${radioLabel()}</button>${touchDevice ? `<button class="mini ${tiltOn ? 'on' : ''}" id="tiltmenu" type="button">📱 STERZO INCLINANDO: ${tiltOn ? 'SÌ' : 'NO'}</button><button class="mini" id="sensmenu" type="button">${sensLabel()}</button><button class="mini on" id="thumbmenu" type="button">${steerLabel()}</button>` : ''}${touchDevice && navigator.vibrate ? `<button class="mini ${hapticOn ? 'on' : ''}" id="vibramenu" type="button">📳 VIBRAZIONE: ${hapticOn ? 'SÌ' : 'NO'}</button><button class="mini ${vidOn() ? 'on' : ''}" id="vidmenu" type="button">🎬 VIDEO DEI MOMENTI: ${vidOn() ? 'SÌ' : 'NO'}</button>` : ''}
       ${inFull() ? '<button class="mini" id="homebtn" type="button">🏠 ESCI DA SCHERMO INTERO</button>' : ''}${N.state() !== 'no' && C.enabled() ? `<button class="mini ${N.state() === 'on' ? 'on' : ''}" id="pushmenu" type="button">${N.state() === 'on' ? '🔔 NOTIFICHE: SÌ' : '🔕 NOTIFICHE: NO'}</button>` : ''}<a class="mini" href="privacy.html" target="_blank" rel="noopener">🔒 PRIVACY</a>
     </details>
     <p class="menuver">Giro Easy · versione <b>${GAME_VERSION}</b></p>
@@ -3844,6 +3855,7 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
   if ($('vidmenu')) $('vidmenu').onclick = () => { A.sfx.click(); const on = !vidOn(); try { localStorage.setItem('edt-vid', on ? '1' : '0'); } catch {} $('vidmenu').innerHTML = iconize('🎬 VIDEO DEI MOMENTI: ' + (on ? 'SÌ' : 'NO')); $('vidmenu').classList.toggle('on', on); toast(on ? '🎬 A FINE GARA ANCHE IL VIDEO DEL SALTO E DELLA CADUTA (SUI TELEFONI LENTI PUÒ SCATTARE UN PO\')' : '🎬 SOLO LE FOTO DEI MOMENTI', 'green'); };   // v214
   if ($('vibramenu')) $('vibramenu').onclick = () => { hapticOn = !hapticOn; try { localStorage.setItem('edt-vibra', hapticOn ? '1' : '0'); } catch {} $('vibramenu').innerHTML = iconize('📳 VIBRAZIONE: ' + (hapticOn ? 'SÌ' : 'NO')); $('vibramenu').classList.toggle('on', hapticOn); if (hapticOn) buzz([40, 50, 40]); };
   if ($('tiltmenu')) $('tiltmenu').onclick = async () => { const on = await setTilt(!tiltOn); $('tiltmenu').innerHTML = iconize('📱 STERZO INCLINANDO: ' + (on ? 'SÌ' : 'NO')); $('tiltmenu').classList.toggle('on', on); if (on) toast('📱 INCLINA IL TELEFONO A DESTRA E SINISTRA PER STERZARE', 'green'); };
+  $('radiomenu').onclick = () => { A.unlock(); quietMenu = false; radioSet(!A.isRadioOn()); A.menuMusic(); $('radiomenu').innerHTML = iconize(radioLabel()); $('radiomenu').classList.toggle('on', A.isRadioOn()); $('musicmenu').innerHTML = iconize(A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'); };   // v240
   $('musicmenu').onclick = () => {
     A.unlock(); A.setMusic(!A.isMusicOn()); $('musicmenu').innerHTML = iconize(A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO');
     if (A.isMusicOn()) { quietMenu = false; A.menuMusic(); } else A.musicStop();   // v109 · nel menu la canzone resta in sottofondo
@@ -4665,7 +4677,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 239;   // v239 · regole uguali in tutti i circuiti: uscite di pista, cartelli solidi, tronco preso forte
+const GAME_VERSION = 240;   // v240 · Radio EDT in diretta come opzione
 // prima:   // v236 · niente piu' scatti a inizio gara: la pista si prepara tutta prima del 3-2-1
 // prima:   // v235 · Celibato: la bandiera SPOSO si vede e si legge durante la guida
 // prima:   // v233 · dopo la pausa il menu non resta piu' sopra la gara, e RIPRENDI rimette lo schermo intero

@@ -2,6 +2,8 @@
 // Audio: incitamenti MP3 (mai sovrapposti), motore sintetizzato ed effetti.
 // Tutto parte dopo il primo tocco dell'utente, come richiedono i browser.
 
+import { createRadio } from './radio.js?v=73322af3';   // v240 · la diretta di Radio EDT
+
 // v89 · voci caricate dopo il menu (il gioco si apre prima); chi le usa aspetta vociReady
 let VOCI = {};
 let vociP = null;   // v107.2 · le voci arrivano al primo tocco (o dopo 12 s), non durante il caricamento del menu
@@ -68,7 +70,7 @@ function ensure() {
     const wake = () => { if (ctx && enabled && ctx.state !== 'running' && ctx.state !== 'closed') ctx.resume().catch(() => {}); };
     // v109.7 · gioco in secondo piano (altra app, schermo spento, altra scheda): silenzio totale; al ritorno riprende
     const sleep = () => { if (ctx && ctx.state === 'running') ctx.suspend().catch(() => {}); };
-    document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(); else wake(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) sleep(); else wake(); if (radioWant) radioSync(); });
     window.addEventListener('pagehide', sleep);
     for (const ev of ['pointerdown', 'touchend', 'keydown']) window.addEventListener(ev, wake, { passive: true, capture: true });
   }
@@ -87,6 +89,7 @@ export function setEnabled(v) {
   try { if (ctx) { if (v) { if (ctx.state === 'suspended' && !document.hidden) ctx.resume().catch(() => {}); } else ctx.suspend().catch(() => {}); } } catch {}   // v109.8 · audio spento = motore audio fermo (non solo volume a zero): meno lavoro per il telefono
   if (master) master.gain.setTargetAtTime(v ? 1 : 0, ctx.currentTime, .03);
   if (!v) stopVoice();
+  if (radioWant && ctx) radioSync();
 }
 export function isEnabled() { return enabled; }
 
@@ -563,10 +566,39 @@ function loadSong(file) {
   })().finally(() => { songLoad[file] = null; });
   return songLoad[file];
 }
+// v240 · RADIO EDT IN DIRETTA (opzione): al posto delle canzoni del gioco, finché c'è rete; se cade tornano le canzoni
+let radioWant = false, radioGain = null, radioOff = 0, radioFn = null;
+try { radioWant = localStorage.getItem('edt-radio-live') === '1'; } catch {}
+const radio = createRadio({
+  onLive() { if (music) { if (!music.radio) toRadio(music); radioVol(); } radioFn?.(); },
+  onDown() { toSong(); radioFn?.(); },
+  onTitle() { radioFn?.(); },
+});
+export const isRadioOn = () => radioWant;
+export const radioLive = () => radio.live;
+export const radioTitle = () => radio.title;
+export function onRadio(fn) { radioFn = fn; }
+const radioCan = () => radioWant && musicOn && enabled && !document.hidden;
+function radioVol() { radioGain?.gain.setTargetAtTime(music?.radio ? SONG_VOL * (music.menu ? MENU_VOL : 1) : 0, ctx.currentTime, .3); }
+function toSong() { if (music?.radio) { music.radio = false; songStart(music); } }
+function toRadio(m) { stopSong(m, true); clearInterval(m.timer); m.timer = 0; dropSong(m); freeCoda(m); m.radio = true; }
+// accende o spegne la diretta secondo lo stato: musica, audio, gioco in primo piano. Tra menu e gara resta agganciata.
+function radioSync() {
+  if (!radioCan() || !music) { clearTimeout(radioOff); radio.stop(); return; }
+  clearTimeout(radioOff);
+  if (!radioGain) { radioGain = ctx.createGain(); radioGain.gain.value = 0; radioGain.connect(musicBus); radio.link(ctx, radioGain); }
+  if (!radio.wanted) setTimeout(() => { if (radio.wanted && !radio.live) toSong(); }, 5000);   // si aggancia piano: intanto la canzone del gioco
+  radio.start();
+}
+export function setRadio(v) {
+  radioWant = v; try { localStorage.setItem('edt-radio-live', v ? '1' : '0'); } catch {}
+  radioSync();
+  if (!v) toSong();
+}
 export function preloadSong(styleId) { const st = STYLES[styleId % STYLES.length]; return st?.file && ensure() ? loadSong(st.file) : Promise.resolve(null); }
 function playSong(m) {
   const buf = songBuf[m.style.file];
-  if (!buf || music !== m || m.src) return;
+  if (!buf || music !== m || m.src || m.radio) return;
   clearInterval(m.timer); m.timer = 0;   // basta riserva: parte la canzone vera
   let off = Math.max(0, m.menu ? MENU_OFF : m.dopo ? 0 : songPos[m.style.file] || 0); if (off > buf.duration - (m.dopoFn ? 45 : 20)) off = 0;   /* v221 · fermata subito dopo la partenza la posizione veniva negativa e start() dava errore */
   const src = ctx.createBufferSource(); src.buffer = buf; src.loop = !m.dopoFn;
@@ -616,6 +648,7 @@ export const audioState = () => (enabled ? (ctx?.state || 'off') : 'muto');
 export function setMusic(v) {
   musicOn = v; try { localStorage.setItem('edt-music', v ? '1' : '0'); } catch {}
   if (musicBus) musicBus.gain.setTargetAtTime(v ? MUSIC_VOL : 0, ctx.currentTime, .1);
+  if (radioWant && ctx) radioSync();
 }
 const MUSIC_VOL = .34;
 function musicGraph() {
@@ -695,6 +728,16 @@ export function musicStart(styleId = 0, opts = {}) {
   musicStop(true);
   const style = STYLES[styleId] || STYLES[styleId % STYLES.length];
   const m = { menu: !!opts.menu, style, n: 0, step: 60 / style.bpm / 4, next: ctx.currentTime + .08, transpose: opts.transpose || 0, intensity: .5, timer: 0, dopoFn: opts.next || null };   // next: a canzone finita dice quale mettere dopo
+  music = m;
+  if (radioWant) { m.radio = radioCan() && !radio.down; radioSync(); radioVol(); }
+  if (!m.radio) songStart(m);
+  musicBus.gain.cancelScheduledValues(ctx.currentTime);
+  musicBus.gain.setTargetAtTime(musicOn ? MUSIC_VOL : 0, ctx.currentTime, .2);
+}
+// la canzone del gioco (o il ritmo di riserva se il percorso non ne ha una)
+function songStart(m) {
+  const style = m.style;
+  m.next = ctx.currentTime + .08;
   if (!style.file) m.timer = setInterval(() => {
     if (!ctx || music !== m) return;
     while (m.next < ctx.currentTime + .14) {
@@ -703,16 +746,14 @@ export function musicStart(styleId = 0, opts = {}) {
       m.next += m.step; m.n++;
     }
   }, 30);
-  music = m;
   if (style.file) { if (songBuf[style.file]) playSong(m); else loadSong(style.file).then(() => playSong(m)); }
-  musicBus.gain.cancelScheduledValues(ctx.currentTime);
-  musicBus.gain.setTargetAtTime(musicOn ? MUSIC_VOL : 0, ctx.currentTime, .2);
 }
 export function musicRush(on) { try { if (musicBus && musicOn) musicBus.gain.setTargetAtTime(MUSIC_VOL * (on ? 1.35 : 1), ctx.currentTime, .3); } catch {} }   // v137 · volata finale: la canzone sale di volume (prima accelerava e sembrava un difetto)
 export function musicIntensity(x) { if (music) music.intensity = Math.max(0, Math.min(1, x)); }
 export function musicStop(now = false) {
   if (!music) return;
   const m = music; music = null;
+  if (radio.wanted) { radioVol(); clearTimeout(radioOff); radioOff = setTimeout(() => { if (!music) radio.stop(); }, 6000); }   // pausa breve o fine giro: resta agganciata, muta
   stopSong(m, !now); dropSong(m); freeCoda(m);
   if (now) { clearInterval(m.timer); return; }
   musicBus.gain.setTargetAtTime(0, ctx.currentTime, .35);
