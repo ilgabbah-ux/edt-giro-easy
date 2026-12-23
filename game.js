@@ -286,7 +286,7 @@ const trackArtOf = m => CARTE3D.has(m.id) ? 'img/carte3d/t-' + m.id + '.webp?v=1
 let leapMul = 1, leapZRate = .5, leapFree = 1, canyonX0 = null, canyonLen = 400, canyonLand = 0, leapTurbo = false, leapV = 10;
 let leap = false, leapState = 0, leapPow = 0, leapPitch = 0, leapW = 0, leapStartT = 0, leapStartKmh = 0, leapDist = 0, leapBest = 0, lastHopAt = -9, leapEndT = 0, leapPerfect = false;
 let travelRate = 25;
-let gev = false, gevZ = 8, gevThrow = 4, gevArm = 0, gevLost = 0, gevGone = false, gevShout = 0, gevSide = 1, gevFine = 0;
+let gev = false, gevZ = 8, gevThrow = 4, gevArm = 0, gevLost = 0, gevGone = false, gevShout = 0, gevSide = 1, gevFine = 0, gevPresa = false, gevMulte = 0;   // v248 · gevPresa = giro chiuso dalle guardie, gevMulte = multe da 10 secondi prese in pista
 const GEV_OFF = 1.72;   // v125.2 · la jeep corre sul bordo della pista, non più sopra la staccionata (era 2,15)
 const GEV_SHOUTS = ['📢 FERMO! GUARDIE ECOLOGICHE!', '📢 ACCOSTI LA MOTO!', '📢 DOCUMENTI E LIBRETTO!', '📢 QUI NON SI PUÒ PASSARE!', '📢 HA VISTO IL CARTELLO?', '📢 SCENDA DALLA MOTO!'];
 const GEV_SOFT = new Set(['pigpen', 'hayCart', 'forkShort', 'forkSafe', 'gevmark', 'bar', 'ristoro', 'coin', 'helmet', 'wine', 'grappa', 'water', 'sgap', 'shortcut', 'gate', 'ramp', 'ford']);
@@ -689,7 +689,7 @@ function resetRun() { v2Momenti = [];
   slalomN = 0; draftT = catchT = 0; draftR = null; draftSaid = lastDraftAt = -9; lastFord = lastAnimal = lastTractor = -9; grip = .5; stallT = 0; stalled = false; pushP = 0; tractOn = false; wasTract = false; lastWaveFlash = -9; barT = 0; barsLeft = P.MODES[mode].vigne ? 1 : rule('bar') ? 2 : 0; nextBar = 15 + rng() * 8; setupGroupGhost();
   if (P.MODES[mode].ranch) objects.push({ l: -2.6, z: .78, type: 'farm', hit: false });   // v59 · la cascina del Gusta Ranch alla partenza
   leap = !!P.MODES[mode].leap; canyonX0 = null; canyonLand = 0; leapTurbo = false; leapMul = 1; leapZRate = .5; leapFree = 1; leapState = 0; leapPitch = leapW = leapDist = leapBest = 0; lastHopAt = -9; leapEndT = 0; leapPerfect = false;
-  gev = !!P.MODES[mode].gev; gevZ = 9; gevThrow = 4.5; gevArm = gevLost = 0; gevGone = false; gevShout = 0; gevSide = 1; gevFine = 0;
+  gev = !!P.MODES[mode].gev; gevZ = 9; gevThrow = 4.5; gevArm = gevLost = 0; gevGone = false; gevShout = 0; gevSide = 1; gevFine = 0; gevPresa = false; gevMulte = 0;
   keyL = keyR = btnL = btnR = false; zoneSteer = padSteer = 0; aimPx = null; lastSteerDir = 0; edgeT = 0;
   throttleSlip = overT = noClimbT = 0; wasSweet = gasLock = wasClimb = false;
   drift = driftT = driftSum = driftPend = driftChain = driftScore = driftBest = driftCount = snowT = bendNow = driftM = driftMP = 0; corner = { t: 0, in: 0, s: 0, out: 0 }; cornerLine = 0; speedSm = .4; driftGap = 9; lastWall = -9;
@@ -911,7 +911,7 @@ function finish(win, reason = '') {
   if (!tut && !duel?.racing && !champRun) { res.stars = P.recordStars(mode, win, elapsed, run.hits); if (res.stars?.prizes?.length) res.wallet = P.profile.beers; }   // v130 · tre stelle
   if (champRun) { res.champ = champFinish(win); res.wallet = P.profile.beers; }   // v130 · campionato EDT
   { const dw = derbyCheck(win); if (dw) { P.profile.beers += dw.beers; P.profile.derbyDay = P.todayKey(); P.save(); res.wallet = P.profile.beers; res.derby = dw; if (dw.jab) setTimeout(() => toast('⚔ ' + dw.jab.toUpperCase(), 'gold'), 1800); } }
-  if (gev && !win) {   // v57 · fermato dalle GEV: multa in birre
+  if (gev && gevPresa) {   // v57 · fermato dalle GEV: multa in birre
     gevFine = Math.min(20, P.profile.beers); P.profile.beers -= gevFine; P.save(); res.wallet = P.profile.beers;
   }
   hud();
@@ -2049,7 +2049,7 @@ function gevVerbale() {
   return `<div class="verbale"><div class="vtop"><b>VERBALE N. EDT/${n}</b><span>GUARDIE ECOLOGICHE VOLONTARIE</span></div>
     <div class="vrow"><small>TRASGRESSORE</small><b>${profile.rider}</b></div>
     <div class="vrow"><small>VIOLAZIONE</small><b>Fuoristrada con eccesso di divertimento${run.caps ? ` e trasporto di ${run.caps} birre` : ''}</b></div>
-    <div class="vrow"><small>SANZIONE</small><b>${gevFine ? gevFine + ' 🍺 sequestrate' : 'nessuna birra da sequestrare (che tristezza)'}</b></div>
+    <div class="vrow"><small>SANZIONE</small><b>${gevMulte ? `${gevMulte} ${gevMulte > 1 ? 'multe' : 'multa'}: +${gevMulte * 10} secondi sul tempo` : gevFine ? gevFine + ' 🍺 sequestrate' : 'nessuna birra da sequestrare (che tristezza)'}</b></div>
     <i class="vfirma">Firma della GEV: illeggibile</i></div>`;
 }
 
@@ -3975,7 +3975,7 @@ function renderResult(win, res, reason = '', timeBonus = 0) {
   $('card').innerHTML = `
     ${perfBox}<div class="restop"><button class="resmenu" id="resmenu" type="button">⬅ MENU</button><span class="resright">${win && !champRun && !(run.position > 1 && v2Gap) ? '<button class="resagain" id="resagain" type="button">RIFALLO</button>' : ''}${nextTrack() ? `<button class="resnext" id="resnext" type="button" title="Prossimo percorso: ${nextTrack().name}">PROSSIMO ${icon('chevrons')}</button>` : ''}</span></div>${!win && !champRun ? `<button class="primary big retrybig" id="resagain" type="button"${retryOk() ? ' data-gift="1"' : ''}><span>${retryOk() ? 'RIPROVA CON +10 SECONDI' : 'RIPROVA SUBITO'}</span>${icon('chevrons')}</button>` : ''}
     <div class="eyebrow">${rank} · ${md.id === 3 ? 'SFIDA DEL ' + P.todayLabel() : md.name.toUpperCase()}</div>
-    <div class="resulthead">${avatarHTML(profile.rider, 'big')}<h1>${leap ? (win ? `${leapBest.toFixed(1).replace('.', ',')} METRI<br><em>IN PIEDI!</em>` : 'SALTO<br><em>NULLO.</em>') : gev ? (win ? 'SEMINATE<br><em>LE GEV!</em>' : reason === 'time' ? 'TI HANNO<br><em>RAGGIUNTO.</em>' : 'MULTA!<br><em>VERBALE EDT.</em>') : ice && win && run.position === 1 ? 'RE DEL<br><em>GHIACCIO!</em>' : win ? 'COSÌ<br><em>SI FA!</em>' : reason === 'time' ? 'FUORI TEMPO<br><em>MASSIMO.</em>' : fresh ? 'PER UN<br><em>PELO!</em>' : 'COLPA<br><em>DI ANGELO.</em>'}</h1></div>
+    <div class="resulthead">${avatarHTML(profile.rider, 'big')}<h1>${leap ? (win ? `${leapBest.toFixed(1).replace('.', ',')} METRI<br><em>IN PIEDI!</em>` : 'SALTO<br><em>NULLO.</em>') : gev && (win || gevPresa) ? (win && gevMulte ? 'ARRIVATO,<br><em>MA CON MULTA.</em>' : win ? 'SEMINATE<br><em>LE GEV!</em>' : reason === 'time' ? 'TI HANNO<br><em>RAGGIUNTO.</em>' : 'MULTA!<br><em>VERBALE EDT.</em>') : ice && win && run.position === 1 ? 'RE DEL<br><em>GHIACCIO!</em>' : win ? 'COSÌ<br><em>SI FA!</em>' : reason === 'time' ? 'FUORI TEMPO<br><em>MASSIMO.</em>' : fresh ? 'PER UN<br><em>PELO!</em>' : 'COLPA<br><em>DI ANGELO.</em>'}</h1></div>
     <div class="scoreticket ${res.isRecord ? 'record' : ''}"><b id="finalscore">0</b><span>PUNTI EDT</span>${res.isRecord ? '<i class="stamp">NUOVO RECORD!</i>' : ''}</div>
     <div class="resultstats">
       <div><b>${run.caps}</b><small>BIRRE</small></div>
@@ -3988,7 +3988,7 @@ function renderResult(win, res, reason = '', timeBonus = 0) {
     ${momentiHTML()}
     ${C.isEdt() || !win || champRun ? '' : '<button class="primary big sfidabtn" id="sfidaamico" type="button"><span>SFIDA UN AMICO</span><small>mandagli il tuo punteggio da battere</small></button>'}   <!-- v214 · sfida e pilota sotto il punteggio -->
     ${!C.isEdt() && !isCustom() ? `<button class="secondary rescustom" id="rescustom" type="button">${icon('helmet')} CREA IL TUO PILOTA <small>casco, nome e numero: in classifica ci vai tu</small></button>` : ''}
-    ${gev && !win ? gevVerbale() : ''}<p class="resulttext">${gev && win ? '<b>Niente verbali, più boccali!</b> ' : ''}${whoRan()} ${gev && !win ? `è stato fermato dalle GEV al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso.` : win ? `è arrivato al rifugio in <b>${elapsed.toFixed(1).replace('.', ',')} s</b>${timeBonus ? ` · bonus tempo +${timeBonus.toLocaleString('it-IT')}` : ''}.` : reason === 'time' ? `si è fermato al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso. Al rifugio hanno già chiuso la cucina.` : fresh ? 'ci ha provato fino all’ultimo: al prossimo giro va meglio, gli ostacoli ormai li conosci.' : 'ci ha creduto fino all’ultimo. “Dopo migliora”, dicevano.'}
+    ${gev && (gevPresa || (win && gevMulte)) ? gevVerbale() : ''}<p class="resulttext">${gev && win && !gevMulte ? '<b>Niente verbali, più boccali!</b> ' : ''}${whoRan()} ${gev && gevPresa ? `è stato fermato dalle GEV al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso.` : win ? `è arrivato al rifugio in <b>${elapsed.toFixed(1).replace('.', ',')} s</b>${timeBonus ? ` · bonus tempo +${timeBonus.toLocaleString('it-IT')}` : ''}.` : reason === 'time' ? `si è fermato al ${Math.floor(course / GAME_LENGTH * 100)}% del percorso. Al rifugio hanno già chiuso la cucina.` : fresh ? 'ci ha provato fino all’ultimo: al prossimo giro va meglio, gli ostacoli ormai li conosci.' : 'ci ha creduto fino all’ultimo. “Dopo migliora”, dicevano.'}
       ${ice ? iceTable(win) : ''}${run.position && !ice ? `<br>🏁 <b>${run.position}° su ${rivals.length + 1}</b> nel gruppo${run.position === 1 && win ? ' · primo al rifugio +500' : ''}${run.shortcuts ? ' · ' + run.shortcuts + (fresh ? (run.shortcuts > 1 ? ' scorciatoie' : ' scorciatoia') : (run.shortcuts > 1 ? ' tagli' : ' taglio') + ' di Angelo') : ''}` : ''}      ${res.position ? `<br><b>${res.position}° su questo telefono</b>` : ''}${!leap && !ice ? (run.hits ? `<br>💥 <b>${run.hits} ${run.hits > 1 ? 'cadute' : 'caduta'}</b>${run.fallLine ? ' · «' + run.fallLine + '»' : ''}` : win ? '<br>💥 <b>Zero cadute</b>: giro pulito, roba rara.' : '') : ''}${earsPermanent ? '<br>🐰 Finito con le orecchie da coniglio (più di 3 errori).' : ''}${run.ghostRecord ? '<br>👻 Miglior tempo al rifugio: ' + run.finishTime.toFixed(1).replace('.', ',') + ' s — il tuo fantasma ti aspetta al prossimo giro.' : ''}${!res.isRecord && res.previousBest ? ` · record: ${res.previousBest.toLocaleString('it-IT')}` : ''}</p>
     ${win && !champRun && run.position > 1 && v2Gap ? `<button class="primary big retrybig gapretry" id="resagain" type="button"><span>RIPROVA SUBITO<small>ti mancano ${v2Gap.t.toFixed(1).replace('.', ',')} s per battere ${v2Gap.n.charAt(0) + v2Gap.n.slice(1).toLowerCase()}</small></span>${icon('chevrons')}</button>` : ''}${C.enabled() && score > 0 && !C.getNick() ? '<div class="groupres gtop" id="groupres"></div>' : ''}${ghostChallengeHTML(score, true)}
     ${pushAskHTML(win, score)}
@@ -4702,7 +4702,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 249;   // v249 · passo regolare sugli schermi da 120 e 144 Hz: niente piu' scatti ogni tanto
+const GAME_VERSION = 250;   // v250 · Anti-GEV: multa dal 4° fermo, verbale solo se la prendi; la gara riparte da sola se la grafica si ferma
+// prima:   // v249 · passo regolare sugli schermi da 120 e 144 Hz: niente piu' scatti ogni tanto
 // prima:   // v247 · GARAGE, moto 3D e REGOLE si aprono anche dallo schermo intero
 // prima:   // v246 · Salita Infame: niente tronchi in curva, camera che non si incolla al pilota
 // prima:   // v245 · niente piu' piccoli scatti: la grafica si regola sulla media, e alla scheda video va solo quello che serve
@@ -5193,7 +5194,7 @@ async function scoreCanvas(win, res) {
   }
   // risultato grande sulla fascia gialla
   const head = leap ? (win ? leapBest.toFixed(1).replace('.', ',') + ' M' : 'SALTO NULLO') : ice ? Math.round(driftScore).toLocaleString('it-IT') : win ? elapsed.toFixed(1).replace('.', ',') + ' s' : Math.floor(course / GAME_LENGTH * 100) + '%';
-  const sub = leap ? (win ? 'SALTO ATTERRATO IN PIEDI' : 'DI MUSO O SUI PIETRONI') : ice ? 'PUNTI DERAPATA' : win ? 'ARRIVATO AL RIFUGIO' : gev ? 'FERMATO DALLE GEV' : 'DEL PERCORSO, POI È FINITA';
+  const sub = leap ? (win ? 'SALTO ATTERRATO IN PIEDI' : 'DI MUSO O SUI PIETRONI') : ice ? 'PUNTI DERAPATA' : win ? 'ARRIVATO AL RIFUGIO' : gev && gevPresa ? 'FERMATO DALLE GEV' : 'DEL PERCORSO, POI È FINITA';
   const by = 1000;
   x.save(); x.translate(W / 2, by); x.rotate(-.045); x.fillStyle = '#ffcf16'; x.fillRect(-W, -112, W * 2, 224); x.fillStyle = '#e3301c'; x.fillRect(-W, 112, W * 2, 18);
   x.textAlign = 'center'; x.fillStyle = '#1b1712'; x.font = F(head.length > 8 ? 130 : 168); x.fillText(head, 0, 50);
@@ -5498,6 +5499,7 @@ function startNext() {
   nextFrame.src = 'next/index.html?' + q; host.appendChild(nextFrame); nextFrame.focus();
 }
 function endNext(d) { document.body.classList.remove('ingara'); unlockScreen(); v2Momenti.forEach(m => m.url && URL.revokeObjectURL(m.url)); v2Momenti = Array.isArray(d.momenti) ? d.momenti.filter(m => m && typeof m.img === 'string' && m.img.startsWith('data:image/jpeg')).slice(0, 3) : []; v2Momenti.forEach(m => { if (!(m.vid instanceof Blob)) delete m.vid; else m.url = URL.createObjectURL(m.vid); });
+  gevPresa = gev && !!d.fermato; gevMulte = gev && d.t === 'edt-next-run' ? d.multe | 0 : 0;   // v248 · se esci tu dalla gara niente verbale e niente birre sequestrate
   const win = d.t === 'edt-next-run' && !d.fermato;   // Anti-GEV: fermato dalle guardie = giro perso, con verbale e multa
   nextRes = { pos: win ? d.pos | 0 : 0, ord: Array.isArray(d.ord) && d.ord.length > 1 ? d.ord : null };
   v2Gap = win && d.gapN && +d.gapT > 0 ? { n: String(d.gapN), t: +d.gapT } : null; if (win && (d.pos | 0) === 1) { try { localStorage.setItem('edt-v2-primi', String((Number(localStorage.getItem('edt-v2-primi')) || 0) + 1)); } catch {} }   // v171
