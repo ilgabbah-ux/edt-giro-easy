@@ -1222,10 +1222,10 @@ new MutationObserver(() => { $('overlay').classList.remove('scrolled'); if (keep
 }, 180); }, { passive: true }); }
 // v48 · i pannelli a destra (pilota, garage, classifica, come si sopravvive) si aprono a tutto schermo con un tocco
 // e hanno il pulsante per tornare al menu principale.
-let maxPanel = null;
+let maxPanel = null, panelFull = false;   // v247 · panelFull: la scheda e' entrata davvero a schermo intero
 function openPanel(sec) {
   if (maxPanel) closePanel(false);
-  maxPanel = sec; sec.classList.add('panelmax'); document.body.classList.add('panelopen');
+  maxPanel = sec; panelFull = false; sec.classList.add('panelmax'); document.body.classList.add('panelopen');
   sec.scrollTop = 0;
   if (fsOK) try { const r = (sec.requestFullscreen || sec.webkitRequestFullscreen).call(sec, { navigationUI: 'hide' }); r?.catch?.(() => {}); } catch {}
   A.unlock(); A.sfx.click();
@@ -1255,22 +1255,23 @@ function showHub(name) {
   try { localStorage.setItem('edt-hub', name); } catch {}
   if (name === 'garage') preview?.refresh?.();
 }
-// v243 · a schermo intero si vede solo #game: far scorrere la pagina fino alla scheda non mostrava nulla (il tasto GARAGE sembrava morto dopo una gara).
+// v247 · a schermo intero si vede solo #game: far scorrere la pagina fino alla scheda non mostrava nulla (il tasto GARAGE sembrava morto dopo una gara).
 // Si aspetta di uscire davvero dallo schermo intero, poi la scheda si apre a tutto schermo col suo tasto per tornare al menu.
 function openHub(name, panel = inFull()) {
   showHub(name);
   const sec = document.querySelector(`.panel[data-hub="${name}"]`); if (!sec) return;
   if (!panel) { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
   if (!inFull()) { openPanel(sec); return; }
-  let done = false; const evs = ['fullscreenchange', 'webkitfullscreenchange'];
-  const go = () => { if (done) return; done = true; evs.forEach(e => document.removeEventListener(e, go)); setTimeout(() => openPanel(sec), 0); };
-  evs.forEach(e => document.addEventListener(e, go)); setTimeout(go, 900); exitFull();
+  // non a tempo fisso: su un telefono lento l'uscita arriva tardi, e onFsChange richiuderebbe la scheda appena aperta
+  const t0 = performance.now(), wait = () => { if (!inFull()) setTimeout(() => { if (!maxPanel) openPanel(sec); }, 80); else if (performance.now() - t0 < 6000) setTimeout(wait, 60); };
+  exitFull(); setTimeout(wait, 60);
 }
 document.querySelectorAll('[data-hubtab]').forEach(b => b.onclick = () => { if (maxPanel) closePanel(false); showHub(b.dataset.hubtab); A.sfx.click(); });
 try { const h = localStorage.getItem('edt-hub'); if (h && document.querySelector(`[data-hubtab="${h}"]`)) showHub(h); } catch {}
 $('fullscreen').onclick = () => { if (inFull()) exitFull(); else goFull(); };
 function onFsChange() {
-  if (!inFull() && maxPanel && fsOK) closePanel(true);
+  if (maxPanel && (document.fullscreenElement || document.webkitFullscreenElement) === maxPanel) panelFull = true;
+  if (!inFull() && maxPanel && panelFull) closePanel(true);   // v247 · un'uscita in ritardo dalla schermata di prima non richiude piu' la scheda appena aperta
   document.body.classList.toggle('isfull', inFull());
   $('ovfull').innerHTML = icon(inFull() ? 'shrink' : 'expand'); $('ovfull').setAttribute('aria-label', inFull() ? 'Esci dallo schermo intero' : 'Schermo intero');
   if (state === 'ready' && !$('shoptitle') && $('start')) renderReady();
@@ -4701,7 +4702,9 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 243;   // v243 · GARAGE, moto 3D e REGOLE si aprono anche dallo schermo intero
+const GAME_VERSION = 247;   // v247 · GARAGE, moto 3D e REGOLE si aprono anche dallo schermo intero
+// prima:   // v245 · niente piu' piccoli scatti: la grafica si regola sulla media, e alla scheda video va solo quello che serve
+// prima:   // v242 · tasti in gara a rilievo, pilota piu' chiaro, tracce, risaie, falo' e cespugli
 // prima:   // v240 · Radio EDT in diretta come opzione
 // prima:   // v236 · niente piu' scatti a inizio gara: la pista si prepara tutta prima del 3-2-1
 // prima:   // v235 · Celibato: la bandiera SPOSO si vede e si legge durante la guida
