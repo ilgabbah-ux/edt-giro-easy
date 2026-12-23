@@ -4690,7 +4690,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 240;   // v240 · Radio EDT in diretta come opzione
+const GAME_VERSION = 242;   // v242 · tasti in gara a rilievo, pilota piu' chiaro, tracce, risaie, falo' e cespugli
+// prima:   // v240 · Radio EDT in diretta come opzione
 // prima:   // v236 · niente piu' scatti a inizio gara: la pista si prepara tutta prima del 3-2-1
 // prima:   // v235 · Celibato: la bandiera SPOSO si vede e si legge durante la guida
 // prima:   // v233 · dopo la pausa il menu non resta piu' sopra la gara, e RIPRENDI rimette lo schermo intero

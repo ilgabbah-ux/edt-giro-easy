@@ -34,7 +34,8 @@ export function creaTracce(scene, { quota, sole, forza = 1 }) {
       void main(){ vUv = uv; vT = aTin; vD = aDir; if (uC > 0.) vT.a *= 1. - smoothstep(uC * .6, uC - 4., uN - aNum); vec4 mv = modelViewMatrix * vec4(position, 1.); vT.a *= 1. - smoothstep(45., 105., -mv.z); gl_Position = projectionMatrix * mv; }`,
     fragmentShader: `uniform sampler2D uF; uniform vec2 uL; uniform float uK; varying vec2 vUv; varying vec4 vT; varying vec2 vD;
       void main(){ vec4 t = texture2D(uF, vUv); float a = t.a * vT.a; if (a < .01) discard; vec2 n = (t.gb - .5) * 2.; vec2 d = normalize(vD), r = vec2(-d.y, d.x);
-        float lu = n.x * dot(r, uL) + n.y * dot(d, uL); vec3 c = t.r * vT.rgb * (1. + lu * uK); gl_FragColor = vec4(mix(vec3(.5), clamp(c, 0., 1.), a), 1.); }` });
+        float lu = n.x * dot(r, uL) + n.y * dot(d, uL); vec3 c = t.r * vT.rgb * (1. + lu * uK); if (vUv.x < .6667) c = min(c, vec3(.55));   // v242 · la terra spinta ai lati prende luce, ma non si accende: su neve, sabbia e Fest sembrava un bordo al neon; i graffi dei chiodi restano chiari
+        gl_FragColor = vec4(mix(vec3(.5), clamp(c, 0., 1.), a), 1.); }` });
   const attr = (n, k, dyn) => { const a = new T.BufferAttribute(new Float32Array(n * k), k); if (dyn) a.setUsage(T.DynamicDrawUsage); return a; };
   const monta = (n, idx, N, dyn) => { const g = new T.BufferGeometry(), A = { p: attr(n, 3, dyn), u: attr(n, 2, dyn), d: attr(n, 2, dyn), t: attr(n, 4, dyn), k: attr(n, 1, dyn) }; g.setAttribute('position', A.p); g.setAttribute('uv', A.u); g.setAttribute('aDir', A.d); g.setAttribute('aTin', A.t); g.setAttribute('aNum', A.k); g.setIndex(idx);
     const m = new T.Mesh(g, N ? materiale(N) : FISSO); m.renderOrder = 1.6; m.userData.noShadow = 1; m.castShadow = m.receiveShadow = false; return { m, A }; };
