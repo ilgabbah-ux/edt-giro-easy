@@ -4665,7 +4665,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 235;   // v235 · Celibato: la bandiera SPOSO si vede e si legge durante la guida
+const GAME_VERSION = 236;   // v236 · niente piu' scatti a inizio gara: la pista si prepara tutta prima del 3-2-1
+// prima:   // v235 · Celibato: la bandiera SPOSO si vede e si legge durante la guida
 // prima:   // v233 · dopo la pausa il menu non resta piu' sopra la gara, e RIPRENDI rimette lo schermo intero
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
