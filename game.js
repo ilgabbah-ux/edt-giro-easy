@@ -4665,7 +4665,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 238;   // v238 · Anti-GEV: si vede sempre dove passare; rientro dal bosco; ripartenza da fermo
+const GAME_VERSION = 239;   // v239 · regole uguali in tutti i circuiti: uscite di pista, cartelli solidi, tronco preso forte
 // prima:   // v236 · niente piu' scatti a inizio gara: la pista si prepara tutta prima del 3-2-1
 // prima:   // v235 · Celibato: la bandiera SPOSO si vede e si legge durante la guida
 // prima:   // v233 · dopo la pausa il menu non resta piu' sopra la gara, e RIPRENDI rimette lo schermo intero

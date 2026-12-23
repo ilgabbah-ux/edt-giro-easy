@@ -53,7 +53,7 @@ export function panel(map, W, H, o = {}) {
 
 /* i pali: piantati nel plinto di cemento (o nella terra se di legno), col tappo e i morsetti alla tavola */
 export function posts(g, xs, top, o = {}) {
-  g.userData.c3 = 1; const k = kit(), r = o.r ?? .06, wood = o.wood, m = o.mat || (wood ? k.wood : k.metal), y0 = o.y0 ?? -.4, h = top - y0;
+  g.userData.c3 = 1; for (const x of xs) (g.userData.urti ||= []).push([x, o.z ?? -.06, o.r ?? .06]);   /* v239 · dove stanno i pali: ci si sbatte contro, uguale in tutti i circuiti */ const k = kit(), r = o.r ?? .06, wood = o.wood, m = o.mat || (wood ? k.wood : k.metal), y0 = o.y0 ?? -.4, h = top - y0;
   for (const x of xs) {
     const p = sh(new T.Mesh(wood ? new T.BoxGeometry(1, 1, 1) : k.post, m)); p.scale.set(wood ? r * 1.7 : r, h, wood ? r * 1.7 : r); p.position.set(x, y0 + h / 2, o.z ?? -.06); g.add(p);
     if (wood) { const c = new T.Mesh(k.cone, m); c.scale.set(r * 1.25, r * 1.6, r * 1.25); c.rotation.y = Math.PI / 4; c.position.set(x, top + r * .8, o.z ?? -.06); g.add(c); }
@@ -64,12 +64,15 @@ export function posts(g, xs, top, o = {}) {
   return g;
 }
 
+/* v239 · tavola piu' bassa del casco: si sbatte anche contro quella, non solo contro i pali */
+export function tavola(g, x0, x1) { const n = Math.max(1, Math.ceil((x1 - x0) / .45)); for (let i = 0; i <= n; i++) (g.userData.urti ||= []).push([x0 + (x1 - x0) * i / n, 0, .04, 1]); }
+
 /* cartello completo su due pali (o uno): tavola alta 'hb' da terra */
 export function sign(map, W, H, hb, o = {}) {
   const g = new T.Group(), p = panel(map, W, H, o); p.position.y = hb + H / 2; g.add(p);
   const n = o.poles ?? (W > 1.6 ? 2 : 1), xs = n === 1 ? [0] : [-W / 2 + Math.min(.45, W * .12), W / 2 - Math.min(.45, W * .12)];
   posts(g, xs, hb + H + (o.over ?? .08), { r: o.r ?? (W > 3 ? .085 : .06), wood: o.frame === 'wood', z: -(p.userData.D / 2 + (o.r ?? .07)), clamps: [hb + H * .22, hb + H * .78] });
-  g.userData.panel = p; return bake(g);
+  if (hb < 1.9) tavola(g, -W / 2, W / 2); g.userData.panel = p; return bake(g);
 }
 
 /* tavola sagomata (freccia, triangolo, cerchio): corpo estruso col bordo smussato e la faccia stampata davanti */
