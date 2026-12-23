@@ -4690,7 +4690,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 245;   // v245 · niente piu' piccoli scatti: la grafica si regola sulla media, e alla scheda video va solo quello che serve
+const GAME_VERSION = 246;   // v246 · Salita Infame: niente tronchi in curva, camera che non si incolla al pilota
+// prima:   // v245 · niente piu' piccoli scatti: la grafica si regola sulla media, e alla scheda video va solo quello che serve
 // prima:   // v242 · tasti in gara a rilievo, pilota piu' chiaro, tracce, risaie, falo' e cespugli
 // prima:   // v240 · Radio EDT in diretta come opzione
 // prima:   // v236 · niente piu' scatti a inizio gara: la pista si prepara tutta prima del 3-2-1

@@ -258,7 +258,7 @@ body.agguato #guida { visibility: hidden; }
 <div id="guida" class="hidden"></div>
 <button class="btn hidden" id="rientra" type="button">TOCCA PER RIENTRARE<small>torni sul sentiero · +2 s</small></button>
 <div class="hud" id="bar"><i></i></div>
-<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v229</div>
+<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v230</div>
 <div class="hud hidden" id="tip"></div>
 <div class="hud" id="msg"></div>
 <div class="hud hidden" id="varco" role="status"></div>
@@ -307,7 +307,7 @@ body.agguato #guida { visibility: hidden; }
  </div>
 </div>
 <script>/* si aggiorna da sola: se in rete c'è una versione più nuova di questa pagina, la ricarica saltando la memoria del telefono */
-(function () { var V = 229; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
-<script type="module" src="gioco.js?v=229"></script>
+(function () { var V = 230; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
+<script type="module" src="gioco.js?v=230"></script>
 </body>
 </html>
