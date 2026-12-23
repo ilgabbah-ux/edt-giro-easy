@@ -4702,7 +4702,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 247;   // v247 · GARAGE, moto 3D e REGOLE si aprono anche dallo schermo intero
+const GAME_VERSION = 249;   // v249 · passo regolare sugli schermi da 120 e 144 Hz: niente piu' scatti ogni tanto
+// prima:   // v247 · GARAGE, moto 3D e REGOLE si aprono anche dallo schermo intero
 // prima:   // v246 · Salita Infame: niente tronchi in curva, camera che non si incolla al pilota
 // prima:   // v245 · niente piu' piccoli scatti: la grafica si regola sulla media, e alla scheda video va solo quello che serve
 // prima:   // v242 · tasti in gara a rilievo, pilota piu' chiaro, tracce, risaie, falo' e cespugli
