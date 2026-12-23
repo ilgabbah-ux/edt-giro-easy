@@ -568,16 +568,39 @@ function playSong(m) {
   const buf = songBuf[m.style.file];
   if (!buf || music !== m || m.src) return;
   clearInterval(m.timer); m.timer = 0;   // basta riserva: parte la canzone vera
-  let off = Math.max(0, m.menu ? MENU_OFF : songPos[m.style.file] || 0); if (off > buf.duration - 20) off = 0;   /* v221 · fermata subito dopo la partenza la posizione veniva negativa e start() dava errore */
-  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  let off = Math.max(0, m.menu ? MENU_OFF : m.dopo ? 0 : songPos[m.style.file] || 0); if (off > buf.duration - (m.dopoFn ? 45 : 20)) off = 0;   /* v221 · fermata subito dopo la partenza la posizione veniva negativa e start() dava errore */
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = !m.dopoFn;
   const g = ctx.createGain(); g.gain.value = 0; g.gain.setTargetAtTime(m.menu ? SONG_VOL * MENU_VOL : SONG_VOL, ctx.currentTime, m.menu ? .8 : .25);
   src.connect(g); g.connect(musicBus); src.start(ctx.currentTime + .03, off);
   m.src = src; m.songGain = g; m.songT0 = ctx.currentTime + .03 - off;
+  if (!m.dopoFn) return;
+  // v234 · in gara la canzone non ricomincia: quando finisce ne parte un'altra a caso (si scarica negli ultimi 30 secondi)
+  m.coda = null;
+  m.timer = setInterval(() => { if (music === m && m.src === src && !m.coda && musicOn && ctx.currentTime - m.songT0 > buf.duration - 30) songAfter(m); }, 2000);
+  src.onended = () => { if (music !== m || m.src !== src) return; m.src = null; clearInterval(m.timer); m.timer = 0; songEnded(m); };
 }
+function songAfter(m) {
+  const st = STYLES[m.dopoFn(m.style.file)];
+  if (!st?.file) return;
+  const had = !!songBuf[st.file];
+  m.coda = { st, had, p: loadSong(st.file) };
+}
+async function songEnded(m) {
+  const old = m.style.file;
+  if (!m.dopo) songPos[old] = 0;   // al prossimo giro la canzone del percorso riparte dall'inizio
+  if (!m.coda && musicOn) songAfter(m);
+  const c = m.coda, buf = c && await c.p;
+  if (music !== m) { freeCoda(m); return; }
+  if (buf) { dropSong(m); m.style = c.st; m.dopo = true; m.tmp = !c.had; }   // senza rete o a musica spenta: si ripete quella di prima
+  m.coda = null; playSong(m);
+}
+// una canzone decodificata occupa circa 70 MB: quelle arrivate a caso si buttano appena finite (quella del percorso resta, serve alla clip del giro)
+function dropSong(m) { if (m.tmp) { delete songBuf[m.style.file]; m.tmp = false; } }
+function freeCoda(m) { const c = m.coda; m.coda = null; if (c && !c.had) c.p.then(() => { if (music?.style.file !== c.st.file) delete songBuf[c.st.file]; }); }
 function stopSong(m, fade) {
   if (!m.src) return;
   const buf = songBuf[m.style.file];
-  if (buf && !m.menu) songPos[m.style.file] = (ctx.currentTime - m.songT0) % buf.duration;
+  if (buf && !m.menu && !m.dopo) songPos[m.style.file] = (ctx.currentTime - m.songT0) % buf.duration;
   const src = m.src, g = m.songGain; m.src = null;
   if (fade) { g.gain.setTargetAtTime(0, ctx.currentTime, .3); setTimeout(() => { try { src.stop(); } catch {} }, 1400); }
   else try { src.stop(); } catch {}
@@ -671,7 +694,7 @@ export function musicStart(styleId = 0, opts = {}) {
   musicGraph();
   musicStop(true);
   const style = STYLES[styleId] || STYLES[styleId % STYLES.length];
-  const m = { menu: !!opts.menu, style, n: 0, step: 60 / style.bpm / 4, next: ctx.currentTime + .08, transpose: opts.transpose || 0, intensity: .5, timer: 0 };
+  const m = { menu: !!opts.menu, style, n: 0, step: 60 / style.bpm / 4, next: ctx.currentTime + .08, transpose: opts.transpose || 0, intensity: .5, timer: 0, dopoFn: opts.next || null };   // next: a canzone finita dice quale mettere dopo
   if (!style.file) m.timer = setInterval(() => {
     if (!ctx || music !== m) return;
     while (m.next < ctx.currentTime + .14) {
@@ -690,7 +713,7 @@ export function musicIntensity(x) { if (music) music.intensity = Math.max(0, Mat
 export function musicStop(now = false) {
   if (!music) return;
   const m = music; music = null;
-  stopSong(m, !now);
+  stopSong(m, !now); dropSong(m); freeCoda(m);
   if (now) { clearInterval(m.timer); return; }
   musicBus.gain.setTargetAtTime(0, ctx.currentTime, .35);
   setTimeout(() => { clearInterval(m.timer); if (!music && musicBus) musicBus.gain.value = musicOn ? MUSIC_VOL : 0; }, 1500);
