@@ -53,7 +53,7 @@ export const SALITA_INFAME = [   // si sale quasi sempre: 1,2 km di salita vera,
   [40, 0, -8, 'd'], [30, 22, -12, 'd'], [35, 0, -9, 'd'],
   [70, 0, -2, 'v'], [90, -70, -1, 'v'], [120, 0, 0, 'v'],
 ];
-export const SALITA_EXTRA = { forks: [[100, 240, 10, 15], [2010, 2150, 19, 8]], logs: [985, 1012, 1172, 1198] };
+export const SALITA_EXTRA = { forks: [[100, 240, 10, 15], [2010, 2150, 19, 8]], logs: [968, 1172, 1198, 1955] };   /* v246 · il Gabbah, 23/12: dei due tronchi della cresta il secondo stava dentro il tornante, in due metri di sentiero. Uno resta da solo sul dritto, l'altro e' sul rettilineo dopo l'ultima discesa; i due vicini stanno solo sul dritto largo */
 // LEVENTINO · Sostegno (Biella). Ricavato dalla traccia vera del Leventino 2025 (77 km, GPX di Wikiloc) ristretta a 2,7 km: stesso ordine e stesse proporzioni di salite e pianura.
 // Partenza dal paese, giù al torrente, prima salita sulle Terre Rosse (612 m veri) con la mulattiera degli Alpini, giù, le risaie del fondovalle con gli argini a gomito, la collina di mezzo, altre risaie, la seconda salita (624 m veri) e l'arrivo.
 export const LEVENTINO = [[60,0,2,'v'],[45,60,3,'v'],[50,-70,-9,'d'],[45,0,-10,'b'],[36,40,-11,'b'],[22,0,0,'g'],
