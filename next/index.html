@@ -221,6 +221,30 @@ body.festa #tag, body.festa .btn, body.festa #jpad, body.festa #rst { opacity: 0
 @media (orientation: landscape) and (max-height: 520px) { #guida { bottom: calc(126px + env(safe-area-inset-bottom)); font-size: 15px; } }
 @media (min-width: 760px) and (min-height: 600px) { #guida { font-size: 22px; bottom: calc(210px + env(safe-area-inset-bottom)); } }
 .kbd #guida { display: none !important; }
+/* v242 (next 227) · TASTI IN GARA A RILIEVO come nel menu: faccia bombata, spessore sotto, si abbassano quando li premi. Le scritte stanno centrate e non escono dal tasto */
+#brake, #gasb, #whb { --sp: #000; padding: 0; border: 0; border-radius: 14px; font-family: Barlow, sans-serif; font-style: italic; font-weight: 800; letter-spacing: .03em; transform: skewX(-6deg); transition: transform .06s, filter .06s; }
+#brake { --sp: #7d1712; color: #fff; background: linear-gradient(#f4695ff0, #d6332bf0 48%, #b3241df0); text-shadow: 0 2px 0 #0007; box-shadow: inset 0 2px 0 #ffb7b0cc, inset 0 -3px 0 #8f1b15, 0 7px 0 var(--sp), 0 12px 16px #0008; }
+#gasb { --sp: #94700a; background: linear-gradient(#ffffff70, #ffffff00 42%, #00000026), linear-gradient(to top, #ffd400 var(--g, 0%), #8d7808e6 var(--g, 0%)); text-shadow: 0 1px 0 #fff6; box-shadow: inset 0 2px 0 #fff9, inset 0 -3px 0 #b88e00, 0 7px 0 var(--sp), 0 12px 16px #0008; }
+#whb { --sp: #0a0b08; color: #ffd400; background: linear-gradient(#4a4e40f2, #23261df2 52%, #171911f2); text-shadow: 0 2px 0 #000; box-shadow: inset 0 2px 0 #ffffff4d, inset 0 0 0 2px #ffd400b0, 0 6px 0 var(--sp), 0 10px 14px #0008; }
+#whb.on, #whb:active { color: #111; background: linear-gradient(#ffe76a, #ffd400 55%, #f0c000); text-shadow: none; }
+#brake:active, #brake.on, #gasb:active, #gasb.on, #whb:active, #whb.on { transform: skewX(-6deg) translateY(5px); filter: brightness(1.08); }
+@keyframes alone { 50% { outline-color: #fff; filter: brightness(1.3); } }
+#brake.pulse, #whb.pulse, #whb.hint, #gasb.hint, #gasb.pulse:not(.on) { outline: 4px solid #fff0; outline-offset: 3px; animation: alone .7s infinite; z-index: 4; }
+#gasb.pulse:not(.on) { background: linear-gradient(#ffffff70, #ffffff00 42%, #00000026), linear-gradient(to top, #ffd400 var(--g, 0%), #c9a800 var(--g, 0%)); }
+#stick { background: radial-gradient(circle at 50% 38%, #0000 0 50%, #0006 52% 88%, #0009); border: 3px solid #ffffff8c; box-shadow: inset 0 3px 6px #000a, inset 0 -2px 0 #ffffff33, 0 0 0 2px #0008, 0 6px 14px #0008; opacity: .92; }
+#stick i { background: radial-gradient(circle at 38% 28%, #fffbd6, #ffe04a 30%, #ffc800 58%, #a57d00); box-shadow: inset 0 -4px 6px #8a6500aa, 0 6px 0 #6b5000, 0 10px 12px #000a; }
+#spd, #tim { text-shadow: 0 1px 0 #7a5f00, 0 3px 0 #000c, 0 0 6px #000c; } #tim { text-shadow: 0 2px 0 #000, 0 0 5px #000c; background: linear-gradient(#2b2e25d9, #0c0d0ad9); box-shadow: inset 0 1px 0 #ffffff40, 0 3px 0 #0009; }
+#bar { box-shadow: inset 0 1px 2px #000, 0 1px 0 #ffffff26; } #bar i { background: linear-gradient(#ffe97a, #ffd400 50%, #d9a800); }
+@media (orientation: portrait) { .joy #brake { font-size: min(20px, 4.9vw); } .joy #gasb { font-size: min(23px, 5.6vw); } }
+/* le scritte non stanno piu' sopra il pilota: i suggerimenti del primo giro sopra i tasti (in verticale in alto), la spiegazione della Fest sotto la pausa */
+#guida { left: auto; right: var(--R); transform: skewX(-8deg); animation-name: gbob2; } @keyframes gbob2 { to { transform: skewX(-8deg) translateY(5px); } }
+@media (orientation: landscape) and (max-height: 520px) { #guida { bottom: calc(212px + env(safe-area-inset-bottom)); } }
+@media (orientation: portrait) { #guida { left: 50%; right: auto; bottom: auto; top: calc(316px + env(safe-area-inset-top)); transform: translateX(-50%) skewX(-8deg); animation: none; } }
+@media (min-width: 760px) and (min-height: 600px) { #guida { bottom: calc(316px + env(safe-area-inset-bottom)); top: auto; left: auto; right: var(--R); transform: skewX(-8deg); } }
+body.agguato #guida { visibility: hidden; }
+#tip.alta, .joy #tip.alta, .kbd #tip.alta { left: var(--L); right: auto; bottom: auto; width: 270px; top: calc(140px + env(safe-area-inset-top)); text-align: left; border-radius: 0 6px 6px 0; border-top: 0; border-left: 4px solid #ffd400; font-size: 13px; background: linear-gradient(90deg, #000d, #0009); }
+@media (orientation: portrait) { #tip.alta, .joy #tip.alta { width: calc(100% - 86px); } }
+@media (min-width: 760px) and (min-height: 600px) { #tip.alta, .joy #tip.alta, .kbd #tip.alta { top: calc(210px + env(safe-area-inset-top)); width: 380px; font-size: 17px; } }
 </style>
 </head>
 <body>
@@ -234,7 +258,7 @@ body.festa #tag, body.festa .btn, body.festa #jpad, body.festa #rst { opacity: 0
 <div id="guida" class="hidden"></div>
 <button class="btn hidden" id="rientra" type="button">TOCCA PER RIENTRARE<small>torni sul sentiero · +2 s</small></button>
 <div class="hud" id="bar"><i></i></div>
-<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v226</div>
+<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v227</div>
 <div class="hud hidden" id="tip"></div>
 <div class="hud" id="msg"></div>
 <div class="hud hidden" id="varco" role="status"></div>
@@ -283,7 +307,7 @@ body.festa #tag, body.festa .btn, body.festa #jpad, body.festa #rst { opacity: 0
  </div>
 </div>
 <script>/* si aggiorna da sola: se in rete c'è una versione più nuova di questa pagina, la ricarica saltando la memoria del telefono */
-(function () { var V = 226; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
-<script type="module" src="gioco.js?v=226"></script>
+(function () { var V = 227; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) location.replace(location.pathname + '?v=' + n); }).catch(function () {}); })();</script>
+<script type="module" src="gioco.js?v=227"></script>
 </body>
 </html>
