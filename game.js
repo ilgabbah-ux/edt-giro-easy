@@ -4656,7 +4656,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 231;   // v231 · birre nuove: boccale di vetro a bugne che riflette il paesaggio, bollicine, schiuma che cola
+const GAME_VERSION = 232;   // v232 · dopo RIPROVA la moto riparte: la festa dell'arrivo si spegne
 //   // v198 · la gara si prepara mentre sei nel menu (partenza quasi immediata), re della settimana premiato, 50 birre a chi attiva gli avvisi, missioni della guida 3D
 // prima:   // v197 · sterzo inclinando meno nervoso e piu' aiuto in Easy (pista 3D v188)
 // prima:   // v196 · tolto il rallentatore in gara (pista 3D v187)
