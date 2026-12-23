@@ -1222,10 +1222,10 @@ new MutationObserver(() => { $('overlay').classList.remove('scrolled'); if (keep
 }, 180); }, { passive: true }); }
 // v48 · i pannelli a destra (pilota, garage, classifica, come si sopravvive) si aprono a tutto schermo con un tocco
 // e hanno il pulsante per tornare al menu principale.
-let maxPanel = null;
+let maxPanel = null, panelFull = false;   // v247 · panelFull: la scheda e' entrata davvero a schermo intero
 function openPanel(sec) {
   if (maxPanel) closePanel(false);
-  maxPanel = sec; sec.classList.add('panelmax'); document.body.classList.add('panelopen');
+  maxPanel = sec; panelFull = false; sec.classList.add('panelmax'); document.body.classList.add('panelopen');
   sec.scrollTop = 0;
   if (fsOK) try { const r = (sec.requestFullscreen || sec.webkitRequestFullscreen).call(sec, { navigationUI: 'hide' }); r?.catch?.(() => {}); } catch {}
   A.unlock(); A.sfx.click();
@@ -1255,11 +1255,23 @@ function showHub(name) {
   try { localStorage.setItem('edt-hub', name); } catch {}
   if (name === 'garage') preview?.refresh?.();
 }
+// v247 · a schermo intero si vede solo #game: far scorrere la pagina fino alla scheda non mostrava nulla (il tasto GARAGE sembrava morto dopo una gara).
+// Si aspetta di uscire davvero dallo schermo intero, poi la scheda si apre a tutto schermo col suo tasto per tornare al menu.
+function openHub(name, panel = inFull()) {
+  showHub(name);
+  const sec = document.querySelector(`.panel[data-hub="${name}"]`); if (!sec) return;
+  if (!panel) { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  if (!inFull()) { openPanel(sec); return; }
+  // non a tempo fisso: su un telefono lento l'uscita arriva tardi, e onFsChange richiuderebbe la scheda appena aperta
+  const t0 = performance.now(), wait = () => { if (!inFull()) setTimeout(() => { if (!maxPanel) openPanel(sec); }, 80); else if (performance.now() - t0 < 6000) setTimeout(wait, 60); };
+  exitFull(); setTimeout(wait, 60);
+}
 document.querySelectorAll('[data-hubtab]').forEach(b => b.onclick = () => { if (maxPanel) closePanel(false); showHub(b.dataset.hubtab); A.sfx.click(); });
 try { const h = localStorage.getItem('edt-hub'); if (h && document.querySelector(`[data-hubtab="${h}"]`)) showHub(h); } catch {}
 $('fullscreen').onclick = () => { if (inFull()) exitFull(); else goFull(); };
 function onFsChange() {
-  if (!inFull() && maxPanel && fsOK) closePanel(true);
+  if (maxPanel && (document.fullscreenElement || document.webkitFullscreenElement) === maxPanel) panelFull = true;
+  if (!inFull() && maxPanel && panelFull) closePanel(true);   // v247 · un'uscita in ritardo dalla schermata di prima non richiude piu' la scheda appena aperta
   document.body.classList.toggle('isfull', inFull());
   $('ovfull').innerHTML = icon(inFull() ? 'shrink' : 'expand'); $('ovfull').setAttribute('aria-label', inFull() ? 'Esci dallo schermo intero' : 'Schermo intero');
   if (state === 'ready' && !$('shoptitle') && $('start')) renderReady();
@@ -3851,7 +3863,7 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
   $('litemenu')?.addEventListener('click', () => { A.sfx.click(); const on = world?.setLite?.(!world.isLite()); const b = $('litemenu'); b.classList.toggle('on', !!on); b.innerHTML = iconize('⚙ GRAFICA LEGGERA: ' + (on ? 'SÌ' : 'NO')); toast(on ? '⚙ GRAFICA LEGGERA: MENO OMBRE E DETTAGLI, PIÙ FLUIDO' : '✨ GRAFICA PIENA', 'green'); });   // v149 · anche dal menu, non solo dalla pausa
   $('bugmenu')?.addEventListener('click', () => { A.sfx.click(); showProblem(); });   // v149
   $('cloudmenu')?.addEventListener('click', () => { A.sfx.click(); showCloudInfo(); });   // v149
-  $('rulesmenu')?.addEventListener('click', () => { A.sfx.click(); showHub('regole'); document.querySelector('[data-hub="regole"].panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+  $('rulesmenu')?.addEventListener('click', () => { A.sfx.click(); openHub('regole'); });
   $('champchip').onclick = () => { A.sfx.click(); renderChamp(); };   // v130
   $('starchip').onclick = () => { A.sfx.click(); renderStars(); };
   $('schoolmenu').onclick = () => { A.sfx.click(); mode = 22; renderReady(); start(); };   // v140
@@ -3861,7 +3873,7 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
   $('radiochip').onclick = () => { A.sfx.click(); renderRadio(); };
   $('xmaschip')?.addEventListener('click', () => { A.sfx.click(); mode = 17; profile.mode = mode; P.save(); renderReady(); });   // v127
   $('openshop').onclick = () => renderShop(renderReady);
-  $('opengarage').onclick = () => { A.sfx.click(); showHub('garage'); const sec = document.querySelector('[data-hub="garage"]'); if (sec) sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  $('opengarage').onclick = () => { A.sfx.click(); openHub('garage'); };
   $('alltracks').onclick = () => { A.sfx.click(); renderTracks(renderReady); };
   if ($('vidmenu')) $('vidmenu').onclick = () => { A.sfx.click(); const on = !vidOn(); try { localStorage.setItem('edt-vid', on ? '1' : '0'); } catch {} $('vidmenu').innerHTML = iconize('🎬 VIDEO DEI MOMENTI: ' + (on ? 'SÌ' : 'NO')); $('vidmenu').classList.toggle('on', on); toast(on ? '🎬 A FINE GARA ANCHE IL VIDEO DEL SALTO E DELLA CADUTA (SUI TELEFONI LENTI PUÒ SCATTARE UN PO\')' : '🎬 SOLO LE FOTO DEI MOMENTI', 'green'); };   // v214
   if ($('vibramenu')) $('vibramenu').onclick = () => { hapticOn = !hapticOn; try { localStorage.setItem('edt-vibra', hapticOn ? '1' : '0'); } catch {} $('vibramenu').innerHTML = iconize('📳 VIBRAZIONE: ' + (hapticOn ? 'SÌ' : 'NO')); $('vibramenu').classList.toggle('on', hapticOn); if (hapticOn) buzz([40, 50, 40]); };
@@ -3890,7 +3902,7 @@ function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady
   };
   // v43 · a schermo intero il pannello piloti/garage/classifica non si vede: si esce e si va lì.
   const toPage = sel => { const go = () => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); if (inFull()) { exitFull(); setTimeout(go, 350); } else go(); };
-  $('pilotchip').onclick = () => { showHub('pilota'); if (inFull()) exitFull(); setTimeout(() => openPanel(document.querySelector('.riderpanel')), inFull() ? 250 : 0); };
+  $('pilotchip').onclick = () => { openHub('pilota', true); };
   if ($('homebtn')) $('homebtn').onclick = () => { if (inFull()) exitFull(); setTimeout(() => window.scrollTo({ top: 0, behavior: 'smooth' }), 350); };
   document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
     const m = P.MODES[Number(b.dataset.mode)];
@@ -4690,7 +4702,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 246;   // v246 · Salita Infame: niente tronchi in curva, camera che non si incolla al pilota
+const GAME_VERSION = 247;   // v247 · GARAGE, moto 3D e REGOLE si aprono anche dallo schermo intero
+// prima:   // v246 · Salita Infame: niente tronchi in curva, camera che non si incolla al pilota
 // prima:   // v245 · niente piu' piccoli scatti: la grafica si regola sulla media, e alla scheda video va solo quello che serve
 // prima:   // v242 · tasti in gara a rilievo, pilota piu' chiaro, tracce, risaie, falo' e cespugli
 // prima:   // v240 · Radio EDT in diretta come opzione
