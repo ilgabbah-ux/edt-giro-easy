@@ -2537,3 +2537,6 @@ button.thfit u { text-decoration: none; background: var(--y); color: #111; paddi
 .meline { margin: 8px 0 0; padding: 9px 12px; background: #ffcf1614; border-left: 4px solid var(--y); font: 600 14px/1.35 var(--ui); color: var(--cream); }
 .missionpop { position: relative; }
 .missionx { position: absolute; top: 8px; right: 8px; width: 44px; height: 44px; border: 0; border-radius: 10px; background: #ffffff14; color: #fff; font: 700 20px/1 var(--ui); cursor: pointer; }   /* col telefono in orizzontale CHIUDI resta sotto: la ✕ si vede sempre */
+/* v233 · in gara la pista copre tutta la pagina: il menu a lato (sticky, disegnato dopo il gioco) finiva sopra quando si perdeva lo schermo intero */
+body.ingara .game { z-index: 40; }
+body.ingara aside#hub { visibility: hidden; pointer-events: none; }
