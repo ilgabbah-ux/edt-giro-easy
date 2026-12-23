@@ -1,6 +1,6 @@
 // EDT Giro Easy · service worker: il gioco funziona anche offline dopo la prima apertura.
-const CACHE = 'giro-easy-d7af9652';   // v109.3 · all'installazione solo il necessario: voci dei piloti, foto e sfida dal vivo si salvano quando servono
-const FILES = ['./', './index.html', './style.css', './game.js', './physics.js', './scene3d.js', './progress.js', './audio.js', './icons.js', './mudfx.js', './voci.js', './classifica.js', './push.js', './sfida.js', 
+const CACHE = 'giro-easy-1177f08c';   // v109.3 · all'installazione solo il necessario: voci dei piloti, foto e sfida dal vivo si salvano quando servono
+const FILES = ['./', './index.html', './style.css', './game.js', './physics.js', './scene3d.js', './progress.js', './audio.js', './radio.js', './icons.js', './mudfx.js', './voci.js', './classifica.js', './push.js', './sfida.js', 
   './three.module.min.js', './three.core.min.js', './RoundedBoxGeometry.js', './anton.woff2', './barlow-condensed-latin-600-normal.woff2', './barlow-condensed-latin-700-normal.woff2',
   './barlow-condensed-latin-800-italic.woff2', './edt-logo-small.jpg', './edt-logo.png', './img/edt-shield.webp', './img/ice-scrofy.webp', './img/angelo-suuuka.webp', './img/san-miti.webp', './img/i-want-you.webp', './img/san-braulio.webp', './img/anti-gev.webp', './img/gusta-ranch.webp', './img/track-0.webp', './img/track-1.webp', './img/track-3.webp', './img/track-4.webp', './img/track-5.webp', './img/track-6.webp', './img/track-7.webp', './img/track-8.webp', './img/track-10.webp', './img/track-11.webp', './img/track-12.webp', './icon-v186-192.png', './icon-v186-512.png', './manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting())); });
@@ -12,7 +12,7 @@ self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(ks => Pr
 const put = (req, r) => { if (r && r.ok && r.type === 'basic') { const copy = r.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return r; };
 self.addEventListener('fetch', e => {
   const req = e.request, u = new URL(req.url);
-  if (req.method !== 'GET' || u.origin !== location.origin) return; // la classifica online non passa dalla cache
+  if (req.method !== 'GET' || u.origin !== location.origin || u.pathname.startsWith('/radio-edt/')) return; // la classifica online non passa dalla cache
   const page = req.mode === 'navigate' || /\.html?$|\/$|versione\.txt$/.test(u.pathname) || /[?&](t|r)=\d{10,}/.test(u.search);
   if (page) {   // v192 · se la rete non risponde entro 4 s si apre la copia salvata (prima l'app installata poteva restare ferma sul cinghiale)
     const net = fetch(req, { cache: 'no-cache' }).then(r => put(req, r));
