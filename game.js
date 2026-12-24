@@ -1197,15 +1197,29 @@ const fsTarget = $('game');
 let iosHinted = false;
 const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
 const touchDevice = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
-const inFull = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+// v252 · nell'app installata lo schermo è già tutto del gioco: chiedere lo schermo intero serviva solo a far comparire ogni volta l'avviso di Chrome
+// («per uscire dalla modalità a schermo intero…», che una pagina non può nascondere). Lì #game o la scheda riempiono la finestra con la classe .appfull.
+let appFullEl = null;
+const realFull = () => document.fullscreenElement || document.webkitFullscreenElement || null;
+const fullEl = () => realFull() || appFullEl;
+const inFull = () => !!fullEl();
+const isAppFull = () => touchDevice && !realFull() && window.matchMedia('(display-mode: fullscreen)').matches;
+function setAppFull(el) {
+  if (appFullEl === el) return;
+  appFullEl?.classList.remove('appfull'); appFullEl = el; el?.classList.add('appfull');
+  if (el && !history.state?.edtFull) try { history.pushState({ edtFull: 1 }, ''); } catch {}   // il tasto Indietro toglie lo schermo intero, come prima, e non chiude l'app
+  onFsChange();
+}
+window.addEventListener('popstate', () => { if (appFullEl) setAppFull(null); });
 function goFull() {
   if (!fsOK || inFull()) return;
+  if (isAppFull()) { setAppFull(fsTarget); return; }
   try {
     const r = (fsTarget.requestFullscreen || fsTarget.webkitRequestFullscreen).call(fsTarget, { navigationUI: 'hide' });
     r?.catch?.(() => {});
   } catch {}
 }
-function exitFull() { if (inFull()) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {}); } catch {} }
+function exitFull() { if (appFullEl) setAppFull(null); if (realFull()) try { (document.exitFullscreen || document.webkitExitFullscreen).call(document)?.catch?.(() => {}); } catch {} }
 if (!fsOK) $('fullscreen').hidden = $('ovfull').hidden = true;
 // v47 · schermo intero anche dai menu (officina, classifica, risultati): pulsante fisso in alto a destra
 $('ovfull').onclick = () => { if (inFull()) exitFull(); else goFull(); };
@@ -1227,7 +1241,8 @@ function openPanel(sec) {
   if (maxPanel) closePanel(false);
   maxPanel = sec; panelFull = false; sec.classList.add('panelmax'); document.body.classList.add('panelopen');
   sec.scrollTop = 0;
-  if (fsOK) try { const r = (sec.requestFullscreen || sec.webkitRequestFullscreen).call(sec, { navigationUI: 'hide' }); r?.catch?.(() => {}); } catch {}
+  if (fsOK && isAppFull()) setAppFull(sec);
+  else if (fsOK) try { const r = (sec.requestFullscreen || sec.webkitRequestFullscreen).call(sec, { navigationUI: 'hide' }); r?.catch?.(() => {}); } catch {}
   A.unlock(); A.sfx.click();
 }
 function closePanel(toMenu = true) {
@@ -1270,7 +1285,7 @@ document.querySelectorAll('[data-hubtab]').forEach(b => b.onclick = () => { if (
 try { const h = localStorage.getItem('edt-hub'); if (h && document.querySelector(`[data-hubtab="${h}"]`)) showHub(h); } catch {}
 $('fullscreen').onclick = () => { if (inFull()) exitFull(); else goFull(); };
 function onFsChange() {
-  if (maxPanel && (document.fullscreenElement || document.webkitFullscreenElement) === maxPanel) panelFull = true;
+  if (maxPanel && fullEl() === maxPanel) panelFull = true;
   if (!inFull() && maxPanel && panelFull) closePanel(true);   // v247 · un'uscita in ritardo dalla schermata di prima non richiude piu' la scheda appena aperta
   document.body.classList.toggle('isfull', inFull());
   $('ovfull').innerHTML = icon(inFull() ? 'shrink' : 'expand'); $('ovfull').setAttribute('aria-label', inFull() ? 'Esci dallo schermo intero' : 'Schermo intero');
@@ -4702,7 +4717,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 251;   // v251 · voci: nessuna caduta in silenzio, frasi intere, Sergione solo con le sue; tronchi col limite scritto; niente menu vuoto mentre carica la pista
+const GAME_VERSION = 252;   // v252 · nell'app installata non compare più l'avviso di Chrome sullo schermo intero
+// prima:   // v251 · voci: nessuna caduta in silenzio, frasi intere, Sergione solo con le sue; tronchi col limite scritto; niente menu vuoto mentre carica la pista
 // prima:   // v250 · Anti-GEV: multa dal 4° fermo, verbale solo se la prendi; la gara riparte da sola se la grafica si ferma
 // prima:   // v249 · passo regolare sugli schermi da 120 e 144 Hz: niente piu' scatti ogni tanto
 // prima:   // v247 · GARAGE, moto 3D e REGOLE si aprono anche dallo schermo intero
