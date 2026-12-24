@@ -8,14 +8,16 @@ const LOUD = 2.2, mLevel = () => on ? (vSrc ? .4 : 1) * LOUD : 0;   /* il motore
 export const speaking = () => !!vSrc;
 // a gara finita (pagina dei risultati del gioco) l'audio della gara si spegne del tutto: non basta abbassarlo, se no torna su quando rientri nell'app
 export function sleepSound(v) { if (!ctx) return; try { if (v) ctx.suspend(); else if (ctx.state === 'suspended') ctx.resume(); } catch {} }
-export function setSound(v) { on = v; if (ctx) master.gain.setTargetAtTime(mLevel(), ctx.currentTime, .05); if (!on) hush(); }
+export function setSound(v) { on = v; if (ctx) master.gain.setTargetAtTime(mLevel(), ctx.currentTime, .05); if (!on) { vDopo = null; hush(); } }
 // VOCE della scuola: le frasi del Gabbah, una per stazione. Si caricano alla prima richiesta; se ne parte una nuova la vecchia si zittisce
-const VB = {}; let vSrc = null, vWant = '';
+const VB = {}; let vSrc = null, vWant = '', vCar = false, vDopo = null;   /* vCar = la frase si sta caricando; vDopo = la frase che aspetta il suo turno */
 function hush() { if (vSrc) { try { vSrc.stop(); } catch {} vSrc = null; } if (ctx) master.gain.setTargetAtTime(mLevel(), ctx.currentTime, .15); }
-export async function say(name, onEnd) { vWant = name; hush(); if (!ctx || !on) return;
-  try { if (!VB[name]) VB[name] = fetch('voce/' + name + '.mp3?v=3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)); const buf = await VB[name]; if (vWant !== name || !on) return;
+export async function say(name, onEnd) { vWant = name; hush(); if (!ctx || !on) return; vCar = true;
+  try { if (!VB[name]) VB[name] = fetch('voce/' + name + '.mp3?v=3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)); const buf = await VB[name]; if (vWant !== name) return; vCar = false; if (!on) return;
     const src = ctx.createBufferSource(), g = ctx.createGain(); src.buffer = buf; g.gain.value = 1.7; src.connect(g); g.connect(ctx.destination); vSrc = src; master.gain.setTargetAtTime(mLevel(), ctx.currentTime, .12);
-    src.onended = () => { if (vSrc === src) { vSrc = null; master.gain.setTargetAtTime(mLevel(), ctx.currentTime, .3); if (onEnd) onEnd(); } }; src.start(); } catch {} }
+    src.onended = () => { if (vSrc === src) { vSrc = null; master.gain.setTargetAtTime(mLevel(), ctx.currentTime, .3); if (onEnd) onEnd(); else if (vDopo) { const d = vDopo; vDopo = null; if (performance.now() < d.fine) say(d.name, d.onEnd); } } }; src.start(); } catch { if (vWant === name) vCar = false; } }
+/* v251 · (Moreno, 23/12: "quando Linus ti sorpassa non finisce la frase") una battuta non taglia piu' quella in corso: aspetta che finisca. Se deve aspettare troppo non esce, perche' arriverebbe fuori tempo */
+export function sayDopo(name, onEnd, max = 2500) { if (vSrc || vCar) vDopo = { name, onEnd, fine: performance.now() + max }; else say(name, onEnd); }
 export function preloadVoice(names) { if (ctx) for (const n of names) if (!VB[n]) VB[n] = fetch('voce/' + n + '.mp3?v=3').then(r => r.arrayBuffer()).then(b => ctx.decodeAudioData(b)).catch(() => null); }
 function burst(dur, freq, q, vol, type, when = 0) { const t = ctx.currentTime + when, s = ctx.createBufferSource(); s.buffer = noiseBuf; const f = ctx.createBiquadFilter(); f.type = type; f.frequency.value = freq; f.Q.value = q;
   const g = ctx.createGain(); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + .005); g.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(f); f.connect(g); g.connect(master); s.start(t, Math.random() * .5); s.stop(t + dur + .05); }
