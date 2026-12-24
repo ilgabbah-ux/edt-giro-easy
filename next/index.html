@@ -118,7 +118,7 @@ canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
 @media (orientation: landscape) and (max-height: 520px) { #pausa h2 { font-size: 40px; } #pausa .pb { gap: 8px; } #pausa button { height: 44px; font-size: 19px; } #pausa #pRip { height: 52px; font-size: 24px; } }
  .kbd #keys { display: block; } .kbd #keys.fade { opacity: .35; } .kbd #tip { left: 20%; right: 20%; bottom: calc(96px + env(safe-area-inset-bottom)); }
 /* MENU: stesso impianto del gioco in uso (scudetto, titolo, targhetta del pilota, scheda del percorso, tasto giallo, griglie di piloti e moto) */
-#panel{display:block!important;padding:0!important;background:#0c0f0c!important;text-align:left!important}#panel.hide,.dentro #panel{display:none!important}.dentro body:not(.emb) :is(#tag,#again,#opts){visibility:hidden}
+#panel{display:block!important;padding:0!important;background:#0c0f0c!important;text-align:left!important}#panel.hide,.dentro #panel{display:none!important}/* v253 · mentre carica, PREPARO LA PISTA… copriva il nome del percorso */.dentro body:has(#msg:not(:empty)) #tag{visibility:hidden!important}.dentro body:not(.emb) :is(#tag,#again,#opts){visibility:hidden}
 #mn{max-width:780px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) var(--R) calc(24px + env(safe-area-inset-bottom)) var(--L)}
 #mHead{display:flex;align-items:center;gap:10px;padding:4px 0 10px;border-bottom:3px dashed #ffd40066}#mHead img{width:38px;height:44px;object-fit:contain}#mHead b{font:italic 800 15px/1.05 Barlow,sans-serif;letter-spacing:.12em}#mVer{margin-left:auto;background:#ffd400;color:#111;font:italic 800 12px Barlow,sans-serif;letter-spacing:.08em;padding:6px 10px;clip-path:polygon(8% 0,100% 0,92% 100%,0 100%)}
 #hero{position:relative;margin-top:12px;padding:14px 14px 16px;background:linear-gradient(120deg,#171b16,#0f120f);border:1px solid #ffffff1c;border-radius:6px}
@@ -259,7 +259,7 @@ body.agguato #guida { visibility: hidden; }
 <div id="guida" class="hidden"></div>
 <button class="btn hidden" id="rientra" type="button">TOCCA PER RIENTRARE<small>torni sul sentiero · +2 s</small></button>
 <div class="hud" id="bar"><i></i></div>
-<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v234</div>
+<div class="hud" id="tag">PROVA · PISTA VERA 3D · TAPPA 1 · PERCORSO ENDURO · v235</div>
 <div class="hud hidden" id="tip"></div>
 <div class="hud" id="msg"></div>
 <script>if (document.documentElement.classList.contains('dentro')) { var m0 = document.getElementById('msg'); m0.className += ' small'; m0.textContent = 'CARICO LA PISTA…'; }</script>
@@ -309,7 +309,7 @@ body.agguato #guida { visibility: hidden; }
  </div>
 </div>
 <script>/* si aggiorna da sola: se in rete c'è una versione più nuova di questa pagina, la ricarica saltando la memoria del telefono */
-(function () { var V = 234; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) { var q = new URLSearchParams(location.search); q.set('v', n); location.replace(location.pathname + '?' + q); } }).catch(function () {}); })();</script>
-<script type="module" src="gioco.js?v=234"></script>
+(function () { var V = 235; fetch('versione.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (t) { var n = parseInt(t, 10); if (n > V && !new RegExp('[?&]v=' + n + '(&|$)').test(location.search)) { var q = new URLSearchParams(location.search); q.set('v', n); location.replace(location.pathname + '?' + q); } }).catch(function () {}); })();</script>
+<script type="module" src="gioco.js?v=235"></script>
 </body>
 </html>
