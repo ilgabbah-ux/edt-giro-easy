@@ -4717,7 +4717,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 252;   // v252 · nell'app installata non compare più l'avviso di Chrome sullo schermo intero
+const GAME_VERSION = 253;   // v253 · mentre la pista si prepara la scritta non copre più il nome del percorso
+// prima:   // v252 · nell'app installata non compare più l'avviso di Chrome sullo schermo intero
 // prima:   // v251 · voci: nessuna caduta in silenzio, frasi intere, Sergione solo con le sue; tronchi col limite scritto; niente menu vuoto mentre carica la pista
 // prima:   // v250 · Anti-GEV: multa dal 4° fermo, verbale solo se la prendi; la gara riparte da sola se la grafica si ferma
 // prima:   // v249 · passo regolare sugli schermi da 120 e 144 Hz: niente piu' scatti ogni tanto
