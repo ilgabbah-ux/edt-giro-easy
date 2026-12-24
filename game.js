@@ -4702,7 +4702,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 250;   // v250 · Anti-GEV: multa dal 4° fermo, verbale solo se la prendi; la gara riparte da sola se la grafica si ferma
+const GAME_VERSION = 251;   // v251 · voci: nessuna caduta in silenzio, frasi intere, Sergione solo con le sue; tronchi col limite scritto; niente menu vuoto mentre carica la pista
+// prima:   // v250 · Anti-GEV: multa dal 4° fermo, verbale solo se la prendi; la gara riparte da sola se la grafica si ferma
 // prima:   // v249 · passo regolare sugli schermi da 120 e 144 Hz: niente piu' scatti ogni tanto
 // prima:   // v247 · GARAGE, moto 3D e REGOLE si aprono anche dallo schermo intero
 // prima:   // v246 · Salita Infame: niente tronchi in curva, camera che non si incolla al pilota
