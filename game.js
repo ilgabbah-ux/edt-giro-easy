@@ -31,6 +31,18 @@ import * as SF from './sfida.js?v=9efb1ce7';
 const $ = id => document.getElementById(id);
 const canvas = $('canvas');
 let world = null, worldError = null;
+/* v254 · IPHONE E MEMORIA: il Gabbah il 26/12, «Si è verificato ripetutamente un errore» all'apertura. Aprendo il menu, senza toccare niente, partivano insieme il 3D del menu e tutta la pista
+   preparata di nascosto (v198): l'iPhone non dice quanta memoria ha (deviceMemory non c'e') e passava per un telefono capiente. Su iPhone e iPad ora: pista solo quando tocchi ACCENDI, figure piu' piccole,
+   menu svuotato mentre corri e pista buttata quando torni al menu.
+   Anche la moto 3D del menu parte solo aprendo il garage: da sola triplicava la memoria dell'apertura (prova nel motore di Safari), e senza c'e' la foto.
+   Se la pagina si e' chiusa da sola mentre la guardavi (il segno 'edt-vivo' e' rimasto), per 7 giorni anche la pista parte piu' leggera: MEM 2 */
+const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const MEM = !IOS ? 0 : (() => { try {
+  if (localStorage.getItem('edt-vivo')) localStorage.setItem('edt-crollo', String(Date.now()));
+  const segna = () => { try { if (document.hidden) localStorage.removeItem('edt-vivo'); else localStorage.setItem('edt-vivo', '1'); } catch {} };
+  segna(); document.addEventListener('visibilitychange', segna); addEventListener('pageshow', segna); addEventListener('pagehide', () => { try { localStorage.removeItem('edt-vivo'); } catch {} });
+  return Date.now() - (Number(localStorage.getItem('edt-crollo')) || 0) < 7 * 864e5 ? 2 : 1;
+} catch { return 1; } })();
 // v89 · foto dei piloti caricate dopo il menu: il gioco si apre prima, poi le iniziali diventano foto
 let FOTO = {};
 import('./piloti.js?v=8bcd4edd').then(m => {
@@ -40,7 +52,7 @@ import('./piloti.js?v=8bcd4edd').then(m => {
 // v151 · il 3D si carica DOPO che la home è a schermo: chi apre il link vede subito il tasto per partire
 let worldP = null;
 function bootWorld() {
-  return worldP || (worldP = import('./scene3d.js?v=f1d3a8d2').then(({ createWorld }) => {
+  return worldP || (worldP = import('./scene3d.js?v=1b0f1e6f').then(({ createWorld }) => {
     try { world = createWorld(canvas); window.__world = world; } catch (e) { worldError = e; console.error('3D non disponibile', e); return; }
     world.onAutoLite = () => setTimeout(() => toast('⚙ GRAFICA LEGGERA ACCESA DA SOLA PER ANDARE PIÙ FLUIDO · LA TOGLI DALLE IMPOSTAZIONI', 'green'), 0);
     try { preview = world.makePreview?.(document.getElementById('bikepreview')); } catch (e) { console.warn('anteprima moto non disponibile', e); }
@@ -3771,7 +3783,7 @@ function mountStage() {
     stageCv.addEventListener('pointermove', e => { if (x0 === null) return; stageDrag += Math.abs(e.clientX - x0); stage?.spin((e.clientX - x0) * .012); x0 = e.clientX; });
     for (const ev of ['pointerup', 'pointercancel']) stageCv.addEventListener(ev, () => x0 = null);
     // la moto 3D serve solo se resti nel menu: il 3D parte 1,5 s dopo che la vetrina è a schermo (chi tocca subito ACCENDI non aspetta)
-    if ('IntersectionObserver' in window) new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) setTimeout(() => { if (state === 'ready' && !document.hidden && stageCv.isConnected) worldGo(); }, 1500); }).observe(stageCv);
+    if ('IntersectionObserver' in window) new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) setTimeout(() => { if (state === 'ready' && !document.hidden && stageCv.isConnected && !MEM) worldGo(); }, 1500); }).observe(stageCv);
   }
   box.prepend(stageCv);
   if (!stage && world?.makeStage) stage = world.makeStage(stageCv, { bare: true });
@@ -3780,7 +3792,7 @@ function mountStage() {
   stage?.wake();
   $('trackhero')?.classList.toggle('live', !!stage);
 }
-function renderReady() { v2Photo(null); schedulePrep(); clearTimeout(renderReady.wt); renderReady.wt = setTimeout(() => { if (state === 'ready' && !document.hidden) worldGo(); }, 12000);   /* v190 · il 3D del menu (sfondo e garage) si carica solo se resti nel menu: chi parte subito usa tutta la rete per la pista */
+function renderReady() { v2Photo(null); if (IOS && !duel) viaPista(); schedulePrep(); clearTimeout(renderReady.wt); renderReady.wt = setTimeout(() => { if (state === 'ready' && !document.hidden && !MEM) worldGo(); }, 12000);   /* v190 · il 3D del menu (sfondo e garage) si carica solo se resti nel menu: chi parte subito usa tutta la rete per la pista */
   if (dirtShown) { dirtK = dirtShown = 0; world?.setDirt?.(0); }   // v149 · in menu la moto torna pulita
   champRun = false;   // v130
   try { P.starterAuto().forEach(starterTick); } catch {}   // v129
@@ -4717,7 +4729,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 253;   // v253 · mentre la pista si prepara la scritta non copre più il nome del percorso
+const GAME_VERSION = 254;   // v254 · iPhone: molta meno memoria all'apertura e in gara
 // prima:   // v252 · nell'app installata non compare più l'avviso di Chrome sullo schermo intero
 // prima:   // v251 · voci: nessuna caduta in silenzio, frasi intere, Sergione solo con le sue; tronchi col limite scritto; niente menu vuoto mentre carica la pista
 // prima:   // v250 · Anti-GEV: multa dal 4° fermo, verbale solo se la prendi; la gara riparte da sola se la grafica si ferma
@@ -5337,7 +5349,7 @@ let installEvt = null;
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installEvt = e; });
 window.addEventListener('appinstalled', () => { installEvt = null; $('installapp').hidden = true; closeInstallHelp(); });
 const standalone = window.matchMedia('(display-mode: standalone), (display-mode: fullscreen)').matches || navigator.standalone;
-const isIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const isIOS = IOS;
 const isAndroid = /Android/i.test(navigator.userAgent);
 // Il pulsante c'è sempre sul sito (non nella versione link Claude, dove installare non è possibile).
 $('installapp').hidden = standalone || !!window.EDT_PUBLIC_URL;
@@ -5444,7 +5456,8 @@ const NEXT_PISTA = { 0: 'g', 1: 'i', 2: 'p', 3: V2_DAILY.p, 15: 'n', 9: 'x', 13:
 function v2Photo(u) { const c = $('canvas'), g = $('game'); if (!c || !g) return; if (u) { c.style.visibility = 'hidden'; g.style.backgroundImage = 'url(' + u + ')'; g.style.backgroundSize = 'cover'; g.style.backgroundPosition = 'center'; } else { c.style.visibility = ''; g.style.backgroundImage = ''; } }
 function v2Order(c0, ord) { const free = c0.rivals.slice(), mp = {}; for (const n of ord) if (n !== '__me') { const k = free.findIndex(x => x.toUpperCase() === n); if (k >= 0) mp[n] = free.splice(k, 1)[0]; } for (const n of ord) if (n !== '__me' && !mp[n] && free.length) mp[n] = free.shift(); const out = ord.map(n => n === '__me' ? n : mp[n]).filter(Boolean); for (const n of free) out.push(n); if (!out.includes('__me')) out.push('__me'); return out; }   // v2 · campionato: l'ordine d'arrivo vero della pista 3D
 const NEXT_BIKE = { edt250: 'enduro', gp125: 'hard300', trial: 'trial', ts300: 'hard300', mulo450: 'enduro', vintage: 'vintage', boanal: 'adventure', electric: 'electric', dakar: 'dakar', factory: 'dakar', pitbike: 'pitbike', bestia: 'bestia', fakedomi: 'fakedomi', hard300: 'hard300', shadow: 'shadow', analk: 'analk', purcello: 'purcello', domiangelo: 'domiangelo', ktmmiti: 'ktmmiti', xr600: 'xr600', dr350: 'dr350', harleyjohn: 'harleyjohn', vstronz: 'vstronz', rx50: 'rx50' };
-let nextRes = null, nextFrame = null, nextCfg = '';
+let nextRes = null; var nextFrame = null, nextCfg = '';   // var: renderReady le usa prima che questa riga venga eseguita
+
 // v214 · I MOMENTI DEL GIRO: le foto del salto piu' lungo e della caduta piu' veloce scattate nella pista 3D, nei risultati con il tasto per mandarle nel gruppo
 
 function momentiHTML() { if (!v2Momenti.length) return ''; return `<div class="momenti"><div class="momhead">📸 I MOMENTI DEL GIRO</div><div class="momgrid">${v2Momenti.map((m, i) => `<figure>${m.url ? `<video src="${m.url}" poster="${m.img}" autoplay loop muted playsinline></video>` : `<img src="${m.img}" alt="${m.t}">`}<button class="primary momshare" type="button" data-mom="${i}"><span>📲 ${m.url ? 'MANDA IL VIDEO' : 'MANDALA'} NEL GRUPPO</span></button></figure>`).join('')}</div></div>`; }
@@ -5468,17 +5481,21 @@ let rotHint = '';
 function unlockScreen() { if (rotHint) { const m = rotHint; rotHint = ''; setTimeout(() => toast(m, 'gold'), 1800); } try { screen.orientation?.unlock?.(); } catch {} }
 function nextQuery() {   // v198 · i parametri della gara nuova (servono anche per prepararla in anticipo)
   const st = P.currentStats(), parts = P.currentParts(), upg = {}; for (const u of P.UPGRADES) upg[u.id] = Math.min(5, P.upgradeLevel(u.id));
-  const v2Primi = (() => { try { return Number(localStorage.getItem('edt-v2-primi')) || 0; } catch { return 0; } })(); return new URLSearchParams({ df: String(diffLevel()), rk: v2Primi < 3 && (P.profile.totals?.wins || 0) < 15 ? String(v2Primi + 1) : '0',   /* v171 · chi inizia: finche' non arriva primo 3 volte gli avversari lo aspettano */ embed: '1', sm: { j: 'j', p: 'p' }[steerPref()] || (tiltOn ? 't' : 'k'), sens: tiltSens,   /* v200 · prima la gara nuova ignorava 'sterzo inclinando: NO' e la sensibilita' scelta nel menu */ camp: champRun ? '1' : '0', riv: champRun && P.champ() ? P.champ().rivals.join('|') : '', ...(mode === 3 ? { meteo: V2_DAILY.r === 'rain' ? 'p' : V2_DAILY.r === 'fog' ? 'n' : 's', ora: V2_DAILY.r === 'night' ? 'n' : 'g' } : {}), pista: NEXT_PISTA[mode], moto: NEXT_BIKE[P.currentBike().id] || 'enduro', rider: profile.rider, num: String(profile.custom?.num || ''), mus: '0', shadow: '1', analk: '1', st: JSON.stringify(st), prof: JSON.stringify({ v2: 1, up: upg }), casco: parts.casco?.color || (isChamp() ? '#e3b021' : isCustom() ? (myAv() > 0 && !profile.custom?.photo ? AV[(myAv() - 1) % AV.length][0] : P.currentLivery().helmet) || '' : ''),   /* v180 · il pilota creato corre col casco che ha scelto (prima prendeva un colore a caso dal numero) */ fiamma: parts.fiamma?.color || '', festa: mode === 17 || mode === 20 ? 'fuochi' : parts.festa?.id || 'nessuna',   /* v221 · la festa all'arrivo si fa in 3D dentro la pista */ v: 'v2-66', ...(duel?.racing ? { duel: '1', seed: String(duel.seed), dn: duel.order.map(p => dName(p)).join('|'), dm: duel.order.map(p => SF.state().p?.[p]?.m || 'enduro').join('|'), dv: duel.order.map(p => SF.state().p?.[p]?.v || '').join('|'), rk: '0', camp: '0', riv: '' } : {}) }).toString();
+  const v2Primi = (() => { try { return Number(localStorage.getItem('edt-v2-primi')) || 0; } catch { return 0; } })(); return new URLSearchParams({ df: String(diffLevel()), rk: v2Primi < 3 && (P.profile.totals?.wins || 0) < 15 ? String(v2Primi + 1) : '0',   /* v171 · chi inizia: finche' non arriva primo 3 volte gli avversari lo aspettano */ embed: '1', sm: { j: 'j', p: 'p' }[steerPref()] || (tiltOn ? 't' : 'k'), sens: tiltSens,   /* v200 · prima la gara nuova ignorava 'sterzo inclinando: NO' e la sensibilita' scelta nel menu */ ...(MEM ? { mem: String(MEM) } : {}), camp: champRun ? '1' : '0', riv: champRun && P.champ() ? P.champ().rivals.join('|') : '', ...(mode === 3 ? { meteo: V2_DAILY.r === 'rain' ? 'p' : V2_DAILY.r === 'fog' ? 'n' : 's', ora: V2_DAILY.r === 'night' ? 'n' : 'g' } : {}), pista: NEXT_PISTA[mode], moto: NEXT_BIKE[P.currentBike().id] || 'enduro', rider: profile.rider, num: String(profile.custom?.num || ''), mus: '0', shadow: '1', analk: '1', st: JSON.stringify(st), prof: JSON.stringify({ v2: 1, up: upg }), casco: parts.casco?.color || (isChamp() ? '#e3b021' : isCustom() ? (myAv() > 0 && !profile.custom?.photo ? AV[(myAv() - 1) % AV.length][0] : P.currentLivery().helmet) || '' : ''),   /* v180 · il pilota creato corre col casco che ha scelto (prima prendeva un colore a caso dal numero) */ fiamma: parts.fiamma?.color || '', festa: mode === 17 || mode === 20 ? 'fuochi' : parts.festa?.id || 'nessuna',   /* v221 · la festa all'arrivo si fa in 3D dentro la pista */ v: 'v2-66', ...(duel?.racing ? { duel: '1', seed: String(duel.seed), dn: duel.order.map(p => dName(p)).join('|'), dm: duel.order.map(p => SF.state().p?.[p]?.m || 'enduro').join('|'), dv: duel.order.map(p => SF.state().p?.[p]?.v || '').join('|'), rk: '0', camp: '0', riv: '' } : {}) }).toString();
 }
 /* v198 · GARA PRONTA IN ANTICIPO: mentre guardi il menu (fermo da qualche secondo) la pista nuova si carica di nascosto con la moto e il percorso scelti.
    Quando tocchi ACCENDI LA MOTO, se non hai cambiato niente, si parte subito. Non sui telefoni con poca memoria e mai nella sfida dal vivo */
 var prepT = 0;   // var: renderReady la usa prima che questa riga venga eseguita
 addEventListener('message', e => { if (e.origin !== location.origin || e.data?.t !== 'edt-next-prepped' || !nextFrame || e.source !== nextFrame.contentWindow) return; nextFrame.dataset.ok = '1'; if (nextFrame.dataset.go === '1') { delete nextFrame.dataset.go; delete nextFrame.dataset.prep; nextFrame.contentWindow.postMessage({ t: 'edt-next-restart' }, location.origin); } });
-function schedulePrep() { clearTimeout(prepT); prepT = setTimeout(prepNext, 3500); }
+/* v254 · la pista si toglie davvero: su iPhone il riquadro tolto tiene la memoria grafica finche' non passa la pulizia, quindi la si restituisce prima */
+function viaPista() { if (!nextFrame) return; if (IOS) try { nextFrame.contentWindow.postMessage({ t: 'edt-next-sleep' }, location.origin); nextFrame.contentWindow.__libera?.(); } catch {} nextFrame.remove(); nextFrame = null; nextCfg = ''; }
+/* v254 · su iPhone, mentre corri, le figure e le forme del 3D del menu escono dalla scheda grafica: three.js le rimanda da solo quando il menu si ridisegna */
+function menuVuoto() { if (!IOS || !world?.scene) return; const F = new Set(); world.scene.traverse(o => { if (o.geometry) F.add(o.geometry); for (const m of [].concat(o.material || [])) for (const k in m) { const t = m[k]; if (t && t.isTexture && !t.isRenderTargetTexture) F.add(t); } }); for (const x of F) x.dispose(); }
+function schedulePrep() { clearTimeout(prepT); if (IOS) return; prepT = setTimeout(prepNext, 3500); }
 function prepNext() {
   try { if (state !== 'ready' || duel || NEXT_PISTA[mode] === undefined || P.MODES[mode]?.school || document.hidden) return; if ((navigator.deviceMemory || 4) < 3 || navigator.connection?.saveData) return;
     const q = nextQuery(); if (nextFrame && nextCfg === q && nextFrame.isConnected) return;
-    nextFrame?.remove(); nextCfg = q;
+    viaPista(); nextCfg = q;
     nextFrame = document.createElement('iframe'); nextFrame.id = 'nextrun'; nextFrame.allow = 'autoplay; fullscreen; accelerometer; gyroscope'; nextFrame.setAttribute('allowfullscreen', ''); nextFrame.dataset.prep = '1';
     nextFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:-1;visibility:hidden;pointer-events:none;background:#0b0c0b';
     nextFrame.src = 'next/index.html?' + q + '&prep=1'; (fsTarget || document.body).appendChild(nextFrame);   // nello stesso posto dove corre: spostare un iframe lo ricarica
@@ -5511,7 +5528,7 @@ function startNext() {
   const host = fsTarget || document.fullscreenElement || document.webkitFullscreenElement || document.body;   // dentro l'elemento che va a schermo intero, altrimenti resterebbe sotto
   if (nextFrame && nextCfg === q && nextFrame.isConnected && nextFrame.dataset.prep === '1' && !nextFrame.dataset.ok) { nextFrame.dataset.go = '1'; if (nextFrame.parentNode !== host) host.appendChild(nextFrame); nextFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b0c0b'; nextFrame.focus(); return; }   // v198 · preparata ma non ancora pronta: parte appena ha finito di caricare
   if (nextFrame && nextCfg === q && nextFrame.isConnected) { if (nextFrame.parentNode !== host) host.appendChild(nextFrame); nextFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b0c0b'; nextFrame.style.display = 'block'; delete nextFrame.dataset.prep; nextFrame.contentWindow.postMessage({ t: 'edt-next-restart' }, location.origin); nextFrame.focus(); return; }
-  nextFrame?.remove(); nextCfg = q;
+  viaPista(); menuVuoto(); nextCfg = q;
   nextFrame = document.createElement('iframe'); nextFrame.id = 'nextrun'; nextFrame.allow = 'autoplay; fullscreen; accelerometer; gyroscope'; nextFrame.setAttribute('allowfullscreen', '');
   nextFrame.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;border:0;z-index:2147483000;background:#0b0c0b';
   nextFrame.src = 'next/index.html?' + q; host.appendChild(nextFrame); nextFrame.focus();

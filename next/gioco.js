@@ -1702,10 +1702,24 @@ function figure() { const F = new Set(), add = v => { if (v && v.isTexture) F.ad
 function disegnaTutto() { const via = [], conLuce = new Set(); scene.traverse(o => { if (o.isLight) for (let q = o; q; q = q.parent) conLuce.add(q); });
   scene.traverse(o => { if (conLuce.has(o)) return; via.push([o, o.visible, o.frustumCulled, o.count, o.boundingSphere, o.geometry, o.geometry?.boundingSphere]); o.visible = true; o.frustumCulled = false; if (o.isInstancedMesh) o.count = Math.min(1, o.count); });
   try { renderer.render(scene, camera); } finally { for (const [o, v, f, c, bs, g, gs] of via) { o.visible = v; o.frustumCulled = f; if (o.isInstancedMesh) { o.count = c; o.boundingSphere = bs; } if (g && g === o.geometry) g.boundingSphere = gs; } } }   /* v237 · si rimette anche l'ingombro com'era: calcolato con un albero solo, tutto il riquadro (alberi, erba, sassi) spariva appena quell'albero usciva dallo schermo. Segnalato dal Gabbah il 23/12 */
+/* v254 · IPHONE: la stessa figura caricata piu' volte (bosco 4 volte, prato 3) si tiene una volta sola, e quelle grandi si rimpiccioliscono prima di mandarle alla scheda grafica.
+   MEM 1: rilievi e moto degli avversari a 512, il resto a 1024. MEM 2 (la pagina si e' gia' chiusa da sola): tutto a 512, tranne cartelli e panorama */
+const MEM = Number(QP.get('mem')) || 0;
+function figurePiccole() { if (!MEM) return; const mie = new Set(), usi = new Map(), prime = new Map();
+  for (const o of Object.values(P.parts || {})) o?.traverse?.(q => { for (const m of [].concat(q.material || [])) if (m.map) mie.add(m.map.source); });
+  scene.traverse(o => { for (const m of [].concat(o.material || [])) for (const k in m) { const t = m[k]; if (!t || !t.isTexture || t.isRenderTargetTexture || !t.image) continue;
+    const u = t.image instanceof HTMLImageElement ? t.image.src : ''; if (u) { const s = prime.get(u); if (!s) prime.set(u, t.source); else if (s !== t.source) { t.dispose(); t.source = s; t.needsUpdate = true; } }
+    let e = usi.get(t.source); if (!e) usi.set(t.source, e = { tt: new Set(), k: new Set(), moto: false }); e.tt.add(t); e.k.add(k); if (o.name === 'bike_body' || /^wheel_/.test(o.name)) e.moto = true; } });
+  for (const [s, e] of usi) { const im = s.data, bmp = typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap; if (!bmp && !(im instanceof HTMLImageElement)) continue;
+    const w = im.width, h = im.height, colore = e.k.has('map') || e.k.has('emissiveMap'); if (!w || /pano/.test(im.src || '')) continue;
+    const max = MEM > 1 || !colore || (e.moto && !mie.has(s)) ? 512 : 1024; if (Math.max(w, h) <= max) continue;
+    const z = max / Math.max(w, h), c = document.createElement('canvas'); c.width = Math.round(w * z); c.height = Math.round(h * z); const x = c.getContext('2d'); if (!x) continue; x.drawImage(im, 0, 0, c.width, c.height);
+    for (const t of e.tt) t.dispose(); s.data = c; for (const t of e.tt) t.needsUpdate = true; if (bmp) im.close(); } }
+if (EMB) window.__libera = () => { window.__noRender = true; dorme = true; try { renderer.dispose(); renderer.forceContextLoss(); } catch {} };
 function scalda(max) { return SCALDO ||= (async () => { scaldando = true; const t0 = performance.now(), ora = () => performance.now(), fermo = () => ora() - Math.max(t0, CARICO.t);
   try {
     while (!pistaPronta() || CARICO.busy) { if (ora() - t0 > max || fermo() > 8000) { rivFallback(); break; } caricoMsg('CARICO LA PISTA…' + (CARICO.tot ? ' ' + Math.min(99, Math.round(CARICO.fatti / CARICO.tot * 100)) + '%' : '')); await pausetta(100); }
-    caricoMsg('PREPARO LA PISTA…'); await pausetta(30); tintWorld();
+    caricoMsg('PREPARO LA PISTA…'); await pausetta(30); tintWorld(); try { figurePiccole(); } catch (e) { try { reportError(e); } catch {} }
     for (const r of RIV) if (r.g) { rivLod(r, true); await pausetta(); }   /* le moto lontane semplificate: si calcolavano al primo distacco */
     await Promise.race([renderer.compileAsync(scene, camera), pausetta(12000)]);
     let peso = 0; for (const t of figure()) { const q = t.image; if (!q || !q.width || q.complete === false) continue; renderer.initTexture(t); if ((peso += q.width * q.height) > 2e6) { peso = 0; await pausetta(); } }
@@ -1934,6 +1948,7 @@ function alleggerisci(fermo, ricorda = true) {
 /* v250 · SCHEDA GRAFICA PERSA: quando il telefono resta senza memoria toglie il disegno alla pagina. In gara nessuno lo gestiva: l'immagine restava ferma con la musica che andava ("il gioco si blocca"). Ora si riparte da soli, con la grafica piu' leggera */
 canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (dorme === true) return; if (EMB && DUEL) { quitRace(); return; } try { localStorage.setItem(GRAF, JSON.stringify({ n: gradino + 1, c: cadenza, t: Date.now() })); } catch {} ferma?.(); setSound(false); sleepSound(true); state = 'done'; const m = $('msg'); m.classList.add('small'); m.textContent = 'MEMORIA PIENA: RICARICO…';
   setTimeout(() => { const u = new URL(location.href); u.searchParams.delete('prep'); location.replace(u.href); }, 1800); });
+if (MEM > 1) for (let k = 0; k < 5; k++) alleggerisci(true, false);   /* v254 · dopo una chiusura: risoluzione, erba e ombre leggere da subito */
 let grafT = 0, grafN = -1; function segnaGrafica() { if (!grafT || gradino > grafN) grafT = Date.now(); grafN = gradino; try { localStorage.setItem(GRAF, JSON.stringify({ n: gradino, c: cadenza, t: grafT })); } catch {} }
 try { const g = JSON.parse(localStorage.getItem(GRAF) || 'null'); if (g && Date.now() - g.t < 7 * 864e5) { const vecchio = Date.now() - g.t > 864e5; for (let k = Math.min(8, g.n | 0) - (vecchio ? 1 : 0); k > 0; k--) alleggerisci(true, false); if (!vecchio) { grafT = g.t; grafN = gradino; cadenza = Math.min(3, Math.max(1, g.c | 0)); } } } catch {}
 /* v186 · RALLENTATORE: nelle cadute in velocità e nei salti lunghi il gioco va al rallentatore per un attimo, così te li guardi. Anche il cronometro rallenta insieme, quindi non costa tempo. Mai nella sfida dal vivo e nella scuola; al massimo una volta ogni 6 secondi */

@@ -221,10 +221,10 @@ export function createWorld(canvas) {
   const texLoader = new T.TextureLoader();
   // v118 · tablet (iPad): le immagini delle texture si rimpiccioliscono a 512 px appena arrivano: un quarto della memoria grafica.
   // Con troppa memoria Safari butta via le texture e moto, pilota e sassi diventano neri. Sullo schermo dell'iPad la differenza non si vede.
-  const SHRINK = Math.min(innerWidth, innerHeight) >= 600 && (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);
   // Su iPhone/iPad le immagini dei modelli arrivano come ImageBitmap: se Safari azzera la grafica non si possono ricaricare (restano nere).
   // Copiate su una tela si ricaricano sempre.
   const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const SHRINK = IOS || Math.min(innerWidth, innerHeight) >= 600 && (matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0);   // v254 · anche iPhone
   function shrinkTex(t) {
     const im = t?.image; if (!im || t.userData.shrunk) return; const bmp = typeof ImageBitmap !== 'undefined' && im instanceof ImageBitmap;
     if (!SHRINK && !(IOS && bmp)) return; const max = SHRINK ? 512 : 4096;
