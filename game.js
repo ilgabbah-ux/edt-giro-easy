@@ -4729,7 +4729,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 255;   // v255 · link allo Shop EDT nelle impostazioni e in «Chi è l'Enduro Drinking Team?»
+const GAME_VERSION = 256;   // v256 · pista 3D: i rami bassi partono da un tronco vero e i fusti non hanno piu' le spine
+// prima:   // v255 · link allo Shop EDT nelle impostazioni e in «Chi è l'Enduro Drinking Team?»
 // prima:   // v254 · iPhone: molta meno memoria all'apertura e in gara
 // prima:   // v252 · nell'app installata non compare più l'avviso di Chrome sullo schermo intero
 // prima:   // v251 · voci: nessuna caduta in silenzio, frasi intere, Sergione solo con le sue; tronchi col limite scritto; niente menu vuoto mentre carica la pista

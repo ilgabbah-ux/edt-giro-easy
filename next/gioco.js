@@ -10,7 +10,7 @@ import { PILOTI, pilotaById } from './piloti.js?v=2';
 import { CANZONI, nuova, natale, titolo, suona, volume, abbassa, ferma, musicaOn, inOnda } from './musica.js?v=3';
 import { makeRider } from './pilota.js?v=8';
 import * as C3 from './cartelli3d.js?v=2';
-import { creaNatura } from './natura.js?v=4';
+import { creaNatura } from './natura.js?v=5';
 import { creaObiettivo } from './obiettivo.js?v=2';
 import { creaTracce, TASSELLI, LISCIA, CHIODI } from './tracce.js?v=2';
 import { creaBirre } from './birra.js?v=1';
@@ -402,6 +402,7 @@ if (LEV) { let cx = 0, cz = 0; for (let i = 0; i < tr.n; i++) { cx += tr.x[i] / 
     const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('aD', new T.Float32BufferAttribute(dep, 1)); g.setAttribute('aE', new T.Float32BufferAttribute(bor, 1)); g.setIndex(idx);
     const m = new T.Mesh(g, G ? mGuado : mPozza); m.renderOrder = 2; m.userData.noShadow = 1; scene.add(m); }
 }
+let posaRami = null; const FUSTI = new Map();   /* v256 · fusti a cui si attaccano i rami bassi: 'x,z' -> { x, y, z, h, d } */
 const BUSH = [];   /* v211 · dove stanno i cespugli (x, z, altezza, cima), per tenerci fuori la camera */
 { // macchia: cespugli a ridosso del sentiero (qualcuno ci entra) e rami bassi che sporgono. Niente fettuccia: è enduro nei boschi
   let seed = 31; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -422,14 +423,21 @@ const BUSH = [];   /* v211 · dove stanno i cespugli (x, z, altezza, cima), per 
     const t = new T.CanvasTexture(cv); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; })();
   const leafM = new T.MeshLambertMaterial({ map: leafTex, alphaTest: .5, side: T.DoubleSide, emissive: 0x0c1206 }); leafM.userData.nf = [.9, 1.6];   /* le foglie del ramo restano piene fino a 2,5 m: si vede bene che ti arriva in faccia */
   const c3 = (() => { const gs = [new T.PlaneGeometry(1, 1), new T.PlaneGeometry(1, 1).rotateY(Math.PI / 2), new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2 + .35)], pos = [], uv = [], nr = [], idx = []; gs.forEach((g, k) => { pos.push(...g.attributes.position.array); uv.push(...g.attributes.uv.array); nr.push(...g.attributes.normal.array); idx.push(...[...g.index.array].map(v => v + k * 4)); }); const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); g.setAttribute('normal', new T.Float32BufferAttribute(nr, 3)); g.setIndex(idx); return g; })();
-  const N = tr.branches.length, SEG = 6, TW = 3, bark = new T.MeshLambertMaterial({ map: barkTex(), color: 0x8a7258 }), wood = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 7, 1, true), bark, Math.max(1, N * (SEG + TW))), frond = new T.InstancedMesh(c3, leafM, Math.max(1, N * 18)); let k = 0, w = 0; const A = new T.Vector3(), B = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
+  const N = tr.branches.length, SEG = 6, TW = 3, bark = new T.MeshLambertMaterial({ map: barkTex(), color: 0x8a7258, alphaTest: .5 }), wood = new T.InstancedMesh(new T.CylinderGeometry(1, 1, 1, 7, 1, true), bark, Math.max(1, N * (SEG + TW))), frond = new T.InstancedMesh(c3, leafM, Math.max(1, N * 18)); let k = 0, w = 0; const A = new T.Vector3(), B = new T.Vector3(), UP = new T.Vector3(0, 1, 0);
+  bark.userData.nf = leafM.userData.nf;   /* v256 · passandoci sotto, il legno sparisce davanti alla camera insieme alle sue foglie: prima restava solo lui, un tronco enorme a mezz'aria */
   const seg = (A, B, rad) => { ps.copy(A).add(B).multiplyScalar(.5); const dir = B.clone().sub(A), L = dir.length(); q.setFromUnitVectors(UP, dir.normalize()); sc.set(rad, L * 1.04, rad); m.compose(ps, q, sc); wood.setMatrixAt(w++, m); };
   const tuft = (p, sz) => { e.set((rnd() - .5) * .6, rnd() * 6.28, (rnd() - .5) * .6, 'YXZ'); q.setFromEuler(e); sc.set(sz, sz * .9, sz); ps.set(p[0], p[1] - sz * .22, p[2]); m.compose(ps, q, sc); frond.setMatrixAt(k++, m); };
-  for (const br of tr.branches) { br.w0 = w; br.k0 = k; const hw = widthAt(tr, br.s) / 2, d0 = br.side * (hw + 2.6), d1 = -br.side * br.reach, g0 = groundY(tr, br.s, 0, true), pt = t => { const d = d0 + (d1 - d0) * t, y = g0 + 4.4 - 2.55 * Math.pow(t, .6) + Math.sin(t * 9 + br.s) * .12; at(tr, br.s + Math.sin(t * 5 + br.s) * .35, d, P); return [P.x, y, P.z]; };
+  /* v256 · I RAMI PARTONO DA UN TRONCO VERO (foto di Moreno del 29/12: "rami sospesi, non attaccati agli alberi"). Prima la radice stava sempre a 2,6 m dal bordo, dove capitava, e bastava un albero entro 5 m: quasi tutti nascevano nel vuoto.
+     Ora si mettono dopo gli alberi (e dopo signClear, che ne toglie): ognuno nasce dentro il fusto piu' vicino abbastanza alto e arriva dove arrivava prima. Senza un fusto adatto il ramo non c'e' (e non si sbatte) */
+  posaRami = () => { tr.branches = tr.branches.filter(br => { const hw = widthAt(tr, br.s) / 2, g0 = groundY(tr, br.s, 0, true), b0 = Math.floor(br.s / 8); at(tr, br.s, br.side * (hw + 2.6), P); const rx = P.x, rz = P.z; let fu = null, best = 5.2 * 5.2;
+      for (let bb = b0 - 2; bb <= b0 + 2; bb++) { const a = TREES[bb]; if (a) for (let i = 0; i < a.length; i += 2) { const f = FUSTI.get(a[i] + ',' + a[i + 1]), dd = (a[i] - rx) ** 2 + (a[i + 1] - rz) ** 2; if (f && dd < best && f.y + f.h * .8 > g0 + 4.4 && f.d * br.side > hw + .8) { best = dd; fu = f; } } }
+      return br.fu = fu; });
+  for (const br of tr.branches) { const hw = widthAt(tr, br.s) / 2, d0 = br.side * (hw + 2.6), d1 = -br.side * br.reach, g0 = groundY(tr, br.s, 0, true), fu = br.fu; at(tr, br.s + Math.sin(br.s) * .35, d0, P); const ox = fu.x - P.x, oz = fu.z - P.z, pt = t => { const d = d0 + (d1 - d0) * t, y = g0 + 4.4 - 2.55 * Math.pow(t, .6) + (Math.sin(t * 9 + br.s) - Math.sin(br.s) * (1 - t)) * .12, u = (1 - t) ** 1.5; at(tr, br.s + Math.sin(t * 5 + br.s) * .35, d, P); return [P.x + ox * u, y, P.z + oz * u]; };   /* u: la radice sta nel fusto, la punta non si sposta */
     for (let r = 0; r < SEG; r++) { A.fromArray(pt(r / SEG)); B.fromArray(pt((r + 1) / SEG)); seg(A, B, .095 - r * .012); }
     for (let r = 0; r < TW; r++) { const t = .35 + r * .22 + rnd() * .08, p0 = pt(t); A.fromArray(p0); const ang = rnd() * 6.28, L = .6 + rnd() * .5; B.set(p0[0] + Math.cos(ang) * L, p0[1] - .25 - rnd() * .35, p0[2] + Math.sin(ang) * L); seg(A, B, .028); tuft(B.toArray(), 1.2 + rnd() * .5); tuft([(A.x + B.x) / 2, (A.y + B.y) / 2, (A.z + B.z) / 2], 1 + rnd() * .4); }
     for (let r = 0; r < 18 - TW * 2; r++) { const t = .2 + .8 * (r + rnd() * .7) / (18 - TW * 2), p = pt(Math.min(1, t)); tuft([p[0] + (rnd() - .5) * .4, p[1] + (rnd() - .5) * .3, p[2] + (rnd() - .5) * .4], 1.1 + rnd() * .6); } }
-  tr.brMesh = { wood, frond, w, k }; wood.count = w; frond.count = k; wood.castShadow = true; frond.userData.noShadow = 1; scene.add(wood, frond);
+  wood.count = w; frond.count = k; wood.instanceMatrix.needsUpdate = frond.instanceMatrix.needsUpdate = true; wood.boundingSphere = frond.boundingSphere = null; };
+  wood.count = frond.count = 0; wood.castShadow = true; frond.userData.noShadow = 1; scene.add(wood, frond);
 }
 const ROCKS = [];   // i sassi grossi sono ostacoli veri: x, z, raggio, raggruppati ogni 8 m
 { // sassi: tanti nella pietraia (anche sul sentiero, piccoli), muretti a secco lungo la mulattiera, qualcuno nel guado
@@ -463,7 +471,7 @@ function barkTex() {   /* corteccia disegnata: solchi verticali scuri, creste ch
         const d = isl ? sg * rnd() * (lo - hw - near) : sg * (lo + X), high = !GREEN && !wide && (isl || X - hw < rad + 1); if (POT && s > tr.len - 32 && d < 0 && -d < hw + 20) continue;   /* v221 · spazio per il rifugio 3D */ at(tr, s, d, P); P.y = groundY(tr, s, d, true);
         if (GH && (P.x - GH.x) ** 2 + (P.z - GH.z) ** 2 < 300) continue; if (SPOS && ((Math.abs(s - 700) < 22 && d < 0) || (Math.abs(s - 1360) < 14 && d > 0) || (Math.abs(s - 2250) < 30 && d < 0))) continue;   /* v180 · radure per panchina gigante, spada nella roccia e aereo */   /* davanti alla cascina niente alberi: si deve vedere dalla pista */ if (FLATL) { let near2 = 0; for (let q = 0; q < tr.n; q += 2) if ((tr.x[q] - P.x) ** 2 + (tr.z[q] - P.z) ** 2 < (RANCH && kd === 't' ? 8 : 46)) { near2 = 1; break; } if (near2) continue; if (ICE) P.y = -.09; else P.y = RS(s, d, P.x, P.z); }   /* mai sopra un altro ramo del circuito */
         { let bad = 0; const b0 = Math.floor(s / 8); for (let bb = b0 - 1; bb <= b0 + 1 && !bad; bb++) { const a = TREES[bb]; if (a) for (let i = 0; i < a.length; i += 2) if ((a[i] - P.x) ** 2 + (a[i + 1] - P.z) ** 2 < 2.9) { bad = 1; break; } } if (bad) continue; }
-        (TREES[Math.floor(s / 8)] ||= []).push(P.x, P.z); { const f = .84 + hsh(P.x, P.z) * .3, h = high ? LIFT + hgt * (1 - V0) : hgt, w = GREEN && kd === 't' && !wide; LA.push({ x: P.x, y: P.y - .06, z: P.z, h, r: ang, alto: high || w, c: [f * (.95 + hsh(P.z, 3) * .12), f, f * .95] }); trunks.push(P.x, P.y, P.z, .13 + h * .012); } } }
+        (TREES[Math.floor(s / 8)] ||= []).push(P.x, P.z); { const f = .84 + hsh(P.x, P.z) * .3, h = high ? LIFT + hgt * (1 - V0) : hgt, fu = { x: P.x, y: P.y, z: P.z, h, d }; FUSTI.set(P.x + ',' + P.z, fu); const w = GREEN && kd === 't' && !wide; LA.push({ x: P.x, y: P.y - .06, z: P.z, h, r: ang, alto: high || w, c: [f * (.95 + hsh(P.z, 3) * .12), f, f * .95] }); trunks.push(P.x, P.y, P.z, .13 + h * .012); } } }
     TREE_IM.push(...NAT.alberi(file, LA));
   }
   { const n = trunks.length / 4, m = new T.Matrix4(), qt = new T.Quaternion(), sc = new T.Vector3(), ps = new T.Vector3();
@@ -651,11 +659,6 @@ function signClear() { if (!SIGN_CLR.length) return; const hit = (x, z) => { for
       const roof = new T.Mesh(new T.ConeGeometry(Math.hypot(hw, 2.4) + .35, 1.5, 4, 1, true), wh); roof.rotation.y = Math.atan2(hw, 2.4) ; roof.scale.set(1, 1, 1); roof.position.y = 3.85; grp.add(roof);
       const skirt = new T.Mesh(new T.BoxGeometry(hw * 2 + .1, .34, 4.9), wh); skirt.position.y = 3.05; grp.add(skirt); scene.add(grp); }
     { const s = tr.ristoro - 4; at(tr, s, 0, P); const b = board('RISTORO · BIRRA E SALAME', '#ffffff', widthAt(tr, s) + 1.2, 1.1); b.position.set(P.x, groundY(tr, s, 0, true) + 3.9, P.z); b.rotation.y = -P.h; scene.add(b); } }
-  /* v211 · LA MACCHIA NEL CIELO (video della Salita Infame del 15/12, 61-62 s): era un ramo basso messo dove il bosco finisce, senza nessun albero da cui pendere, che restava a mezz'aria sul prato. Ora un ramo senza un albero entro 5 m dalla radice non c'e' (e non si sbatte) */
-  if (tr.brMesh && tr.branches.length) { const { wood, frond } = tr.brMesh, Z = new T.Matrix4().makeScale(0, 0, 0), keep = [];
-    tr.branches.forEach((br, j) => { const nx = tr.branches[j + 1], w1 = nx ? nx.w0 : tr.brMesh.w, k1 = nx ? nx.k0 : tr.brMesh.k; at(tr, br.s, br.side * (widthAt(tr, br.s) / 2 + 2.6), P); let near = false; const b0 = Math.floor(br.s / 8); for (let bb = b0 - 2; bb <= b0 + 2 && !near; bb++) { const a = TREES[bb]; if (a) for (let q = 0; q < a.length; q += 2) if ((a[q] - P.x) ** 2 + (a[q + 1] - P.z) ** 2 < 25) { near = true; break; } }
-      if (near) { keep.push(br); return; } for (let i = br.w0; i < w1; i++) wood.setMatrixAt(i, Z); for (let i = br.k0; i < k1; i++) frond.setMatrixAt(i, Z); });
-    if (keep.length < tr.branches.length) { wood.instanceMatrix.needsUpdate = true; frond.instanceMatrix.needsUpdate = true; tr.branches = keep; } }
   // tronchi di traverso sul sentiero
   { const cut = new T.MeshLambertMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'); g.fillStyle = '#5a3e28'; g.fillRect(0, 0, 64, 64); for (let r = 29; r > 2; r -= 3.2) { g.fillStyle = r > 27 ? '#6b4a30' : r % 2 > 1 ? '#c9a274' : '#b48b5e'; g.beginPath(); g.arc(32, 32, r, 0, 7); g.fill(); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })() });   /* v210 · il taglio del tronco con gli anelli */
     const POLE = { g: new T.CylinderGeometry(.07, .08, 1.4, 8), m: new T.MeshBasicMaterial({ map: (() => { const c = document.createElement('canvas'); c.width = 8; c.height = 64; const g = c.getContext('2d'); for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#151515' : '#ffd21a'; g.fillRect(0, i * 8, 8, 8); } const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; })() }) };
@@ -712,7 +715,7 @@ if (ICE) { const lapL = tr.n * DS, A = new T.Vector3(), B = new T.Vector3();   /
       const t2 = t.clone(); t2.repeat.set(309 / 384, 122 / 577); t2.offset.set(39 / 384, 1 - 506 / 577); const pl = C3.panel(t2, 309 * k, 122 * k, { frame: false, d: .025, glow: .45 }); pl.position.y = py; g.add(pl);
       C3.posts(g, [0], cy + .2, { r: .045, z: -.05, clamps: [cy, py] }); C3.bake(g); }
     g.position.set(A.x, gy - .05, A.z); g.lookAt(B.x, gy - .05, B.z); scene.add(g); signSpot(g, s, sg, 30); } }
-signClear(); C3.bakeAll(scene);
+signClear(); posaRami(); C3.bakeAll(scene);
 const FIAMMA = { value: 0 }; function fiammaMat() { return new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { uT: FIAMMA }, vertexShader: 'varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }',
   fragmentShader: `varying vec2 vU; uniform float uT; float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); } float n(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(h(i), h(i + vec2(1., 0.)), f.x), mix(h(i + vec2(0., 1.)), h(i + vec2(1., 1.)), f.x), f.y); }
     void main(){ float y = vU.y, a = n(vec2(vU.x * 5., y * 4. - uT * 3.2)) * .65 + n(vec2(vU.x * 11. + 7., y * 9. - uT * 5.4)) * .35, x = (vU.x - .5) * 2. + (a - .5) * y * .9;
