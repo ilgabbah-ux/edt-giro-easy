@@ -2,7 +2,7 @@
 // Ogni albero e' un tronco con decine di rametti veri attorno (figure in natura/, disegnate da tools/natura.py), illuminato dal sole del gioco.
 // Vicino si vede l'albero intero, lontano una sagoma leggera fotografata dallo stesso albero (tools/natura-lontani.js). Tutto e' diviso in riquadri: si disegna solo quello che serve.
 import * as T from '../three.module.min.js';
-const V = 2, CELL = 60, UP = new T.Vector3(0, 1, 0);
+const V = 2, VL = 3, CELL = 60, UP = new T.Vector3(0, 1, 0);
 const rng = seed => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 export const WIND = { value: 0 }, LOD = { value: 60 };   /* LOD: fin dove (metri dalla camera) l'albero e' intero; oltre c'e' la sagoma */
 
@@ -29,7 +29,7 @@ class Geo {
 function conifera(seed, y0, R, giri, rami, piega) {
   const r = rng(seed), G = new Geo(), H = 1 - y0; G.tubo(new T.Vector3(0, -.02, 0), new T.Vector3(0, .5, 0), .016, .0105, 7, .75, .6); G.tubo(new T.Vector3(0, .5, 0), new T.Vector3(0, .97, 0), .0105, .002, 5, .55, .5);
   const rag = y => R * Math.pow(Math.max(0, 1 - (y - y0) / H), .8) + .012, nrm = p => new T.Vector3(p.x, .05 + .5 * Math.hypot(p.x, p.z), p.z).normalize(), ao = (p, t) => (.2 + .85 * Math.pow(Math.min(1, Math.hypot(p.x, p.z) / (rag(p.y) * .95)), 1.3)) * (.74 + .3 * (p.y - y0) / H);
-  if (y0 > .2) for (let k = 0; k < 7; k++) { const y = .12 + (y0 - .14) * r(), a = r() * 6.283, L = .03 + r() * .05; G.tubo(new T.Vector3(0, y, 0), new T.Vector3(Math.cos(a) * L, y - .01 + r() * .02, Math.sin(a) * L), .003, .001, 3, .5, .4); }   // rametti secchi sul fusto nudo
+  if (y0 > .2) for (let k = 0; k < 28; k++) r();   /* v256 · via i rametti secchi dal fusto nudo: sembravano spine (Moreno, 29/12). I numeri a caso si consumano lo stesso, cosi' la chioma resta quella di prima */
   for (let g = 0; g < giri; g++) { const t = Math.pow(g / (giri - .2), .92), y = y0 + H * .96 * t, L0 = rag(y), n = Math.max(3, Math.round(rami * (1 - t * .45))), off = r() * 6.283;
     for (let k = 0; k < n; k++) { const a = off + (k + (r() - .5) * .5) / n * 6.283, L = L0 * (.62 + r() * .55), el = -.3 + t * .95 + (r() - .5) * .34, d = new T.Vector3(Math.cos(a) * Math.cos(el), Math.sin(el), Math.sin(a) * Math.cos(el)), s = new T.Vector3(-Math.sin(a), 0, Math.cos(a)).applyAxisAngle(d, (r() < .5 ? -1 : 1) * (.45 + r() * .95)); G.card(new T.Vector3(0, y + (r() - .5) * 1.5 * H / giri, 0), d, s, L, L * (.8 + .3 * r()) + .03, Math.floor(r() * 4), piega, nrm, ao); } }
   for (let k = 0; k < 3; k++) { const a = k * 1.05; G.card(new T.Vector3(0, .87, 0), UP.clone(), new T.Vector3(Math.cos(a), 0, Math.sin(a)), .135, .075, k, 0, nrm, () => 1); }   // la punta
@@ -74,12 +74,12 @@ function fogliame(map, { px = 1024, vento = .012, sfuma = 0, alphaTest = .42, nf
 
 // ---------- riquadri ----------
 export function creaNatura(scene, tl) {
-  const tex = f => { const t = tl.load(`natura/${f}.webp?v=${V}`); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
+  const tex = (f, v = V) => { const t = tl.load(`natura/${f}.webp?v=${v}`); t.colorSpace = T.SRGBColorSpace; t.anisotropy = 4; return t; };
   const ZONE = [], SP = {}, m4 = new T.Matrix4(), q4 = new T.Quaternion(), v1 = new T.Vector3(), v2 = new T.Vector3(), col = new T.Color(); let qual = 1, tutto = [];
   const ombra = (im, map) => { im.castShadow = true; im.customDepthMaterial = new T.MeshDepthMaterial({ depthPacking: T.RGBADepthPacking, map, alphaTest: .4, side: T.DoubleSide }); };
   const inCelle = list => { const M = new Map(); for (const o of list) { const k = Math.floor(o.x / CELL) + ',' + Math.floor(o.z / CELL); let a = M.get(k); if (!a) M.set(k, a = []); a.push(o); } return M; };
   const mesh = (geo, mat, a, scala) => { const im = new T.InstancedMesh(geo, mat, a.length); a.forEach((o, i) => { if (o.q) q4.copy(o.q); else q4.setFromAxisAngle(UP, o.r || 0); v1.set(o.x, o.y, o.z); const s = scala ? scala(o) : o.s; v2.set(o.sx || s, o.sy || s, o.sz || s); im.setMatrixAt(i, m4.compose(v1, q4, v2)); if (o.c) im.setColorAt(i, col.setRGB(o.c[0], o.c[1], o.c[2])); }); im.userData.noShadow = 1; scene.add(im); tutto.push(im); return im; };
-  const specie = n => { if (SP[n]) return SP[n]; const neve = n.endsWith('-neve'), b = n.replace('-neve', ''), S = {}; const map = tex(n), imp = tex(n + '-lontano'), con = b === 'abete' || b === 'larice';
+  const specie = n => { if (SP[n]) return SP[n]; const neve = n.endsWith('-neve'), b = n.replace('-neve', ''), S = {}; const con = b === 'abete' || b === 'larice', map = tex(n), imp = tex(n + '-lontano', con ? VL : V);   /* v256 · sagome delle conifere rifatte senza spine */
     S.larg = LARG[b]; const luce = b === 'abete' ? (neve ? 1.3 : 1.85) : b === 'larice' ? 1.2 : b === 'faggio' ? 1.25 : 1.45; S.luce = luce; S.mat = fogliame(map, { lod: 1, luce, taglio: 1 })   /* taglio: i rametti visti di costa spariscono, sennò sembrano strisce */; S.map = map; S.matL = fogliame(imp, { vento: 0, alphaTest: .4, luce }); S.matV = fogliame(imp, { vento: 0, alphaTest: .4, lod: -1, luce }); S.geo = {}; S.g = (alto, k) => S.geo[alto + '' + k] ||= albero(n, alto, k); S.gl = [sagoma(S.larg, 0, 4), sagoma(S.larg, 1, 4), sagoma(S.larg, 0, 2)]; return SP[n] = S; };
   return {
     fogliame,
