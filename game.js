@@ -3867,7 +3867,7 @@ function renderReady() { v2Photo(null); if (IOS && !duel) viaPista(); schedulePr
     </details>
     <details class="menufoot setbox"><summary>${icon('gear')} IMPOSTAZIONI</summary>
       <button class="mini" id="schoolmenu" type="button">${icon('book')} GIRO DI PROVA</button><button class="mini" id="rulesmenu" type="button">📖 REGOLE</button><button class="mini ${world?.isLite?.() ? 'on' : ''}" id="litemenu" type="button">⚙ GRAFICA LEGGERA: ${world?.isLite?.() ? 'SÌ' : 'NO'}</button><button class="mini" id="cloudmenu" type="button">☁ PROGRESSI ONLINE</button><button class="mini" id="bugmenu" type="button">🐞 SEGNALA UN PROBLEMA</button><button class="mini" id="testvoci" type="button">🔊 PROVA VOCI</button><button class="mini" id="musicmenu" type="button">${A.isMusicOn() ? '🎵 MUSICA: SÌ' : '🔇 MUSICA: NO'}</button><button class="mini ${A.isRadioOn() ? 'on' : ''}" id="radiomenu" type="button">${radioLabel()}</button>${touchDevice ? `<button class="mini ${tiltOn ? 'on' : ''}" id="tiltmenu" type="button">📱 STERZO INCLINANDO: ${tiltOn ? 'SÌ' : 'NO'}</button><button class="mini" id="sensmenu" type="button">${sensLabel()}</button><button class="mini on" id="thumbmenu" type="button">${steerLabel()}</button>` : ''}${touchDevice && navigator.vibrate ? `<button class="mini ${hapticOn ? 'on' : ''}" id="vibramenu" type="button">📳 VIBRAZIONE: ${hapticOn ? 'SÌ' : 'NO'}</button><button class="mini ${vidOn() ? 'on' : ''}" id="vidmenu" type="button">🎬 VIDEO DEI MOMENTI: ${vidOn() ? 'SÌ' : 'NO'}</button>` : ''}
-      ${inFull() ? '<button class="mini" id="homebtn" type="button">🏠 ESCI DA SCHERMO INTERO</button>' : ''}${N.state() !== 'no' && C.enabled() ? `<button class="mini ${N.state() === 'on' ? 'on' : ''}" id="pushmenu" type="button">${N.state() === 'on' ? '🔔 NOTIFICHE: SÌ' : '🔕 NOTIFICHE: NO'}</button>` : ''}<a class="mini" href="privacy.html" target="_blank" rel="noopener">🔒 PRIVACY</a>
+      ${inFull() ? '<button class="mini" id="homebtn" type="button">🏠 ESCI DA SCHERMO INTERO</button>' : ''}${N.state() !== 'no' && C.enabled() ? `<button class="mini ${N.state() === 'on' ? 'on' : ''}" id="pushmenu" type="button">${N.state() === 'on' ? '🔔 NOTIFICHE: SÌ' : '🔕 NOTIFICHE: NO'}</button>` : ''}<a class="mini" href="privacy.html" target="_blank" rel="noopener">🔒 PRIVACY</a><a class="mini" href="https://endurodrinkingteam.com/shop.html" target="_blank" rel="noopener">👕 SHOP EDT</a>
     </details>
     <p class="menuver">Giro Easy · versione <b>${GAME_VERSION}</b></p>
     ${(P.profile.totals?.runs || 0) < 3 ? `<p class="tip"><span class="desktophint">⌨ ↑ gas · ← → sterzo · ↓ freno · E impenna — o col joypad</span><span class="mobilehint">${tiltOn ? '📱 Tieni GAS e inclina il telefono per sterzare · IMPENNA sui tronchi' : '👆 Tieni GAS e tocca lo schermo a sinistra o a destra per sterzare · IMPENNA sui tronchi'}</span></p>` : ''}`;
@@ -4729,7 +4729,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 254;   // v254 · iPhone: molta meno memoria all'apertura e in gara
+const GAME_VERSION = 255;   // v255 · link allo Shop EDT nelle impostazioni e in «Chi è l'Enduro Drinking Team?»
+// prima:   // v254 · iPhone: molta meno memoria all'apertura e in gara
 // prima:   // v252 · nell'app installata non compare più l'avviso di Chrome sullo schermo intero
 // prima:   // v251 · voci: nessuna caduta in silenzio, frasi intere, Sergione solo con le sue; tronchi col limite scritto; niente menu vuoto mentre carica la pista
 // prima:   // v250 · Anti-GEV: multa dal 4° fermo, verbale solo se la prendi; la gara riparte da sola se la grafica si ferma
