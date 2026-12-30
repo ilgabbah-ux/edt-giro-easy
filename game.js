@@ -2076,7 +2076,7 @@ function gevVerbale() {
   return `<div class="verbale"><div class="vtop"><b>VERBALE N. EDT/${n}</b><span>GUARDIE ECOLOGICHE VOLONTARIE</span></div>
     <div class="vrow"><small>TRASGRESSORE</small><b>${profile.rider}</b></div>
     <div class="vrow"><small>VIOLAZIONE</small><b>Fuoristrada con eccesso di divertimento${run.caps ? ` e trasporto di ${run.caps} birre` : ''}</b></div>
-    <div class="vrow"><small>SANZIONE</small><b>${gevMulte ? `${gevMulte} ${gevMulte > 1 ? 'multe' : 'multa'}: +${gevMulte * 10} secondi sul tempo` : gevFine ? gevFine + ' 🍺 sequestrate' : 'nessuna birra da sequestrare (che tristezza)'}</b></div>
+    <div class="vrow"><small>SANZIONE</small><b>${gevMulte ? `${gevMulte} ${gevMulte > 1 ? 'multe' : 'multa'}: +${gevMulte * 10} secondi sul tempo${gevFine ? ` e ${gevFine} 🍺 ${gevFine > 1 ? 'sequestrate' : 'sequestrata'}` : ''}` : gevFine ? gevFine + ' 🍺 sequestrate' : 'nessuna birra da sequestrare (che tristezza)'}</b></div>
     <i class="vfirma">Firma della GEV: illeggibile</i></div>`;
 }
 
@@ -4729,7 +4729,8 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 256;   // v256 · pista 3D: i rami bassi partono da un tronco vero e i fusti non hanno piu' le spine
+const GAME_VERSION = 257;   // v257 · Anti-GEV: le birre sequestrate con la multa calano davvero
+// prima:   // v256 · pista 3D: i rami bassi partono da un tronco vero e i fusti non hanno piu' le spine
 // prima:   // v255 · link allo Shop EDT nelle impostazioni e in «Chi è l'Enduro Drinking Team?»
 // prima:   // v254 · iPhone: molta meno memoria all'apertura e in gara
 // prima:   // v252 · nell'app installata non compare più l'avviso di Chrome sullo schermo intero
@@ -5536,7 +5537,7 @@ function startNext() {
   nextFrame.src = 'next/index.html?' + q; host.appendChild(nextFrame); nextFrame.focus();
 }
 function endNext(d) { document.body.classList.remove('ingara'); unlockScreen(); v2Momenti.forEach(m => m.url && URL.revokeObjectURL(m.url)); v2Momenti = Array.isArray(d.momenti) ? d.momenti.filter(m => m && typeof m.img === 'string' && m.img.startsWith('data:image/jpeg')).slice(0, 3) : []; v2Momenti.forEach(m => { if (!(m.vid instanceof Blob)) delete m.vid; else m.url = URL.createObjectURL(m.vid); });
-  gevPresa = gev && !!d.fermato; gevMulte = gev && d.t === 'edt-next-run' ? d.multe | 0 : 0;   // v248 · se esci tu dalla gara niente verbale e niente birre sequestrate
+  gevPresa = gev && !!d.fermato; gevMulte = gev && d.t === 'edt-next-run' ? d.multe | 0 : 0; gevFine = gevMulte ? d.seq | 0 : 0;   // v248 · se esci tu dalla gara niente verbale e niente birre sequestrate
   const win = d.t === 'edt-next-run' && !d.fermato;   // Anti-GEV: fermato dalle guardie = giro perso, con verbale e multa
   nextRes = { pos: win ? d.pos | 0 : 0, ord: Array.isArray(d.ord) && d.ord.length > 1 ? d.ord : null };
   v2Gap = win && d.gapN && +d.gapT > 0 ? { n: String(d.gapN), t: +d.gapT } : null; if (win && (d.pos | 0) === 1) { try { localStorage.setItem('edt-v2-primi', String((Number(localStorage.getItem('edt-v2-primi')) || 0) + 1)); } catch {} }   // v171
