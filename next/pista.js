@@ -128,7 +128,7 @@ export const ANTIGEV = [
   [50, -35, 2, 'p'], [80, 0, 0, 'v'], [60, 40, -1, 'v'], [40, 0, 0, 'b'], [40, -20, 0, 'b'],
   [90, 0, 0, 'v'], [70, -60, 1, 'v'], [120, 0, 0, 'v'],
 ];
-export const ANTIGEV_EXTRA = { logs: [330, 432, 1338, 1438] };
+export const ANTIGEV_EXTRA = { logs: [978, 1438, 2350] };   /* v258 · il Gabbah, 31/12: "ci sono ancora tronchi poco prima di curve". Due stavano dentro una curva (330 e 1338) e uno a 2 m da una curva stretta (432). Ora ogni tronco ha circa 30 metri dritti prima e almeno 70 dopo: nella prima parte un dritto cosi' lungo non c'e' */
 // CEF ADVENTURE: da Piacenza a Rapallo. Ricavato dalla traccia vera (CEF ADVENTURE 19 ANDATA NEW.gpx, 183 km, dai 438 m della Val Nure ai 1405 m del crinale fino al mare): stessa pianta in piccolo, stesso profilo in scala, tornanti addolciti perche' i rami non si tocchino. Non e' un anello: si parte in collina e si arriva sulla spiaggia, dove si dorme in tenda
 export const CEF = [
   [60, 0, 6, 'v'], [66, -44, 20, 's'], [48, 0, 14, 'v'], [59, 55, 8, 'v'], [44, 33, -6, 't'], [17, 0, -16, 'd'],
