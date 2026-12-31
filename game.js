@@ -4729,7 +4729,7 @@ function confetti() {
 }
 
 // ---------- Pannello laterale: pilota, garage, classifica ----------
-const GAME_VERSION = 258;   // v258 · Anti-GEV: niente piu' tronchi in curva o subito prima
+const GAME_VERSION = 258;   // v258 · niente piu' tronchi in curva o subito prima, in nessun percorso
 // prima:   // v257 · Anti-GEV: le birre sequestrate con la multa calano davvero
 // prima:   // v256 · pista 3D: i rami bassi partono da un tronco vero e i fusti non hanno piu' le spine
 // prima:   // v255 · link allo Shop EDT nelle impostazioni e in «Chi è l'Enduro Drinking Team?»
