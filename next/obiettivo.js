@@ -42,7 +42,7 @@ export function creaObiettivo(cv, gara, { luce = 1, rgb = [82, 50, 30], foglie =
   const goccia = (r, vita, torba = 0, p = posto(r > .02)) => G.push({ k: 0, x: p[0], y: p[1], r: r * H, vita, eta: 0, f: floor(random() * 6), fermo: random() * .7, sc: random() * 9, vy: 0, torba, tr: 0 });
   function splat(tipo, n, lato = 0) {
     for (let i = 0; i < n && G.length < 110; i++) {
-      if (tipo === 'leaf') { const sx = lato < 0; G.push({ k: 2, x: sx ? -.06 * W : 1.06 * W, y: H * (.15 + random() * .6), vx: (sx ? 1 : -1) * W * (2.6 + random() * 1.6), vy: (random() - .5) * H * .5, r: H * (.1 + random() * .14), vita: .6, rot: (random() - .5) * 1.2, cella: floor(random() * 4), sp: sx ? 1 : -1 }); continue; }
+      if (tipo === 'leaf') { const sx = lato < 0; G.push({ k: 2, x: sx ? -.06 * W : 1.06 * W, y: H * (.15 + random() * .6), vx: (sx ? 1 : -1) * W * (2.6 + random() * 1.6), vy: (random() - .5) * H * .5, r: H * (.05 + random() * .07), vita: .6, rot: (random() - .5) * 1.2, cella: floor(random() * 4), sp: sx ? 1 : -1 }); continue; }
       if (tipo === 'mud') { const g = random() < .34, r = g ? .07 + random() * .075 : .018 + random() * .035, p = posto(g); G.push({ k: 1, x: p[0], y: p[1], r: r * H, vita: (g ? 2.2 : 1.6) + random() * 1.8, eta: 0, f: floor(random() * 8), rot: atan2(p[1] - H * .6, p[0] - W * .5) + (random() - .5) * .9, g, cola: 0, colaV: g && random() < .5 ? .35 + random() * .5 : 0 }); continue; }
       const u = random(), torba = tipo === 'torba' ? .5 : 0; goccia(tipo === 'pioggia' ? (u < .2 ? .02 + random() * .012 : .006 + random() * .009) : u < .1 ? .05 + random() * .03 : u < .38 ? .022 + random() * .02 : .005 + random() * .01, u < .1 && tipo !== 'pioggia' ? .9 + random() * .6 : 1.6 + random() * 2, torba);
     } }
@@ -63,7 +63,7 @@ export function creaObiettivo(cv, gara, { luce = 1, rgb = [82, 50, 30], foglie =
     x.rotate(d.rot); const r = d.r * (.35 + .65 * sp) * 1.25; x.drawImage(FANGO[d.f], -r, -r, r * 2, r * 2); x.restore(); }
 
   function ramo(d) { const al = .95 * min(1, d.vita * 6); x.save(); x.translate(d.x, d.y); x.rotate(d.rot);
-    if (foglie?.complete && foglie.naturalWidth) { const hw = foglie.naturalWidth / 2, sz = d.r * 9; x.scale(d.sp, 1); for (const [off, a2] of [[-.22, .3], [-.1, .55], [0, 1]]) { x.globalAlpha = al * a2; x.drawImage(foglie, (d.cella % 2) * hw, floor(d.cella / 2) * hw, hw, hw, -sz / 2 + off * sz, -sz / 2, sz, sz); } }   /* tre copie in scia: il ramo passa veloce e sfocato */
+    if (foglie?.complete && foglie.naturalWidth) { const hw = foglie.naturalWidth / 2, sz = d.r * 9; x.scale(d.sp, 1); for (const [off, a2] of [[-.22, .3], [-.1, .55], [0, 1]]) { x.globalAlpha = al * a2 * .55; x.drawImage(foglie, (d.cella % 2) * hw, floor(d.cella / 2) * hw, hw, hw, -sz / 2 + off * sz, -sz / 2, sz, sz); } }   /* tre copie in scia: il ramo passa veloce e sfocato */
     else { x.fillStyle = `rgba(46,84,34,${al})`; x.beginPath(); x.ellipse(0, 0, d.r * 2.6, d.r * .55, 0, 0, 7); x.fill(); }
     x.restore(); }
 
